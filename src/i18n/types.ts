@@ -1,0 +1,46 @@
+import type enUSCommon from './locales/en-US/common.json';
+import type enUSDesignSystem from './locales/en-US/designSystem.json';
+import type enUSErrors from './locales/en-US/errors.json';
+import type enUSNavigation from './locales/en-US/navigation.json';
+import type enUSSettings from './locales/en-US/settings.json';
+import type enUSTheme from './locales/en-US/theme.json';
+import type {
+  DEFAULT_NAMESPACE,
+  I18nNamespace,
+  LanguageMode,
+  LocaleMetadata,
+  SupportedLocale,
+  TextDirection,
+} from './config';
+
+export type { I18nNamespace, LanguageMode, LocaleMetadata, SupportedLocale, TextDirection };
+
+/** Backwards-compatible alias for LanguageMode. */
+export type LocalePreference = LanguageMode;
+
+export type LocaleSyncSource = 'init' | 'local' | 'system' | 'cross-window';
+
+export interface LocaleSnapshot {
+  readonly mode: LanguageMode;
+  readonly systemLocale: string;
+  readonly resolvedLocale: SupportedLocale;
+  readonly formattingLocale: string;
+  readonly dir: TextDirection;
+  readonly revision: number;
+}
+
+export interface I18nResourcesSchema {
+  readonly common: typeof enUSCommon;
+  readonly navigation: typeof enUSNavigation;
+  readonly settings: typeof enUSSettings;
+  readonly errors: typeof enUSErrors;
+  readonly theme: typeof enUSTheme;
+  readonly designSystem: typeof enUSDesignSystem;
+}
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: typeof DEFAULT_NAMESPACE;
+    resources: I18nResourcesSchema;
+  }
+}

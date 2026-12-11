@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least-privilege capability set for main, theme-sync-preview, and locale-sync-preview windows.",
+  "windows": ["main", "theme-sync-preview", "locale-sync-preview"],
+  "permissions": [
+    "core:app:default",
+    "core:event:default",
+    "core:window:allow-theme",
+    "core:window:allow-set-theme"
+  ]
+}

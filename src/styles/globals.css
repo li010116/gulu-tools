@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+@import '../design-system/styles/index.css';
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Tailwind CSS v4 @theme bridge mapped directly to Desktop Tools Design System tokens.
+ * Consumed uniformly by Tailwind utilities, coss ui primitives, and Devl components.
+ */
+@theme inline {
+  --font-sans: var(--dt-font-sans);
+  --font-heading: var(--dt-font-heading);
+  --font-mono: var(--dt-font-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-xs: var(--dt-radius-xs);
+  --radius-sm: var(--dt-radius-sm);
+  --radius-md: var(--dt-radius-md);
+  --radius-lg: var(--dt-radius-lg);
+  --radius-xl: var(--dt-radius-xl);
+  --radius-2xl: calc(var(--dt-radius-xl) + 2px);
+
+  --shadow-xs: var(--dt-shadow-xs);
+  --shadow-sm: var(--dt-shadow-sm);
+  --shadow-md: var(--dt-shadow-md);
+  --shadow-lg: var(--dt-shadow-lg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--dt-font-sans);
+    font-size: var(--dt-font-size-body);
+    line-height: var(--dt-line-height-body);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--dt-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.dt-tabular {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,368 @@
+/*
+ * Desktop Tools Design System — Core Foundation & Theme Tokens
+ * Visual Direction: Precision Desktop Craft (Cobalt Steel + Cool Slate-Zinc + Fluent Stroke Elevation)
+ */
+
+:root {
+  /* Typography */
+  --dt-font-sans:
+    'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui,
+    -apple-system, sans-serif;
+  --dt-font-heading:
+    'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui,
+    -apple-system, sans-serif;
+  --dt-font-mono:
+    'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, ui-monospace, monospace;
+
+  --dt-font-size-display: 1.5rem;
+  --dt-font-size-title: 1.125rem;
+  --dt-font-size-section: 0.9375rem;
+  --dt-font-size-body: 0.84375rem;
+  --dt-font-size-caption: 0.75rem;
+  --dt-font-size-micro: 0.6875rem;
+  --dt-font-size-mono: 0.78125rem;
+
+  /* Spacing scale (4px desktop grid with 2/6/10 micro steps) */
+  --dt-space-0-5: 2px;
+  --dt-space-1: 4px;
+  --dt-space-1-5: 6px;
+  --dt-space-2: 8px;
+  --dt-space-2-5: 10px;
+  --dt-space-3: 12px;
+  --dt-space-4: 16px;
+  --dt-space-5: 20px;
+  --dt-space-6: 24px;
+  --dt-space-8: 32px;
+  --dt-space-10: 40px;
+  --dt-space-12: 48px;
+
+  /* Radius scale (restrained desktop geometry) */
+  --dt-radius-xs: 4px;
+  --dt-radius-sm: 6px;
+  --dt-radius-md: 8px;
+  --dt-radius-lg: 10px;
+  --dt-radius-xl: 12px;
+  --dt-radius-full: 9999px;
+
+  /* Borders & focus */
+  --dt-border-width: 1px;
+  --dt-focus-ring-width: 2px;
+  --dt-focus-ring-offset: 1px;
+
+  /* Iconography */
+  --dt-icon-xs: 12px;
+  --dt-icon-sm: 14px;
+  --dt-icon-md: 16px;
+  --dt-icon-lg: 20px;
+  --dt-icon-xl: 24px;
+  --dt-icon-stroke: 1.75;
+
+  /* Motion */
+  --dt-duration-instant: 80ms;
+  --dt-duration-fast: 140ms;
+  --dt-duration-normal: 200ms;
+  --dt-duration-slow: 280ms;
+  --dt-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dt-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --dt-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+  /* Z-index layers */
+  --dt-z-base: 0;
+  --dt-z-sticky: 10;
+  --dt-z-header: 20;
+  --dt-z-floating: 30;
+  --dt-z-popover: 40;
+  --dt-z-modal: 50;
+  --dt-z-toast: 60;
+  --dt-z-tooltip: 70;
+}
+
+/* Light Theme (Default) */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Brand — Cobalt Steel & Signal Teal */
+  --dt-brand-primary: oklch(0.5 0.165 248);
+  --dt-brand-primary-hover: oklch(0.45 0.175 248);
+  --dt-brand-primary-active: oklch(0.41 0.17 248);
+  --dt-brand-primary-soft: oklch(0.5 0.165 248 / 10%);
+  --dt-brand-accent: oklch(0.54 0.115 196);
+  --dt-brand-accent-soft: oklch(0.54 0.115 196 / 11%);
+  --dt-text-on-brand: oklch(0.99 0.002 250);
+
+  /* Surfaces (Cool Slate-Zinc 4-step ladder) */
+  --dt-surface-canvas: oklch(0.968 0.004 252);
+  --dt-surface-subtle: oklch(0.946 0.006 252);
+  --dt-surface-base: oklch(0.996 0.002 250);
+  --dt-surface-elevated: oklch(1 0 0);
+  --dt-surface-input: oklch(1 0 0);
+  --dt-surface-hover: oklch(0.22 0.015 255 / 4.5%);
+  --dt-surface-pressed: oklch(0.22 0.015 255 / 8%);
+  --dt-surface-selected: oklch(0.5 0.165 248 / 10%);
+
+  /* Text */
+  --dt-text-primary: oklch(0.205 0.015 255);
+  --dt-text-secondary: oklch(0.44 0.014 255);
+  --dt-text-muted: oklch(0.54 0.012 255);
+
+  /* Borders (Fluent structural stroke hierarchy) */
+  --dt-border-subtle: oklch(0.22 0.018 255 / 7%);
+  --dt-border-default: oklch(0.22 0.018 255 / 11%);
+  --dt-border-strong: oklch(0.22 0.018 255 / 19%);
+  --dt-border-input: oklch(0.22 0.018 255 / 16%);
+  --dt-border-specular: oklch(1 0 0 / 75%);
+  --dt-focus-ring: oklch(0.54 0.175 248);
+
+  /* Semantic status */
+  --dt-status-success: oklch(0.55 0.145 158);
+  --dt-status-success-fg: oklch(0.4 0.125 158);
+  --dt-status-success-soft: oklch(0.55 0.145 158 / 11%);
+
+  --dt-status-warning: oklch(0.68 0.155 72);
+  --dt-status-warning-fg: oklch(0.46 0.125 65);
+  --dt-status-warning-soft: oklch(0.68 0.155 72 / 14%);
+
+  --dt-status-danger: oklch(0.55 0.19 24);
+  --dt-status-danger-fg: oklch(0.45 0.175 24);
+  --dt-status-danger-soft: oklch(0.55 0.19 24 / 10%);
+
+  --dt-status-info: oklch(0.53 0.155 245);
+  --dt-status-info-fg: oklch(0.42 0.14 246);
+  --dt-status-info-soft: oklch(0.53 0.155 245 / 10%);
+
+  /* Elevation shadows (subtle key + ambient for Windows desktop) */
+  --dt-shadow-none: none;
+  --dt-shadow-xs: 0 1px 2px oklch(0.18 0.02 255 / 5%), 0 1px 1px oklch(0.18 0.02 255 / 3%);
+  --dt-shadow-sm: 0 2px 6px oklch(0.18 0.02 255 / 7%), 0 1px 2px oklch(0.18 0.02 255 / 4%);
+  --dt-shadow-md: 0 8px 20px oklch(0.18 0.02 255 / 10%), 0 2px 6px oklch(0.18 0.02 255 / 5%);
+  --dt-shadow-lg: 0 18px 42px oklch(0.16 0.02 255 / 16%), 0 4px 12px oklch(0.16 0.02 255 / 8%);
+
+  /* Material tints */
+  --dt-mica-bg: color-mix(in oklch, var(--dt-surface-canvas) 92%, var(--dt-brand-primary) 8%);
+  --dt-acrylic-bg: oklch(0.99 0.003 250 / 78%);
+  --dt-glass-bg: oklch(0.99 0.004 248 / 66%);
+  --dt-glass-border: oklch(0.24 0.02 255 / 14%);
+  --dt-glass-highlight: oklch(1 0 0 / 82%);
+
+  /* Bridge to Tailwind CSS 4 / coss ui / Devl semantic variables */
+  --radius: var(--dt-radius-md);
+  --background: var(--dt-surface-canvas);
+  --foreground: var(--dt-text-primary);
+  --card: var(--dt-surface-base);
+  --card-foreground: var(--dt-text-primary);
+  --popover: var(--dt-surface-elevated);
+  --popover-foreground: var(--dt-text-primary);
+  --primary: var(--dt-brand-primary);
+  --primary-foreground: var(--dt-text-on-brand);
+  --secondary: var(--dt-surface-subtle);
+  --secondary-foreground: var(--dt-text-primary);
+  --muted: var(--dt-surface-subtle);
+  --muted-foreground: var(--dt-text-secondary);
+  --accent: var(--dt-surface-hover);
+  --accent-foreground: var(--dt-text-primary);
+  --destructive: var(--dt-status-danger);
+  --destructive-foreground: var(--dt-status-danger-fg);
+  --info: var(--dt-status-info);
+  --info-foreground: var(--dt-status-info-fg);
+  --success: var(--dt-status-success);
+  --success-foreground: var(--dt-status-success-fg);
+  --warning: var(--dt-status-warning);
+  --warning-foreground: var(--dt-status-warning-fg);
+  --border: var(--dt-border-default);
+  --input: var(--dt-border-input);
+  --ring: var(--dt-focus-ring);
+}
+
+/* Dark Theme (Obsidian Slate Workbench) */
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Brand */
+  --dt-brand-primary: oklch(0.6 0.16 246);
+  --dt-brand-primary-hover: oklch(0.65 0.16 245);
+  --dt-brand-primary-active: oklch(0.55 0.155 247);
+  --dt-brand-primary-soft: oklch(0.62 0.16 246 / 16%);
+  --dt-brand-accent: oklch(0.69 0.115 196);
+  --dt-brand-accent-soft: oklch(0.69 0.115 196 / 16%);
+  --dt-text-on-brand: oklch(0.99 0.002 250);
+
+  /* Surfaces (Obsidian 4-step ladder, never pure #000) */
+  --dt-surface-canvas: oklch(0.155 0.01 255);
+  --dt-surface-subtle: oklch(0.178 0.011 255);
+  --dt-surface-base: oklch(0.202 0.012 255);
+  --dt-surface-elevated: oklch(0.24 0.013 255);
+  --dt-surface-input: oklch(0.175 0.011 255);
+  --dt-surface-hover: oklch(0.96 0.006 250 / 6%);
+  --dt-surface-pressed: oklch(0.96 0.006 250 / 10%);
+  --dt-surface-selected: oklch(0.62 0.16 246 / 18%);
+
+  /* Text */
+  --dt-text-primary: oklch(0.945 0.006 250);
+  --dt-text-secondary: oklch(0.735 0.01 250);
+  --dt-text-muted: oklch(0.585 0.01 250);
+
+  /* Borders */
+  --dt-border-subtle: oklch(0.96 0.006 250 / 6.5%);
+  --dt-border-default: oklch(0.96 0.006 250 / 10.5%);
+  --dt-border-strong: oklch(0.96 0.006 250 / 18%);
+  --dt-border-input: oklch(0.96 0.006 250 / 15%);
+  --dt-border-specular: oklch(1 0 0 / 11%);
+  --dt-focus-ring: oklch(0.68 0.155 245);
+
+  /* Semantic status */
+  --dt-status-success: oklch(0.66 0.145 158);
+  --dt-status-success-fg: oklch(0.78 0.125 158);
+  --dt-status-success-soft: oklch(0.66 0.145 158 / 16%);
+
+  --dt-status-warning: oklch(0.75 0.145 76);
+  --dt-status-warning-fg: oklch(0.84 0.125 78);
+  --dt-status-warning-soft: oklch(0.75 0.145 76 / 16%);
+
+  --dt-status-danger: oklch(0.64 0.185 24);
+  --dt-status-danger-fg: oklch(0.77 0.15 24);
+  --dt-status-danger-soft: oklch(0.64 0.185 24 / 16%);
+
+  --dt-status-info: oklch(0.65 0.15 244);
+  --dt-status-info-fg: oklch(0.78 0.12 242);
+  --dt-status-info-soft: oklch(0.65 0.15 244 / 16%);
+
+  /* Elevation shadows */
+  --dt-shadow-none: none;
+  --dt-shadow-xs: 0 1px 2px oklch(0 0 0 / 28%);
+  --dt-shadow-sm: 0 3px 10px oklch(0 0 0 / 34%), 0 1px 2px oklch(0 0 0 / 24%);
+  --dt-shadow-md: 0 10px 26px oklch(0 0 0 / 46%), 0 2px 6px oklch(0 0 0 / 30%);
+  --dt-shadow-lg: 0 22px 52px oklch(0 0 0 / 58%), 0 6px 16px oklch(0 0 0 / 36%);
+
+  /* Material tints */
+  --dt-mica-bg: color-mix(in oklch, var(--dt-surface-canvas) 91%, var(--dt-brand-primary) 9%);
+  --dt-acrylic-bg: oklch(0.22 0.013 255 / 76%);
+  --dt-glass-bg: oklch(0.22 0.015 252 / 60%);
+  --dt-glass-border: oklch(0.96 0.008 250 / 16%);
+  --dt-glass-highlight: oklch(1 0 0 / 16%);
+
+  /* Bridge to Tailwind CSS 4 / coss ui / Devl semantic variables */
+  --background: var(--dt-surface-canvas);
+  --foreground: var(--dt-text-primary);
+  --card: var(--dt-surface-base);
+  --card-foreground: var(--dt-text-primary);
+  --popover: var(--dt-surface-elevated);
+  --popover-foreground: var(--dt-text-primary);
+  --primary: var(--dt-brand-primary);
+  --primary-foreground: var(--dt-text-on-brand);
+  --secondary: var(--dt-surface-subtle);
+  --secondary-foreground: var(--dt-text-primary);
+  --muted: var(--dt-surface-subtle);
+  --muted-foreground: var(--dt-text-secondary);
+  --accent: var(--dt-surface-hover);
+  --accent-foreground: var(--dt-text-primary);
+  --destructive: var(--dt-status-danger);
+  --destructive-foreground: var(--dt-status-danger-fg);
+  --info: var(--dt-status-info);
+  --info-foreground: var(--dt-status-info-fg);
+  --success: var(--dt-status-success);
+  --success-foreground: var(--dt-status-success-fg);
+  --warning: var(--dt-status-warning);
+  --warning-foreground: var(--dt-status-warning-fg);
+  --border: var(--dt-border-default);
+  --input: var(--dt-border-input);
+  --ring: var(--dt-focus-ring);
+}
+
+/* High-contrast accessibility adaptation */
+[data-contrast='high'] {
+  --dt-focus-ring-width: 3px;
+  --dt-border-subtle: oklch(0.2 0.02 255 / 32%);
+  --dt-border-default: oklch(0.18 0.02 255 / 55%);
+  --dt-border-strong: oklch(0.12 0.02 255 / 80%);
+  --dt-border-input: oklch(0.15 0.02 255 / 72%);
+  --dt-text-secondary: oklch(0.28 0.015 255);
+  --dt-text-muted: oklch(0.34 0.015 255);
+  --border: var(--dt-border-default);
+  --input: var(--dt-border-input);
+  --muted-foreground: var(--dt-text-secondary);
+}
+
+.dark[data-contrast='high'],
+[data-theme='dark'][data-contrast='high'],
+.dark [data-contrast='high'],
+[data-theme='dark'] [data-contrast='high'] {
+  --dt-border-subtle: oklch(0.98 0.005 250 / 28%);
+  --dt-border-default: oklch(0.98 0.005 250 / 50%);
+  --dt-border-strong: oklch(0.99 0.005 250 / 76%);
+  --dt-border-input: oklch(0.98 0.005 250 / 66%);
+  --dt-text-secondary: oklch(0.87 0.006 250);
+  --dt-text-muted: oklch(0.8 0.006 250);
+  --border: var(--dt-border-default);
+  --input: var(--dt-border-input);
+  --muted-foreground: var(--dt-text-secondary);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --dt-focus-ring-width: 3px;
+    --dt-border-default: oklch(0.18 0.02 255 / 52%);
+    --dt-border-input: oklch(0.16 0.02 255 / 68%);
+    --border: var(--dt-border-default);
+    --input: var(--dt-border-input);
+  }
+
+  .dark,
+  [data-theme='dark'] {
+    --dt-border-default: oklch(0.98 0.005 250 / 48%);
+    --dt-border-input: oklch(0.98 0.005 250 / 62%);
+    --border: var(--dt-border-default);
+    --input: var(--dt-border-input);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dt-duration-instant: 0.01ms;
+    --dt-duration-fast: 0.01ms;
+    --dt-duration-normal: 0.01ms;
+    --dt-duration-slow: 0.01ms;
+  }
+}
+
+[data-reduced-motion='true'] {
+  --dt-duration-instant: 0.01ms;
+  --dt-duration-fast: 0.01ms;
+  --dt-duration-normal: 0.01ms;
+  --dt-duration-slow: 0.01ms;
+}
+
+/* Forced colors / Windows High Contrast mode support */
+@media (forced-colors: active) {
+  :root {
+    --dt-focus-ring-width: 3px;
+    --dt-shadow-xs: none;
+    --dt-shadow-sm: none;
+    --dt-shadow-md: none;
+    --dt-shadow-lg: none;
+  }
+}
+
+[data-forced-colors='true'] {
+  --dt-focus-ring-width: 3px;
+  --dt-shadow-xs: none;
+  --dt-shadow-sm: none;
+  --dt-shadow-md: none;
+  --dt-shadow-lg: none;
+}
+
+/* Scoped View Transitions API rules active only while a theme switch runs */
+html[data-theme-transition='active']::view-transition-old(root),
+html[data-theme-transition='active']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition='active']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition='active']::view-transition-new(root) {
+  z-index: 2;
+}

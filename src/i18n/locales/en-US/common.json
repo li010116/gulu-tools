@@ -1,0 +1,100 @@
+{
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "refresh": "Refresh",
+    "close": "Close",
+    "retry": "Retry",
+    "confirm": "Confirm"
+  },
+  "states": {
+    "loading": "Loading",
+    "empty": "No data",
+    "error": "Error"
+  },
+  "app": {
+    "name": "Desktop Tools",
+    "bootstrapTitle": "Bootstrap Verification",
+    "bootstrapSubtitle": "TASK-001 core architecture and tech stack connectivity check"
+  },
+  "nav": {
+    "overview": "Stack Checks",
+    "ipc": "IPC Bridge",
+    "designSystem": "Design System",
+    "routeBadge": "Active Route"
+  },
+  "language": {
+    "label": "Language",
+    "system": "System ({{resolved}})",
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "en-US": "English",
+    "persistedHint": "Language preference is persisted locally and synced to the document lang attribute."
+  },
+  "checks": {
+    "sectionTitle": "Tech Stack Runtime Verification",
+    "sectionDescription": "These cards only verify TASK-001 foundation capabilities and do not represent the final product UI.",
+    "reactTailwind": {
+      "title": "React 19 + Tailwind CSS 4",
+      "status": "Ready",
+      "description": "Strict Mode rendering and utility styling are active."
+    },
+    "cossUi": {
+      "title": "coss ui + Base UI + Lucide",
+      "status": "Ready",
+      "description": "Button, Card, and Badge are installed directly from the official coss registry with Lucide icons.",
+      "primaryAction": "Primary Action",
+      "outlineAction": "Outline Action",
+      "disabledAction": "Disabled"
+    },
+    "zustand": {
+      "title": "Zustand State Store",
+      "description": "Verifies reactive client-side state updates and reset behavior.",
+      "counterLabel": "Current count: {{count}}",
+      "increment": "+1",
+      "decrement": "-1",
+      "reset": "Reset"
+    },
+    "motion": {
+      "title": "Motion Animation",
+      "description": "Powered by motion/react with system reduced-motion support.",
+      "toggle": "Toggle Motion State",
+      "stateExpanded": "Expanded",
+      "stateCollapsed": "Collapsed",
+      "preview": "This container is animated with Motion transform and opacity transitions."
+    },
+    "router": {
+      "title": "React Router Navigation",
+      "description": "Switch between Stack Checks and IPC Bridge routes to verify router navigation.",
+      "goToIpc": "Open IPC Verification",
+      "backToOverview": "Back to Stack Checks"
+    }
+  },
+  "ipc": {
+    "sectionTitle": "React ↔ Rust IPC Verification",
+    "sectionDescription": "Invokes minimal read-only Rust commands to verify least-privilege Tauri 2 IPC, timeout handling, and structured errors.",
+    "pingTitle": "Ping Connectivity Check",
+    "pingAction": "Send Ping",
+    "pingLoading": "Pinging...",
+    "infoTitle": "Runtime Metadata",
+    "infoAction": "Refresh Runtime Info",
+    "errorDemoAction": "Trigger Structured Error",
+    "statusIdle": "Idle",
+    "statusLoading": "Loading",
+    "statusSuccess": "Connected",
+    "statusError": "Failed",
+    "statusBrowserFallback": "Running in browser preview mode (outside Tauri WebView)",
+    "fields": {
+      "echo": "Echo",
+      "timestamp": "Backend Time",
+      "appName": "App Name",
+      "appVersion": "App Version",
+      "os": "Operating System",
+      "arch": "Architecture",
+      "tauriVersion": "Tauri Version",
+      "errorCode": "Error Code",
+      "errorMessage": "Error Message"
+    },
+    "defaultPingMessage": "hello-from-react"
+  }
+}

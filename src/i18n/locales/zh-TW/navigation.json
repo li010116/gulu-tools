@@ -1,0 +1,13 @@
+{
+  "routes": {
+    "overview": "基礎檢查",
+    "ipc": "IPC 通訊",
+    "designSystem": "設計系統",
+    "themeWindow": "主題同步驗證",
+    "localeWindow": "語言同步驗證"
+  },
+  "aria": {
+    "primaryNav": "主導覽",
+    "activeRoute": "目前路由"
+  }
+}

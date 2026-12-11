@@ -1,0 +1,26 @@
+# 研发推进路线图
+
+Desktop Tools 严格遵循 **单模块设计 → 单模块实现 → 单模块测试 → 单模块交付** 的渐进推进模式，禁止跨任务提前堆叠未授权的业务功能或空壳架构。
+
+## 基础设施与设计系统阶段
+
+- **TASK-001（已完成）**：项目初始化与技术栈搭建（Tauri 2 + Rust + React 19 + TS Strict + Vite + Tailwind CSS 4 + coss ui 最小基础 + i18next 三语基础 + 最小 IPC 验证页）。
+- **TASK-002（已完成）**：工程架构与开发规范（模块化单体前后端分层、模块依赖边界守护、统一 IPC 与 `AppError` 错误模型、React Error Boundary、国际化多 namespace 与格式化工具、全套架构规范文档与 AGY 持久规则）。
+- **TASK-003（已完成）**：视觉设计探索与 Design System 建立（Precision Desktop Craft 视觉体系、完整 OKLCH 色彩/字体/间距/圆角/边框/Elevation/Z-index/Icon/Motion/Density/Component Tokens、亮暗与高对比度基础变量、GLSL 材质参数预留与 CSS 降级、coss ui 公共组件样式适配与 Design System Preview 页面）。
+- **TASK-004（已完成）**：全局主题系统（Rust `storage/settings` 原子持久化与损坏回退、`core/theme` 单调版本号跨窗口同步与原生标题栏联动、`index.html` 首屏防闪烁、全局 `useThemeStore` / `ThemeProvider`、高 DPI 百分比径向 `ThemeTransition` 及降级、`ThemeToggle` / `ThemeSelector` / `ThemePreview` 公共组件、高对比度与 `forced-colors` 适配、第三方组件适配注册表与 `/theme-window` 独立同步验证窗口）。
+- **TASK-005（已完成）**：国际化与多语言系统（Windows 原生首选语言读取、`storage/settings` 容错统一持久化、`core/locale` 单调版本号跨窗口同步与原生标题本地化、模块化按需加载与 CLDR 复数、完整 `Intl` 区域格式化（含 SI/IEC 与 Byte/Bit 严格区分）、`LanguageSelector` / `LanguageToggle` / `LocalePreview` / `LocaleSettingsSection`、第三方适配契约、`pnpm i18n:check` 完整性与硬编码检查脚本、专业术语表与 `/i18n-window` 独立同步验证窗口）。
+- **TASK-006（当前已完成）**：界面密度系统（7 大维度非线性 Density Token、`storage/settings` 容错统一持久化、`core/density` 单调版本号跨窗口同步、`index.html` 首屏防尺寸跳动、全局 `useDensityStore` / `DensityProvider`、全量现有 coss ui 组件深度密度适配含 WCAG 2.2 AA ≥24px 点击热区与 `size` 优先级、`DensitySelector` / `DensityToggle` / `DensityPreview` / `DensitySettingsSection`、局部密度锁死隔离、专业组件适配器契约与并排对比预览专区）。
+- **TASK-007 ~ TASK-010（后续按序推进）**：
+  - 正式桌面应用主框架、标题栏、托盘与独立浮窗基础能力
+  - 真实 GLSL Shader 玻璃渲染管线与动态图标/动效及组件库完善
+  - 开发期 Component Lab
+
+## 业务模块阶段（逐模块独立交付）
+
+1. 端口及进程管理 (`process`)
+2. 系统及网络监控 (`monitor`)
+3. FRP 管理 (`frp`)
+4. API 调试 (`api`)
+5. 剪贴板管理 (`clipboard`)
+6. 全局搜索 (`launcher`)
+7. 截图录屏 (`capture`)

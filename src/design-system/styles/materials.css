@@ -1,0 +1,93 @@
+/*
+ * Desktop Tools Design System — Material Surfaces & CSS Glass Fallback
+ * Reserved GLSL shader uniforms live in `src/design-system/materials/glassPreset.ts`.
+ * Translucent materials are strictly limited to floating/transient chrome;
+ * data-dense tables, logs, and editors must stay opaque (`solid`).
+ */
+
+:root,
+[data-material-quality='balanced'] {
+  --dt-acrylic-blur: 14px;
+  --dt-glass-blur: 18px;
+  --dt-glass-saturate: 135%;
+}
+
+[data-material-quality='low'] {
+  --dt-acrylic-blur: 8px;
+  --dt-glass-blur: 10px;
+  --dt-glass-saturate: 115%;
+}
+
+[data-material-quality='high'] {
+  --dt-acrylic-blur: 18px;
+  --dt-glass-blur: 22px;
+  --dt-glass-saturate: 150%;
+}
+
+[data-material-quality='off'] {
+  --dt-acrylic-blur: 0px;
+  --dt-glass-blur: 0px;
+  --dt-glass-saturate: 100%;
+}
+
+.dt-material-solid {
+  background-color: var(--dt-surface-base);
+  border: var(--dt-border-width) solid var(--dt-border-default);
+}
+
+.dt-material-mica {
+  background-color: var(--dt-mica-bg);
+  border: var(--dt-border-width) solid var(--dt-border-subtle);
+}
+
+.dt-material-acrylic {
+  background-color: var(--dt-acrylic-bg);
+  border: var(--dt-border-width) solid var(--dt-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--dt-border-specular),
+    var(--dt-shadow-md);
+  backdrop-filter: blur(var(--dt-acrylic-blur)) saturate(var(--dt-glass-saturate));
+}
+
+.dt-material-glass {
+  position: relative;
+  background-color: var(--dt-glass-bg);
+  border: var(--dt-border-width) solid var(--dt-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--dt-glass-highlight),
+    inset 0 -1px 0 oklch(0 0 0 / 6%),
+    var(--dt-shadow-md);
+  backdrop-filter: blur(var(--dt-glass-blur)) saturate(var(--dt-glass-saturate));
+}
+
+/* Automatic opaque fallback when glass effects are turned off, forced colors, or high contrast is active */
+[data-material-quality='off'] .dt-material-acrylic,
+[data-material-quality='off'] .dt-material-glass,
+[data-contrast='high'] .dt-material-acrylic,
+[data-contrast='high'] .dt-material-glass,
+[data-forced-colors='true'] .dt-material-acrylic,
+[data-forced-colors='true'] .dt-material-glass {
+  background-color: var(--dt-surface-elevated);
+  border-color: var(--dt-border-strong);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (forced-colors: active) {
+  .dt-material-acrylic,
+  .dt-material-glass {
+    background-color: Canvas;
+    color: CanvasText;
+    border-color: ButtonBorder;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .dt-material-acrylic,
+  .dt-material-glass {
+    background-color: var(--dt-surface-elevated);
+    backdrop-filter: none;
+  }
+}

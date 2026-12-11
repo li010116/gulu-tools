@@ -1,0 +1,32 @@
+{
+  "codes": {
+    "UNKNOWN_ERROR": "發生未知錯誤，請稍後重試。",
+    "INVALID_ARGUMENT": "輸入參數無效，請檢查後重試。",
+    "PERMISSION_DENIED": "目前權限不足，無法執行此操作。",
+    "NOT_SUPPORTED": "目前執行環境不支援此操作。",
+    "NOT_FOUND": "找不到請求的資源。",
+    "TIMEOUT": "操作逾時（{{timeoutMs}} ms），請稍後重試。",
+    "NETWORK_ERROR": "網路通訊失敗，請檢查網路連線。",
+    "RESOURCE_BUSY": "目標資源正被佔用，請稍後再試。",
+    "CANCELLED": "操作已取消。",
+    "STORAGE_ERROR": "本機儲存讀寫失敗，請檢查磁碟空間與目錄權限。",
+    "INTERNAL_ERROR": "應用程式內部發生異常，請稍後重試。"
+  },
+  "hints": {
+    "PERMISSION_DENIED": "請確認目標資源存取權限，或於必要時使用具備對應權限的帳戶執行。"
+  },
+  "ipc": {
+    "notInTauri": "目前未執行於 Tauri 桌面環境中，請使用 pnpm tauri:dev 啟動桌面用戶端。",
+    "emptyPingMessage": "Ping 訊息不可為空。",
+    "pingMessageTooLong": "Ping 訊息長度不可超過 {{max}} 個字元。"
+  },
+  "i18n": {
+    "loadFailed": "載入語言資源（{{locale}} / {{namespace}}）失敗，已保留可用回退語言。"
+  },
+  "boundary": {
+    "title": "頁面渲染發生異常",
+    "description": "目前檢視出現未預期錯誤，已攔截以避免應用程式白屏。可嘗試重試或重新載入應用程式。",
+    "retry": "重試渲染",
+    "reload": "重新載入"
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "header": {
+    "eyebrow": "TASK-003 · 视觉基础验证",
+    "title": "Design System Preview",
+    "subtitle": "Precision Desktop Craft — 基于 Cobalt Steel 钴蓝钢与微冷 Slate-Zinc 阶梯表面的 Windows 桌面设计系统。所有控件实时消费统一 Design Token。"
+  },
+  "controls": {
+    "themeLabel": "主题预览",
+    "themeLight": "亮色 Light",
+    "themeDark": "暗色 Dark",
+    "themeSystem": "跟随系统（{{resolved}}）",
+    "densityLabel": "界面密度",
+    "densityCompact": "紧凑 Compact",
+    "densityStandard": "标准 Standard",
+    "densityComfortable": "宽松 Comfortable",
+    "contrastLabel": "对比度",
+    "contrastNormal": "标准",
+    "contrastHigh": "高对比度",
+    "materialLabel": "材质质量",
+    "materialOff": "关闭（纯色降级）",
+    "materialLow": "低",
+    "materialBalanced": "均衡",
+    "materialHigh": "高",
+    "scopeNote": "主题、对比度、语言与界面密度均已接入全局状态（持久化且跨窗口同步）；仅材质质量仍作用于当前预览容器。"
+  },
+  "tabs": {
+    "density": "界面密度系统",
+    "theme": "全局主题系统",
+    "i18n": "国际化与多语言",
+    "foundations": "设计基础 Tokens",
+    "components": "组件与状态",
+    "materials": "玻璃材质与对比"
+  },
+  "colors": {
+    "title": "色彩体系",
+    "description": "OKLCH 感知均匀色板：以 Cobalt Steel 为核心交互焦点、Signal Teal 为次级强调色，结合四层阶梯表面与完整语义状态色。",
+    "groups": {
+      "brand": "品牌与强调色",
+      "surfaces": "四层阶梯表面",
+      "text": "文字层级",
+      "semantic": "语义状态色",
+      "borders": "描边与焦点环"
+    },
+    "roles": {
+      "primary": "主操作与选中焦点",
+      "primaryHover": "主操作悬停态",
+      "primarySoft": "浅色高亮底纹",
+      "accent": "次级技术强调",
+      "accentSoft": "辅助标签底色",
+      "canvas": "应用底层画布",
+      "subtle": "侧栏、表头与弱区",
+      "base": "默认面板与卡片",
+      "elevated": "浮层、菜单与弹窗",
+      "textPrimary": "核心正文与数据",
+      "textSecondary": "次级说明与字段名",
+      "textMuted": "弱提示与占位符",
+      "textOnBrand": "品牌色前景文字",
+      "success": "正常 / 已连接",
+      "warning": "预警 / 需关注",
+      "danger": "异常 / 破坏性操作",
+      "info": "提示 / 进行中",
+      "borderSubtle": "行内弱分隔线",
+      "borderDefault": "标准结构边框",
+      "borderStrong": "强边界与悬停边框",
+      "borderFocus": "键盘焦点环主色"
+    }
+  },
+  "typography": {
+    "title": "字体层级",
+    "description": "优先调用 Windows 原生 Segoe UI Variable 与 Cascadia Code，数据与技术参数强制启用等宽数字对齐（tabular-nums）。",
+    "samples": {
+      "display": "精密桌面工程台 · Display 标题",
+      "title": "模块面板与弹窗主标题 · Title",
+      "section": "功能分区二级标题 · Section",
+      "body": "正文与表单控件文字跟随当前密度档位自动伸缩，确保中英文混排清晰易读。",
+      "caption": "辅助描述、时间戳与元信息注释 · Caption",
+      "micro": "MICRO LABEL · SHORTCUT · METADATA",
+      "mono": "127.0.0.1:8080  PID 4820  12.4 ms  TLSv1.3"
+    }
+  },
+  "spacingRadius": {
+    "spacingTitle": "间距体系（4px 基准 + 桌面微步进）",
+    "spacingDescription": "以 4px 网格为核心并补充 2px / 6px / 10px 微刻度，适配高密度桌面工具条与表格对齐。",
+    "radiusTitle": "圆角、边框与 Elevation 层级",
+    "radiusDescription": "桌面软件克制使用 4px–12px 精密圆角，并以 Windows Fluent 1px 描边为主、轻量投影为辅区分 5 级高度。",
+    "elevationLabels": {
+      "base": "L0 · Base 画布",
+      "surface": "L1 · Surface 卡片",
+      "raised": "L2 · Raised 抬升",
+      "overlay": "L3 · Overlay 浮层",
+      "modal": "L4 · Modal 模态窗"
+    }
+  },
+  "components": {
+    "buttons": {
+      "title": "按钮与交互态",
+      "description": "基于 coss ui + Base UI，覆盖主操作、次级、描边、幽灵、危险、加载中与禁用态。",
+      "primary": "主要操作",
+      "secondary": "次级操作",
+      "outline": "描边按钮",
+      "ghost": "幽灵按钮",
+      "destructive": "危险操作",
+      "loading": "加载中",
+      "disabled": "禁用态",
+      "toggleLoading": "切换加载态"
+    },
+    "inputs": {
+      "title": "输入框与选择器",
+      "description": "统一控件高度随密度联动，具备清晰焦点环、占位符、只读、无效与禁用态。",
+      "defaultLabel": "默认输入",
+      "defaultPlaceholder": "输入目标主机或过滤关键字...",
+      "invalidLabel": "校验失败态（aria-invalid）",
+      "invalidPlaceholder": "端口号必须在 1–65535 之间",
+      "disabledLabel": "禁用态",
+      "disabledValue": "仅只读查看",
+      "selectLabel": "下拉选择器（Select）",
+      "selectPlaceholder": "选择输出格式",
+      "selectOptions": {
+        "json": "JSON 结构化",
+        "yaml": "YAML 配置",
+        "plain": "纯文本日志"
+      }
+    },
+    "overlays": {
+      "title": "下拉菜单、Tooltip 与 Dialog",
+      "description": "瞬态浮层默认采用 Acrylic 材质并支持一键纯色降级，完整支持键盘导航与 Esc 关闭。",
+      "menuTrigger": "打开下拉菜单",
+      "menuGroupActions": "常用操作",
+      "menuCopy": "复制标识",
+      "menuInspect": "查看详情",
+      "menuExport": "导出配置",
+      "menuDelete": "移除项目",
+      "menuSelectedFeedback": "最近触发菜单项：{{item}}",
+      "tooltipTrigger": "悬停或聚焦查看 Tooltip",
+      "tooltipContent": "支持键盘聚焦触发与 70 级 Z-index 置顶显示。",
+      "dialogTrigger": "打开确认 Dialog",
+      "dialogTitle": "设计系统模态窗口示例",
+      "dialogDescription": "用于高风险二次确认或复杂参数配置，具备背景遮罩、焦点锁定与 Esc 关闭。",
+      "dialogBody": "所有弹窗内边距、圆角与按钮高度均直接消费 Design Token，在高对比度模式下自动强化边界轮廓。",
+      "dialogCancel": "取消",
+      "dialogConfirm": "确认应用"
+    },
+    "tabsAndBadges": {
+      "title": "Tabs 与 Badge 徽章",
+      "description": "支持胶囊分段与下划线两种 Tabs 变体，以及带图标语义徽章（不单靠颜色传递状态）。",
+      "tabOverview": "概览",
+      "tabTokens": "变量映射",
+      "tabStates": "无障碍语义",
+      "panelOverview": "Tabs 使用 Base UI 完整键盘方向键切换，并带有平滑移动指示条（Reduced Motion 下自动禁用过渡）。",
+      "panelTokens": "当前 Tabs 高度与间距同步绑定 --dt-control-h-sm 与 --dt-radius-md。",
+      "panelStates": "全部状态 Badge 均搭配明确图标与文本，满足色觉无障碍要求。",
+      "badgeDefault": "默认",
+      "badgeSuccess": "正常",
+      "badgeInfo": "进行中",
+      "badgeWarning": "警告",
+      "badgeError": "异常",
+      "badgeOutline": "只读"
+    },
+    "table": {
+      "title": "数据表格（密度联动示例）",
+      "description": "用于验证高密度数据展示效果。行高、单元格内边距与字号实时响应 Compact / Standard / Comfortable 密度切换。",
+      "caption": "通用 Design Token 规格示范表（非业务监控数据）",
+      "columns": {
+        "token": "Token 标识",
+        "category": "类别",
+        "value": "当前规格",
+        "status": "状态"
+      },
+      "rows": {
+        "r1Category": "品牌主色",
+        "r1Status": "已生效",
+        "r2Category": "表格行高",
+        "r2Status": "随密度联动",
+        "r3Category": "瞬态浮层",
+        "r3Status": "支持降级",
+        "r4Category": "焦点环",
+        "r4Status": "高对比适配"
+      }
+    },
+    "states": {
+      "title": "状态反馈组件",
+      "description": "完整覆盖正常、提示、警告与错误反馈，每类均由图标、语义边框与可读文案协同表达。",
+      "infoTitle": "诊断提示（Info）",
+      "infoDesc": "系统已启用键盘焦点环与 prefers-reduced-motion 检测。",
+      "successTitle": "校验通过（Success）",
+      "successDesc": "亮色与暗色主题文字对比度均满足桌面长期阅读标准。",
+      "warningTitle": "性能提醒（Warning）",
+      "warningDesc": "玻璃材质仅限浮层与顶部工具条，数据表格与代码区保持纯色不透明。",
+      "errorTitle": "权限受限示例（Error）",
+      "errorDesc": "当系统操作权限不足时，须同时展示清晰原因与可执行的解决指引。"
+    }
+  },
+  "materials": {
+    "densityComparisonTitle": "三种界面密度实时参数",
+    "densityComparisonDescription": "通过调整顶部密度切换器，可即时观察整个预览区内控件高度、表格行高与容器内边距联动变化。",
+    "metrics": {
+      "controlHeight": "默认控件高度",
+      "tableRowHeight": "表格行高",
+      "navItemHeight": "导航项高度",
+      "toolbarHeight": "工具栏高度",
+      "panelPadding": "面板内边距",
+      "bodyFontSize": "正文字号"
+    },
+    "glassTitle": "材质分层与 GLSL Shader 参数预留",
+    "glassDescription": "遵循 Fluent 2 材质分层原则：正文数据区保持 Solid 不透明，仅对浮层与局部工具条应用 Acrylic / 玻璃效果，并在低配或高对比模式下无损降级为纯色。",
+    "surfaces": {
+      "solidTitle": "Solid 实心数据层",
+      "solidDesc": "用于表格、编辑器与详情主面板，100% 不透明保证最高对比度。",
+      "micaTitle": "Mica 底层色调表面",
+      "micaDesc": "用于常驻侧栏与窗口背景，仅微幅染入品牌色相，零实时模糊开销。",
+      "acrylicTitle": "Acrylic 瞬态毛玻璃",
+      "acrylicDesc": "用于下拉菜单、Select、Tooltip，顶部带 1px 高光描边并支持纯色降级。",
+      "glassTitle": "Liquid Glass（GLSL 预留）",
+      "glassDesc": "当前使用 CSS 降级可视化，后续在专项任务接入 WebGL/GLSL 折射着色器。"
+    },
+    "shaderSpecTitle": "已预留 GLSL Uniform 参数（{{theme}} 主题预设）",
+    "shaderBudgetLabel": "当前质量档位预算：Shader={{shader}} · CSS 模糊={{blur}}px · 渲染倍率={{scale}}x · 帧率上限={{fps}} fps",
+    "shaderEnabled": "允许启用",
+    "shaderDisabled": "纯 CSS / 关闭",
+    "themeDualTitle": "亮暗主题同屏对照",
+    "themeDualDescription": "借助局部 [data-theme] 作用域隔离，无需全局切换即可直观核验同一套 Token 在亮/暗表面的层级对比。"
+  }
+}

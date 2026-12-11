@@ -1,0 +1,100 @@
+{
+  "actions": {
+    "save": "儲存",
+    "cancel": "取消",
+    "refresh": "重新整理",
+    "close": "關閉",
+    "retry": "重試",
+    "confirm": "確認"
+  },
+  "states": {
+    "loading": "載入中",
+    "empty": "暫無資料",
+    "error": "發生錯誤"
+  },
+  "app": {
+    "name": "Desktop Tools",
+    "bootstrapTitle": "工程初始化驗證",
+    "bootstrapSubtitle": "TASK-001 基礎架構與核心技術棧連通性檢查"
+  },
+  "nav": {
+    "overview": "基礎檢查",
+    "ipc": "IPC 通訊",
+    "designSystem": "設計系統",
+    "routeBadge": "目前路由"
+  },
+  "language": {
+    "label": "介面語言",
+    "system": "跟隨系統（{{resolved}}）",
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "en-US": "English",
+    "persistedHint": "語言偏好已於本機持久化，並同步至文件 lang 屬性。"
+  },
+  "checks": {
+    "sectionTitle": "技術棧運行驗證",
+    "sectionDescription": "以下面板僅用於驗證目前階段基礎工程能力，不代表正式產品介面。",
+    "reactTailwind": {
+      "title": "React 19 + Tailwind CSS 4",
+      "status": "已就緒",
+      "description": "Strict Mode 渲染與原子樣式編譯正常。"
+    },
+    "cossUi": {
+      "title": "coss ui + Base UI + Lucide",
+      "status": "已就緒",
+      "description": "按鈕、卡片與徽章皆透過官方 registry 引入真實原始碼，搭配 Lucide 圖示渲染。",
+      "primaryAction": "主要按鈕",
+      "outlineAction": "描邊按鈕",
+      "disabledAction": "停用態"
+    },
+    "zustand": {
+      "title": "Zustand 狀態管理",
+      "description": "驗證用戶端響應式狀態更新與重設。",
+      "counterLabel": "目前計數：{{count}}",
+      "increment": "加 1",
+      "decrement": "減 1",
+      "reset": "重設"
+    },
+    "motion": {
+      "title": "Motion 基礎動效",
+      "description": "使用 motion/react 並遵循系統減少動態效果偏好。",
+      "toggle": "切換動效狀態",
+      "stateExpanded": "已展開",
+      "stateCollapsed": "已收合",
+      "preview": "此容器由 Motion 驅動縮放與位移過渡。"
+    },
+    "router": {
+      "title": "React Router 路由",
+      "description": "使用頂部導覽於「基礎檢查」與「IPC 通訊」子路由間切換，驗證路由狀態同步。",
+      "goToIpc": "前往 IPC 驗證頁",
+      "backToOverview": "返回基礎檢查"
+    }
+  },
+  "ipc": {
+    "sectionTitle": "React 與 Rust IPC 通訊驗證",
+    "sectionDescription": "呼叫最小唯讀 Rust 命令，驗證 Tauri 2 最小權限 IPC、逾時保護與結構化錯誤處理。",
+    "pingTitle": "Ping 連通性測試",
+    "pingAction": "發送 Ping",
+    "pingLoading": "通訊中...",
+    "infoTitle": "執行環境中繼資料",
+    "infoAction": "重新整理環境資訊",
+    "errorDemoAction": "觸發結構化錯誤",
+    "statusIdle": "尚未呼叫",
+    "statusLoading": "請求中",
+    "statusSuccess": "通訊正常",
+    "statusError": "呼叫失敗",
+    "statusBrowserFallback": "目前執行於瀏覽器預覽模式（非 Tauri WebView 容器）",
+    "fields": {
+      "echo": "回顯訊息",
+      "timestamp": "後端時間",
+      "appName": "應用程式名稱",
+      "appVersion": "應用程式版本",
+      "os": "作業系統",
+      "arch": "系統架構",
+      "tauriVersion": "Tauri 版本",
+      "errorCode": "錯誤碼",
+      "errorMessage": "錯誤訊息"
+    },
+    "defaultPingMessage": "hello-from-react"
+  }
+}

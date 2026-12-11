@@ -1,0 +1,32 @@
+{
+  "codes": {
+    "UNKNOWN_ERROR": "An unexpected error occurred. Please try again later.",
+    "INVALID_ARGUMENT": "Invalid input argument. Please check your input and try again.",
+    "PERMISSION_DENIED": "Permission denied for this operation.",
+    "NOT_SUPPORTED": "This operation is not supported in the current environment.",
+    "NOT_FOUND": "The requested resource was not found.",
+    "TIMEOUT": "The operation timed out after {{timeoutMs}} ms. Please try again.",
+    "NETWORK_ERROR": "Network communication failed. Please check your connection.",
+    "RESOURCE_BUSY": "The target resource is currently busy. Please try again later.",
+    "CANCELLED": "The operation was cancelled.",
+    "STORAGE_ERROR": "Local storage access failed. Please check disk space and permissions.",
+    "INTERNAL_ERROR": "An internal application error occurred. Please try again."
+  },
+  "hints": {
+    "PERMISSION_DENIED": "Verify access permissions for the target resource or retry with appropriate privileges if needed."
+  },
+  "ipc": {
+    "notInTauri": "Not running inside the Tauri desktop runtime. Start the client with pnpm tauri:dev.",
+    "emptyPingMessage": "Ping message must not be empty.",
+    "pingMessageTooLong": "Ping message must not exceed {{max}} characters."
+  },
+  "i18n": {
+    "loadFailed": "Failed to load language bundle ({{locale}} / {{namespace}}). Active fallback language preserved."
+  },
+  "boundary": {
+    "title": "Something went wrong in this view",
+    "description": "An unexpected rendering error was caught to prevent a blank screen. You can retry rendering or reload the application.",
+    "retry": "Retry View",
+    "reload": "Reload App"
+  }
+}

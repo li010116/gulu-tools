@@ -1,0 +1,90 @@
+{
+  "modes": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "modeDescriptions": {
+    "light": "Optimized for bright workspaces with Cool Slate-Zinc surfaces and Cobalt Steel accents.",
+    "dark": "Designed for extended engineering sessions with Obsidian stepped surfaces and clear contrast.",
+    "system": "Automatically tracks Windows OS appearance changes in real time."
+  },
+  "toggle": {
+    "ariaLabel": "Switch theme. Current: {{current}} (effective: {{resolved}}). Click to switch to {{next}}.",
+    "tooltip": "Theme: {{current}} (effective: {{resolved}}) · Click for {{next}}",
+    "compactLabel": "{{current}}"
+  },
+  "selector": {
+    "ariaLabel": "Theme mode selector",
+    "previewAriaLabel": "Visual theme preview selector",
+    "systemResolvedBadge": "Resolved: {{resolved}}"
+  },
+  "section": {
+    "title": "Global Theme System",
+    "description": "Manages ThemeMode, SystemTheme, and ResolvedTheme from a single authoritative state with atomic persistence, Windows native chrome sync, ordered cross-window broadcasting, and DPI-safe transitions.",
+    "controlsCardTitle": "Theme Switching & Visual Preview",
+    "controlsCardDescription": "The compact toggle, segmented selector, and preview cards all bind to the single global ThemeStore and stay synchronized across windows.",
+    "quickToggleLabel": "Quick Toggle (ThemeToggle)",
+    "selectorLabel": "Tri-State Selector (ThemeSelector)",
+    "previewLabel": "Theme Preview Cards (ThemePreview)",
+    "telemetryTitle": "Live Theme State & Sync Diagnostics",
+    "telemetryDescription": "Separates persisted user preference from OS polarity and effective theme; OS changes never overwrite a manual choice.",
+    "fields": {
+      "mode": "User Mode (ThemeMode)",
+      "systemTheme": "System Theme (SystemTheme)",
+      "resolvedTheme": "Effective Theme (ResolvedTheme)",
+      "revision": "Sync Revision",
+      "syncSource": "Last Sync Source",
+      "viewTransition": "View Transitions API",
+      "contrast": "Contrast Status",
+      "forcedColors": "OS Forced Colors",
+      "reducedMotion": "Reduced Motion"
+    },
+    "values": {
+      "supported": "Supported (Percentage Radial Wipe)",
+      "fallback": "Graceful Fallback (Instant Switch)",
+      "active": "Active",
+      "inactive": "Inactive",
+      "normal": "Normal",
+      "high": "High Contrast",
+      "sourceInit": "Startup Restore",
+      "sourceLocal": "Local Window",
+      "sourceSystem": "OS Listener",
+      "sourceCrossWindow": "Cross-Window Sync"
+    },
+    "a11yTitle": "High Contrast, Reduced Motion & Fallback Controls",
+    "a11yDescription": "OS forced-colors always takes top accessibility priority; high contrast or reduced motion automatically degrades translucent glass and transition animations.",
+    "contrastPreferenceLabel": "Contrast Preference",
+    "contrastOptions": {
+      "system": "System",
+      "normal": "Normal",
+      "high": "High Contrast"
+    },
+    "motionPreferenceLabel": "Motion Preference",
+    "motionOptions": {
+      "system": "System",
+      "noPreference": "Animated",
+      "reduce": "Reduced (Instant)"
+    },
+    "crossWindowTitle": "Multi-Window & Native Window Theme Sync",
+    "crossWindowDescription": "Open a secondary preview window to verify bidirectional live sync, native window chrome alignment, and monotonic revision ordering.",
+    "openWindowAction": "Open Theme Sync Window",
+    "openWindowBrowserNote": "Browser preview mode: open a second tab on this origin to verify BroadcastChannel sync; run pnpm tauri:dev to launch a native secondary window.",
+    "openWindowErrorPrefix": "Failed to open preview window: ",
+    "adaptersTitle": "Third-Party Component & Material Theme Adapters",
+    "adaptersDescription": "Active primitives respond live to theme changes while future specialized libraries have reserved theme mappings without premature dependencies.",
+    "adapterColumnTarget": "Library / Engine",
+    "adapterColumnMapping": "Resolved Theme Mapping",
+    "adapterColumnStatus": "Status",
+    "adapterStatusActive": "Live",
+    "adapterStatusReserved": "Contract Reserved"
+  },
+  "syncWindow": {
+    "title": "Independent Window Theme Sync",
+    "subtitle": "Reads authoritative theme state from Rust on open and syncs bidirectionally with the main window via app:theme-changed events.",
+    "windowBadge": "Sync Preview Window",
+    "switchPrompt": "Switch theme here to verify bidirectional synchronization:",
+    "glassPreviewTitle": "Floating Window Glass Adaptation",
+    "glassPreviewDesc": "Automatically degrades to opaque surfaces in High Contrast or when glass is turned off."
+  }
+}

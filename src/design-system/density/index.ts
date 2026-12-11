@@ -1,0 +1,35 @@
+export {
+  DEFAULT_DENSITY_MODE,
+  DENSITY_MODES,
+  DENSITY_SPECS,
+  type DensityMode,
+  type DensitySpec,
+  type DensitySyncSource,
+} from './densityTokens';
+export {
+  DENSITY_MIRROR_STORAGE_KEY,
+  applyDensityToDocument,
+  getScopedDensityAttributes,
+  isDensityMode,
+  parseDensityMode,
+  readMirroredDensityMode,
+  writeMirroredDensityMode,
+  type ApplyDensityDomOptions,
+  type ScopedDensityAttributes,
+} from './densityDom';
+export {
+  RESERVED_DENSITY_ADAPTER_TARGETS,
+  getRegisteredDensityAdapterIds,
+  notifyDensityAdapters,
+  registerDensityAdapter,
+  resolveReservedDensityAdapters,
+  type DataTableDensityConfig,
+  type DensitySnapshot,
+  type EChartsDensityConfig,
+  type LogViewerDensityConfig,
+  type MonacoEditorDensityConfig,
+  type ReservedDensityAdapterMap,
+  type ReservedDensityAdapterTarget,
+  type ResolveDensityAdapterOptions,
+  type ThirdPartyDensityAdapter,
+} from './densityAdapters';

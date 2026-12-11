@@ -1,0 +1,263 @@
+/*
+ * Desktop Tools Design System — Global Interface Density Tokens
+ *
+ * Non-linear, ergonomically tuned presets for Windows 10/11 professional desktop workflows.
+ * Strictly CSS-variable driven (never uses CSS transform, zoom, or root html font-size scaling).
+ * Compatible with Light/Dark themes, High Contrast, forced-colors, portals, and local [data-density] scopes.
+ */
+
+:root,
+[data-density='standard'] {
+  /* Typography */
+  --dt-font-size-body: 0.84375rem; /* 13.5px */
+  --dt-font-size-secondary: 0.8125rem; /* 13px */
+  --dt-font-size-table: 0.8125rem; /* 13px */
+  --dt-font-size-caption: 0.75rem; /* 12px */
+  --dt-font-size-label: 0.75rem; /* 12px */
+  --dt-font-size-mono: 0.78125rem; /* 12.5px */
+  --dt-line-height-body: 1.5;
+  --dt-line-height-tight: 1.32;
+
+  /* Controls (WCAG 2.2 AA target-size compliant) */
+  --dt-control-h-xs: 26px;
+  --dt-control-h-sm: 28px;
+  --dt-control-h-md: 32px;
+  --dt-control-h-lg: 38px;
+  --dt-control-h-xl: 42px;
+  --dt-control-px-xs: 8px;
+  --dt-control-px-sm: 10px;
+  --dt-control-px-md: 12px;
+  --dt-control-px-lg: 14px;
+  --dt-control-py-sm: 4px;
+  --dt-control-py-md: 6px;
+  --dt-checkbox-size: 16px;
+  --dt-radio-size: 16px;
+  --dt-switch-w: 32px;
+  --dt-switch-h: 18px;
+
+  /* Layout */
+  --dt-space-page: 20px;
+  --dt-space-panel: 16px;
+  --dt-space-section: 18px;
+  --dt-space-form-gap: 12px;
+  --dt-space-card-gap: 14px;
+  --dt-space-toolbar-gap: 8px;
+  --dt-space-group-gap: 20px;
+  --dt-space-inline: 10px;
+
+  /* Navigation */
+  --dt-nav-item-h: 34px;
+  --dt-nav-item-gap: 4px;
+  --dt-tabs-h: 30px;
+  --dt-menu-item-h: 30px;
+  --dt-nav-icon-size: 16px;
+  --dt-breadcrumb-gap: 6px;
+  --dt-toolbar-h: 44px;
+
+  /* Data Display */
+  --dt-table-header-h: 34px;
+  --dt-table-row-h: 38px;
+  --dt-table-cell-px: 12px;
+  --dt-table-cell-py: 6px;
+  --dt-list-item-h: 36px;
+  --dt-tree-node-h: 30px;
+  --dt-inspector-row-h: 32px;
+  --dt-badge-h: 20px;
+  --dt-badge-px: 6px;
+
+  /* Floating UI */
+  --dt-tooltip-px: 8px;
+  --dt-tooltip-py: 4px;
+  --dt-popover-padding: 14px;
+  --dt-floating-padding: 4px;
+  --dt-dialog-padding: 20px;
+  --dt-floating-toolbar-h: 38px;
+  --dt-quick-panel-gap: 10px;
+
+  /* Professional Components (Reserved) */
+  --dt-editor-font-size: 13px;
+  --dt-editor-line-height: 20px;
+  --dt-log-line-height: 21px;
+  --dt-chart-padding: 14px;
+  --dt-chart-legend-gap: 12px;
+  --dt-kpi-card-padding: 14px;
+  --dt-virtual-row-h: 38px;
+}
+
+[data-density='compact'] {
+  /* Typography — tight yet crisp for CJK & Latin dense data tables */
+  --dt-font-size-body: 0.78125rem; /* 12.5px */
+  --dt-font-size-secondary: 0.75rem; /* 12px */
+  --dt-font-size-table: 0.75rem; /* 12px */
+  --dt-font-size-caption: 0.71875rem; /* 11.5px */
+  --dt-font-size-label: 0.6875rem; /* 11px */
+  --dt-font-size-mono: 0.71875rem; /* 11.5px */
+  --dt-line-height-body: 1.4;
+  --dt-line-height-tight: 1.25;
+
+  /* Controls — preserves >=24px interactive hit targets per WCAG 2.2 AA */
+  --dt-control-h-xs: 24px;
+  --dt-control-h-sm: 26px;
+  --dt-control-h-md: 28px;
+  --dt-control-h-lg: 34px;
+  --dt-control-h-xl: 38px;
+  --dt-control-px-xs: 6px;
+  --dt-control-px-sm: 8px;
+  --dt-control-px-md: 10px;
+  --dt-control-px-lg: 12px;
+  --dt-control-py-sm: 3px;
+  --dt-control-py-md: 4px;
+  --dt-checkbox-size: 14px;
+  --dt-radio-size: 14px;
+  --dt-switch-w: 28px;
+  --dt-switch-h: 16px;
+
+  /* Layout */
+  --dt-space-page: 14px;
+  --dt-space-panel: 12px;
+  --dt-space-section: 12px;
+  --dt-space-form-gap: 8px;
+  --dt-space-card-gap: 10px;
+  --dt-space-toolbar-gap: 6px;
+  --dt-space-group-gap: 14px;
+  --dt-space-inline: 6px;
+
+  /* Navigation */
+  --dt-nav-item-h: 28px;
+  --dt-nav-item-gap: 2px;
+  --dt-tabs-h: 26px;
+  --dt-menu-item-h: 26px;
+  --dt-nav-icon-size: 14px;
+  --dt-breadcrumb-gap: 4px;
+  --dt-toolbar-h: 36px;
+
+  /* Data Display */
+  --dt-table-header-h: 28px;
+  --dt-table-row-h: 30px;
+  --dt-table-cell-px: 10px;
+  --dt-table-cell-py: 4px;
+  --dt-list-item-h: 28px;
+  --dt-tree-node-h: 24px;
+  --dt-inspector-row-h: 26px;
+  --dt-badge-h: 18px;
+  --dt-badge-px: 5px;
+
+  /* Floating UI */
+  --dt-tooltip-px: 6px;
+  --dt-tooltip-py: 3px;
+  --dt-popover-padding: 10px;
+  --dt-floating-padding: 3px;
+  --dt-dialog-padding: 14px;
+  --dt-floating-toolbar-h: 32px;
+  --dt-quick-panel-gap: 6px;
+
+  /* Professional Components (Reserved) */
+  --dt-editor-font-size: 12px;
+  --dt-editor-line-height: 18px;
+  --dt-log-line-height: 18px;
+  --dt-chart-padding: 10px;
+  --dt-chart-legend-gap: 8px;
+  --dt-kpi-card-padding: 10px;
+  --dt-virtual-row-h: 30px;
+}
+
+[data-density='comfortable'] {
+  /* Typography — relaxed visual breathing room for large monitors */
+  --dt-font-size-body: 0.90625rem; /* 14.5px */
+  --dt-font-size-secondary: 0.875rem; /* 14px */
+  --dt-font-size-table: 0.875rem; /* 14px */
+  --dt-font-size-caption: 0.8125rem; /* 13px */
+  --dt-font-size-label: 0.78125rem; /* 12.5px */
+  --dt-font-size-mono: 0.84375rem; /* 13.5px */
+  --dt-line-height-body: 1.58;
+  --dt-line-height-tight: 1.38;
+
+  /* Controls */
+  --dt-control-h-xs: 30px;
+  --dt-control-h-sm: 34px;
+  --dt-control-h-md: 38px;
+  --dt-control-h-lg: 44px;
+  --dt-control-h-xl: 48px;
+  --dt-control-px-xs: 10px;
+  --dt-control-px-sm: 12px;
+  --dt-control-px-md: 16px;
+  --dt-control-px-lg: 18px;
+  --dt-control-py-sm: 6px;
+  --dt-control-py-md: 8px;
+  --dt-checkbox-size: 18px;
+  --dt-radio-size: 18px;
+  --dt-switch-w: 38px;
+  --dt-switch-h: 22px;
+
+  /* Layout */
+  --dt-space-page: 28px;
+  --dt-space-panel: 22px;
+  --dt-space-section: 26px;
+  --dt-space-form-gap: 16px;
+  --dt-space-card-gap: 20px;
+  --dt-space-toolbar-gap: 12px;
+  --dt-space-group-gap: 28px;
+  --dt-space-inline: 12px;
+
+  /* Navigation */
+  --dt-nav-item-h: 40px;
+  --dt-nav-item-gap: 6px;
+  --dt-tabs-h: 36px;
+  --dt-menu-item-h: 36px;
+  --dt-nav-icon-size: 18px;
+  --dt-breadcrumb-gap: 8px;
+  --dt-toolbar-h: 52px;
+
+  /* Data Display */
+  --dt-table-header-h: 40px;
+  --dt-table-row-h: 46px;
+  --dt-table-cell-px: 16px;
+  --dt-table-cell-py: 10px;
+  --dt-list-item-h: 44px;
+  --dt-tree-node-h: 36px;
+  --dt-inspector-row-h: 38px;
+  --dt-badge-h: 24px;
+  --dt-badge-px: 8px;
+
+  /* Floating UI */
+  --dt-tooltip-px: 10px;
+  --dt-tooltip-py: 6px;
+  --dt-popover-padding: 18px;
+  --dt-floating-padding: 6px;
+  --dt-dialog-padding: 26px;
+  --dt-floating-toolbar-h: 44px;
+  --dt-quick-panel-gap: 14px;
+
+  /* Professional Components (Reserved) */
+  --dt-editor-font-size: 14px;
+  --dt-editor-line-height: 22px;
+  --dt-log-line-height: 25px;
+  --dt-chart-padding: 20px;
+  --dt-chart-legend-gap: 16px;
+  --dt-kpi-card-padding: 20px;
+  --dt-virtual-row-h: 46px;
+}
+
+/*
+ * Subtle, restrained height/padding transition applied ONLY during an active user-initiated
+ * density switch and automatically disabled when prefers-reduced-motion or data-reduced-motion is active.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-density-transition='active']:not([data-reduced-motion='true']) [data-slot='button'],
+  html[data-density-transition='active']:not([data-reduced-motion='true']) [data-slot='input'],
+  html[data-density-transition='active']:not([data-reduced-motion='true'])
+    [data-slot='select-trigger'],
+  html[data-density-transition='active']:not([data-reduced-motion='true']) [data-slot='tabs-tab'],
+  html[data-density-transition='active']:not([data-reduced-motion='true'])
+    [data-slot='card-header'],
+  html[data-density-transition='active']:not([data-reduced-motion='true']) [data-slot='card-panel'],
+  html[data-density-transition='active']:not([data-reduced-motion='true']) [data-slot='table-row'],
+  html[data-density-transition='active']:not([data-reduced-motion='true'])
+    [data-slot='table-head'] {
+    transition:
+      height var(--dt-duration-fast) var(--dt-ease-standard),
+      min-height var(--dt-duration-fast) var(--dt-ease-standard),
+      padding var(--dt-duration-fast) var(--dt-ease-standard),
+      gap var(--dt-duration-fast) var(--dt-ease-standard);
+  }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Tools</title>
+    <style>
+      html {
+        background-color: #f4f5f7;
+      }
+      html.dark,
+      html[data-theme='dark'] {
+        background-color: #16181d;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var key = 'desktop-tools.theme.mode';
+          var raw = window.localStorage.getItem(key);
+          var mode = raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system';
+          var systemDark =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
+          var root = document.documentElement;
+          root.dataset.theme = resolved;
+          root.classList.toggle('dark', resolved === 'dark');
+          root.style.colorScheme = resolved;
+          var localeRaw =
+            window.localStorage.getItem('desktop-tools.locale.mode') ||
+            window.localStorage.getItem('desktop-tools.locale');
+          var localeMode =
+            localeRaw === 'zh-CN' || localeRaw === 'zh-TW' || localeRaw === 'en-US'
+              ? localeRaw
+              : 'system';
+          var resolvedLocale = localeMode;
+          if (localeMode === 'system') {
+            var navLang = (
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              'en-US'
+            ).toLowerCase();
+            if (navLang.indexOf('zh') === 0) {
+              resolvedLocale =
+                navLang.indexOf('tw') !== -1 ||
+                navLang.indexOf('hk') !== -1 ||
+                navLang.indexOf('mo') !== -1 ||
+                navLang.indexOf('hant') !== -1
+                  ? 'zh-TW'
+                  : 'zh-CN';
+            } else {
+              resolvedLocale = 'en-US';
+            }
+          }
+          root.lang = resolvedLocale;
+          root.dir = 'ltr';
+          var densityRaw = window.localStorage.getItem('desktop-tools.density.mode');
+          var densityMode =
+            densityRaw === 'compact' || densityRaw === 'standard' || densityRaw === 'comfortable'
+              ? densityRaw
+              : 'standard';
+          root.dataset.density = densityMode;
+          if (typeof window.matchMedia === 'function') {
+            var forced = window.matchMedia('(forced-colors: active)').matches;
+            var moreContrast = window.matchMedia('(prefers-contrast: more)').matches;
+            var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            root.dataset.forcedColors = forced ? 'true' : 'false';
+            root.dataset.contrast = forced || moreContrast ? 'high' : 'normal';
+            root.dataset.reducedMotion = reduced ? 'true' : 'false';
+          }
+        } catch (_err) {
+          // Ignore storage or matchMedia access failures in restricted environments.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

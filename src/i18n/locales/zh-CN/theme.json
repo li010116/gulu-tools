@@ -1,0 +1,90 @@
+{
+  "modes": {
+    "light": "亮色",
+    "dark": "暗色",
+    "system": "跟随系统"
+  },
+  "modeDescriptions": {
+    "light": "适合明亮办公环境，采用微冷 Slate-Zinc 纸感表面与 Cobalt Steel 焦点。",
+    "dark": "适合长时间开发盯屏，采用深曜石阶梯表面与高对比文字层级。",
+    "system": "自动监听 Windows 操作系统亮暗主题变化并实时同步。"
+  },
+  "toggle": {
+    "ariaLabel": "切换界面主题，当前：{{current}}（实际生效：{{resolved}}），点击切换至{{next}}",
+    "tooltip": "当前主题：{{current}}（生效：{{resolved}}）· 点击切换至{{next}}",
+    "compactLabel": "{{current}}"
+  },
+  "selector": {
+    "ariaLabel": "主题模式选择",
+    "previewAriaLabel": "主题可视化预览选择",
+    "systemResolvedBadge": "当前解析：{{resolved}}"
+  },
+  "section": {
+    "title": "全局主题系统（Theme System）",
+    "description": "统一管理用户模式（ThemeMode）、系统主题（SystemTheme）与实际生效主题（ResolvedTheme），支持原子持久化、Windows 原生窗口同步、跨窗口有序广播与高 DPI 过渡动效。",
+    "controlsCardTitle": "模式切换与可视化预览",
+    "controlsCardDescription": "下方快捷按钮、分段选择器与预览卡片共享同一全局 ThemeStore，任意一处切换均即时联动全局与独立窗口。",
+    "quickToggleLabel": "快捷切换（ThemeToggle）",
+    "selectorLabel": "三态选择器（ThemeSelector）",
+    "previewLabel": "主题预览卡片（ThemePreview）",
+    "telemetryTitle": "实时主题状态与同步诊断",
+    "telemetryDescription": "清晰区隔持久化模式、操作系统主题与最终生效主题，系统主题变动绝不覆盖用户手动设置。",
+    "fields": {
+      "mode": "用户模式（ThemeMode）",
+      "systemTheme": "系统主题（SystemTheme）",
+      "resolvedTheme": "生效主题（ResolvedTheme）",
+      "revision": "同步版本号（Revision）",
+      "syncSource": "最近同步来源",
+      "viewTransition": "View Transitions API",
+      "contrast": "对比度状态",
+      "forcedColors": "系统强制颜色（forced-colors）",
+      "reducedMotion": "减少动态效果"
+    },
+    "values": {
+      "supported": "支持（百分比径向扩散）",
+      "fallback": "自动降级（普通即时切换）",
+      "active": "已启用",
+      "inactive": "未启用",
+      "normal": "标准",
+      "high": "高对比度",
+      "sourceInit": "启动恢复",
+      "sourceLocal": "当前窗口切换",
+      "sourceSystem": "系统主题监听",
+      "sourceCrossWindow": "跨窗口同步"
+    },
+    "a11yTitle": "高对比度、Reduced Motion 与动画降级控制",
+    "a11yDescription": "系统 forced-colors 拥有最高无障碍优先级；高对比度或减少动态效果激活时自动降级透明玻璃与切换动画。",
+    "contrastPreferenceLabel": "对比度偏好",
+    "contrastOptions": {
+      "system": "跟随系统",
+      "normal": "标准",
+      "high": "高对比度"
+    },
+    "motionPreferenceLabel": "动效偏好",
+    "motionOptions": {
+      "system": "跟随系统",
+      "noPreference": "启用过渡",
+      "reduce": "减少动效（即时切换）"
+    },
+    "crossWindowTitle": "多窗口与原生标题栏同步测试",
+    "crossWindowDescription": "打开独立验证窗口测试主窗口与子窗口双向实时主题同步、原生窗口边框同步与单调版本号防乱序机制。",
+    "openWindowAction": "打开独立同步验证窗口",
+    "openWindowBrowserNote": "当前为浏览器预览模式：可新建同源标签页验证 BroadcastChannel 跨标签实时同步；使用 pnpm tauri:dev 可打开原生独立子窗口。",
+    "openWindowErrorPrefix": "无法打开验证窗口：",
+    "adaptersTitle": "第三方组件与材质主题适配层",
+    "adaptersDescription": "已为当前基础组件建立实时联动，并为后续专业组件预留统一主题映射契约（暂不提前安装重型依赖）。",
+    "adapterColumnTarget": "组件 / 引擎",
+    "adapterColumnMapping": "当前主题映射值",
+    "adapterColumnStatus": "状态",
+    "adapterStatusActive": "已联动",
+    "adapterStatusReserved": "已预留契约"
+  },
+  "syncWindow": {
+    "title": "独立窗口主题同步验证",
+    "subtitle": "此独立窗口从 Rust 后端读取同一权威主题状态，并通过 app:theme-changed 事件与主窗口双向实时同步。",
+    "windowBadge": "独立验证窗口",
+    "switchPrompt": "在此窗口中切换主题，观察主窗口同步响应：",
+    "glassPreviewTitle": "浮窗玻璃材质联动",
+    "glassPreviewDesc": "高对比度或关闭材质时自动降级为纯色实底，保持清晰阅读体验。"
+  }
+}

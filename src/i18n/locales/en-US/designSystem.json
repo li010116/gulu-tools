@@ -1,0 +1,223 @@
+{
+  "header": {
+    "eyebrow": "TASK-003 · Visual Foundation Verification",
+    "title": "Design System Preview",
+    "subtitle": "Precision Desktop Craft — A Windows-first design system built on Cobalt Steel, Cool Slate-Zinc surfaces, and unified Design Tokens across Tailwind CSS 4 and coss ui."
+  },
+  "controls": {
+    "themeLabel": "Theme Preview",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System ({{resolved}})",
+    "densityLabel": "Density",
+    "densityCompact": "Compact",
+    "densityStandard": "Standard",
+    "densityComfortable": "Comfortable",
+    "contrastLabel": "Contrast",
+    "contrastNormal": "Normal",
+    "contrastHigh": "High Contrast",
+    "materialLabel": "Material Quality",
+    "materialOff": "Off (Solid Fallback)",
+    "materialLow": "Low",
+    "materialBalanced": "Balanced",
+    "materialHigh": "High",
+    "scopeNote": "Theme, contrast, language, and interface density all bind to global managers (persisted and synced across windows). Only material quality remains scoped to this preview."
+  },
+  "tabs": {
+    "density": "Density System",
+    "theme": "Theme System",
+    "i18n": "Internationalization",
+    "foundations": "Foundation Tokens",
+    "components": "Components & States",
+    "materials": "Glass Materials"
+  },
+  "colors": {
+    "title": "Color System",
+    "description": "Perceptually calibrated OKLCH palette anchored by Cobalt Steel primary actions, Signal Teal accents, a four-step neutral surface ladder, and accessible semantic colors.",
+    "groups": {
+      "brand": "Brand & Accent",
+      "surfaces": "Surface Ladder",
+      "text": "Text Hierarchy",
+      "semantic": "Semantic Status",
+      "borders": "Strokes & Focus Ring"
+    },
+    "roles": {
+      "primary": "Primary action & focus",
+      "primaryHover": "Primary hover state",
+      "primarySoft": "Subtle selection tint",
+      "accent": "Secondary technical accent",
+      "accentSoft": "Soft accent tint",
+      "canvas": "Base application canvas",
+      "subtle": "Sidebars, headers & recessed areas",
+      "base": "Default panels & cards",
+      "elevated": "Overlays, menus & dialogs",
+      "textPrimary": "Primary content & metrics",
+      "textSecondary": "Secondary labels & descriptions",
+      "textMuted": "Muted hints & placeholders",
+      "textOnBrand": "Foreground on brand fill",
+      "success": "Healthy / Connected",
+      "warning": "Warning / Attention",
+      "danger": "Error / Destructive",
+      "info": "Informational / Active",
+      "borderSubtle": "Hairline internal dividers",
+      "borderDefault": "Standard structural strokes",
+      "borderStrong": "High-definition & hover borders",
+      "borderFocus": "Keyboard focus outline"
+    }
+  },
+  "typography": {
+    "title": "Typography Scale",
+    "description": "Native Windows Segoe UI Variable paired with Cascadia Code. Technical numbers and metrics enforce tabular-nums alignment.",
+    "samples": {
+      "display": "Precision Desktop Workbench · Display Heading",
+      "title": "Module Panel & Modal Title · Title",
+      "section": "Functional Section Heading · Section",
+      "body": "Body and control copy scales harmoniously with the active density mode for crisp multi-script legibility.",
+      "caption": "Supporting descriptions, timestamps, and field annotations · Caption",
+      "micro": "MICRO LABEL · SHORTCUT · METADATA",
+      "mono": "127.0.0.1:8080  PID 4820  12.4 ms  TLSv1.3"
+    }
+  },
+  "spacingRadius": {
+    "spacingTitle": "Spacing System (4px Base + Desktop Micro Steps)",
+    "spacingDescription": "Built on a 4px grid with 2px, 6px, and 10px micro steps tailored to compact desktop toolbars and dense grids.",
+    "radiusTitle": "Radius, Borders & Elevation Ladder",
+    "radiusDescription": "Restrained 4px–12px desktop corners paired with Fluent-inspired 1px structural strokes and calibrated 5-level elevation.",
+    "elevationLabels": {
+      "base": "L0 · Base Canvas",
+      "surface": "L1 · Surface Card",
+      "raised": "L2 · Raised Panel",
+      "overlay": "L3 · Overlay Popup",
+      "modal": "L4 · Modal Dialog"
+    }
+  },
+  "components": {
+    "buttons": {
+      "title": "Buttons & Interactive States",
+      "description": "Powered by coss ui + Base UI covering primary, secondary, outline, ghost, destructive, loading, and disabled states.",
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "outline": "Outline",
+      "ghost": "Ghost",
+      "destructive": "Destructive",
+      "loading": "Loading",
+      "disabled": "Disabled",
+      "toggleLoading": "Toggle Loading"
+    },
+    "inputs": {
+      "title": "Inputs & Select",
+      "description": "Control heights adapt directly to density tokens with clear focus rings, invalid markers, and disabled states.",
+      "defaultLabel": "Default Input",
+      "defaultPlaceholder": "Enter host address or filter keyword...",
+      "invalidLabel": "Invalid State (aria-invalid)",
+      "invalidPlaceholder": "Port must be between 1 and 65535",
+      "disabledLabel": "Disabled State",
+      "disabledValue": "Read-only inspection",
+      "selectLabel": "Select Dropdown",
+      "selectPlaceholder": "Choose output format",
+      "selectOptions": {
+        "json": "Structured JSON",
+        "yaml": "YAML Config",
+        "plain": "Plain Text Log"
+      }
+    },
+    "overlays": {
+      "title": "Dropdown Menu, Tooltip & Dialog",
+      "description": "Transient overlays use Acrylic material with automatic solid fallback, full keyboard navigation, and Esc dismissal.",
+      "menuTrigger": "Open Dropdown Menu",
+      "menuGroupActions": "Common Actions",
+      "menuCopy": "Copy Identifier",
+      "menuInspect": "Inspect Details",
+      "menuExport": "Export Config",
+      "menuDelete": "Remove Entry",
+      "menuSelectedFeedback": "Last triggered action: {{item}}",
+      "tooltipTrigger": "Hover or Focus for Tooltip",
+      "tooltipContent": "Supports keyboard focus and layer z-index 70.",
+      "dialogTrigger": "Open Confirmation Dialog",
+      "dialogTitle": "Design System Modal Preview",
+      "dialogDescription": "Used for destructive confirmations or structured settings with backdrop scrim, focus trap, and Esc dismissal.",
+      "dialogBody": "Dialog spacing, corner radius, and action controls consume unified Design Tokens and reinforce borders in High Contrast mode.",
+      "dialogCancel": "Cancel",
+      "dialogConfirm": "Apply Changes"
+    },
+    "tabsAndBadges": {
+      "title": "Tabs & Semantic Badges",
+      "description": "Supports segmented and underline Tabs variants plus icon-paired semantic badges that never rely on color alone.",
+      "tabOverview": "Overview",
+      "tabTokens": "Token Map",
+      "tabStates": "Accessibility",
+      "panelOverview": "Tabs leverage Base UI arrow-key navigation with a sliding indicator that disables motion when reduced-motion is preferred.",
+      "panelTokens": "Tab heights and geometry bind directly to --dt-control-h-sm and --dt-radius-md.",
+      "panelStates": "Every status badge combines an icon and explicit label for color-vision accessibility.",
+      "badgeDefault": "Default",
+      "badgeSuccess": "Healthy",
+      "badgeInfo": "Running",
+      "badgeWarning": "Warning",
+      "badgeError": "Error",
+      "badgeOutline": "Readonly"
+    },
+    "table": {
+      "title": "Data Table (Density-Responsive Sample)",
+      "description": "Demonstrates high-density desktop legibility. Row height, cell padding, and typography respond live to Compact / Standard / Comfortable modes.",
+      "caption": "Generic Design Token specification sample (not live module telemetry)",
+      "columns": {
+        "token": "Token Key",
+        "category": "Category",
+        "value": "Resolved Spec",
+        "status": "Status"
+      },
+      "rows": {
+        "r1Category": "Brand Primary",
+        "r1Status": "Active",
+        "r2Category": "Table Row Height",
+        "r2Status": "Density-Linked",
+        "r3Category": "Transient Surface",
+        "r3Status": "Fallback Ready",
+        "r4Category": "Focus Ring",
+        "r4Status": "High-Contrast Ready"
+      }
+    },
+    "states": {
+      "title": "Status Feedback Components",
+      "description": "Covers informational, success, warning, and error callouts pairing semantic icons, borders, and explicit text.",
+      "infoTitle": "Diagnostic Notice (Info)",
+      "infoDesc": "Keyboard focus rings and prefers-reduced-motion support are active across primitives.",
+      "successTitle": "Contrast Verified (Success)",
+      "successDesc": "Light and dark text contrast meets long-session desktop legibility standards.",
+      "warningTitle": "Performance Guidance (Warning)",
+      "warningDesc": "Translucent materials are reserved for transient chrome; data grids and code editors stay opaque.",
+      "errorTitle": "Permission Denied Example (Error)",
+      "errorDesc": "System permission errors must always pair clear status icons with actionable guidance."
+    }
+  },
+  "materials": {
+    "densityComparisonTitle": "Live Density Token Metrics",
+    "densityComparisonDescription": "Switch between Compact, Standard, and Comfortable in the control bar above to verify control heights, row spacing, and panel padding live.",
+    "metrics": {
+      "controlHeight": "Default Control Height",
+      "tableRowHeight": "Table Row Height",
+      "navItemHeight": "Navigation Item Height",
+      "toolbarHeight": "Toolbar Height",
+      "panelPadding": "Panel Padding",
+      "bodyFontSize": "Body Font Size"
+    },
+    "glassTitle": "Material Tiers & Reserved GLSL Shader Parameters",
+    "glassDescription": "Follows Fluent 2 material discipline: data-dense views remain solid opaque, translucent Acrylic/Glass stays bounded to overlays and floating bars, and degrades cleanly to opaque surfaces.",
+    "surfaces": {
+      "solidTitle": "Solid Data Surface",
+      "solidDesc": "For tables, editors, and primary detail panes. 100% opaque for peak legibility.",
+      "micaTitle": "Mica Tinted Base",
+      "micaDesc": "For persistent sidebars and window backdrops with subtle brand tint and zero real-time blur cost.",
+      "acrylicTitle": "Acrylic Transient Glass",
+      "acrylicDesc": "For menus, selects, and tooltips with a 1px specular edge and automatic solid fallback.",
+      "glassTitle": "Liquid Glass (GLSL Reserved)",
+      "glassDesc": "Currently rendered via CSS fallback; future shader task will bind the reserved WebGL/GLSL uniforms."
+    },
+    "shaderSpecTitle": "Reserved GLSL Shader Uniforms ({{theme}} theme preset)",
+    "shaderBudgetLabel": "Active Quality Budget: Shader={{shader}} · CSS Blur={{blur}}px · Render Scale={{scale}}x · Max FPS={{fps}}",
+    "shaderEnabled": "Eligible",
+    "shaderDisabled": "CSS / Off",
+    "themeDualTitle": "Side-by-Side Light & Dark Verification",
+    "themeDualDescription": "Scoped [data-theme] containers allow direct visual inspection of light and dark elevation hierarchy on the same screen."
+  }
+}

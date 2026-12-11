@@ -1,0 +1,13 @@
+{
+  "routes": {
+    "overview": "Stack Checks",
+    "ipc": "IPC Bridge",
+    "designSystem": "Design System",
+    "themeWindow": "Theme Sync Preview",
+    "localeWindow": "Language Sync Preview"
+  },
+  "aria": {
+    "primaryNav": "Primary navigation",
+    "activeRoute": "Active route"
+  }
+}
