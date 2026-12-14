@@ -105,7 +105,19 @@ pub enum MotionMode {
     Off,
 }
 
-/// Persisted icon & motion effect preferences shared across Icon System and Motion System.
+/// Global material rendering quality preference persisted in `settings.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MaterialQualityMode {
+    #[default]
+    Auto,
+    High,
+    Balanced,
+    Low,
+    Off,
+}
+
+/// Persisted icon, motion & material effect preferences shared across Icon, Motion & Material systems.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EffectsPreferences {
@@ -123,6 +135,14 @@ pub struct EffectsPreferences {
     pub glass_icons: bool,
     #[serde(default)]
     pub low_performance_mode: bool,
+    #[serde(default = "default_true")]
+    pub glass_materials: bool,
+    #[serde(default = "default_true")]
+    pub shader_effects: bool,
+    #[serde(default)]
+    pub material_quality: MaterialQualityMode,
+    #[serde(default = "default_true")]
+    pub dynamic_material_lighting: bool,
 }
 
 impl Default for EffectsPreferences {
@@ -135,6 +155,10 @@ impl Default for EffectsPreferences {
             pause_non_essential_animations: false,
             glass_icons: true,
             low_performance_mode: false,
+            glass_materials: true,
+            shader_effects: true,
+            material_quality: MaterialQualityMode::Auto,
+            dynamic_material_lighting: true,
         }
     }
 }
@@ -145,6 +169,16 @@ fn parse_motion_mode_lossy(value: Option<&serde_json::Value>) -> MotionMode {
         Some("reduced") => MotionMode::Reduced,
         Some("off") => MotionMode::Off,
         _ => MotionMode::System,
+    }
+}
+
+fn parse_material_quality_lossy(value: Option<&serde_json::Value>) -> MaterialQualityMode {
+    match value.and_then(|v| v.as_str()) {
+        Some("high") => MaterialQualityMode::High,
+        Some("balanced") => MaterialQualityMode::Balanced,
+        Some("low") => MaterialQualityMode::Low,
+        Some("off") => MaterialQualityMode::Off,
+        _ => MaterialQualityMode::Auto,
     }
 }
 
@@ -187,6 +221,22 @@ where
             .get("lowPerformanceMode")
             .and_then(|v| v.as_bool())
             .unwrap_or(defaults.low_performance_mode),
+        glass_materials: obj
+            .get("glassMaterials")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.glass_materials),
+        shader_effects: obj
+            .get("shaderEffects")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.shader_effects),
+        material_quality: obj
+            .get("materialQuality")
+            .map(|v| parse_material_quality_lossy(Some(v)))
+            .unwrap_or(defaults.material_quality),
+        dynamic_material_lighting: obj
+            .get("dynamicMaterialLighting")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.dynamic_material_lighting),
     })
 }
 
@@ -363,6 +413,10 @@ mod tests {
             s.effects.animated_icons = false;
             s.effects.glass_icons = false;
             s.effects.low_performance_mode = true;
+            s.effects.glass_materials = false;
+            s.effects.shader_effects = false;
+            s.effects.material_quality = MaterialQualityMode::High;
+            s.effects.dynamic_material_lighting = false;
         });
         assert!(fourth.is_ok());
 
@@ -376,6 +430,10 @@ mod tests {
         assert!(!loaded.effects.animated_icons);
         assert!(!loaded.effects.glass_icons);
         assert!(loaded.effects.low_performance_mode);
+        assert!(!loaded.effects.glass_materials);
+        assert!(!loaded.effects.shader_effects);
+        assert_eq!(loaded.effects.material_quality, MaterialQualityMode::High);
+        assert!(!loaded.effects.dynamic_material_lighting);
 
         let _ = fs::remove_dir_all(&dir);
     }

@@ -5,8 +5,13 @@ import { DensitySelector, ThemeSelector } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
-import { MATERIAL_QUALITY_TIERS, type MaterialQualityTier } from '@/design-system';
-import { useDensityStore, useThemeStore } from '@/stores';
+import {
+  MATERIAL_QUALITY_MODES,
+  useEffectiveMaterialQuality,
+  type MaterialQualityMode,
+} from '@/design-system';
+import { MaterialStudio } from '@/devtools/material-studio';
+import { useDensityStore, useEffectsStore, useThemeStore } from '@/stores';
 import { ComponentsSection } from './ComponentsSection';
 import { DensitySystemSection } from './DensitySystemSection';
 import { FoundationsSection } from './FoundationsSection';
@@ -28,11 +33,13 @@ export function DesignSystemPreviewPage(): ReactElement {
   const density = useDensityStore((state) => state.mode);
   const setDensityMode = useDensityStore((state) => state.setDensityMode);
 
-  // Material quality remains scoped locally until the dedicated Glass/Shader task.
-  const [materialQuality, setMaterialQuality] = useState<MaterialQualityTier>('balanced');
+  const materialQuality = useEffectsStore((state) => state.materialQuality);
+  const updateEffects = useEffectsStore((state) => state.updateEffects);
+  const effectiveMaterialQuality = useEffectiveMaterialQuality();
   const [previewRoot, setPreviewRoot] = useState<HTMLDivElement | null>(null);
 
-  const materialLabelMap: Record<MaterialQualityTier, string> = {
+  const materialLabelMap: Record<MaterialQualityMode, string> = {
+    auto: t('controls.materialAuto'),
     off: t('controls.materialOff'),
     low: t('controls.materialLow'),
     balanced: t('controls.materialBalanced'),
@@ -42,7 +49,6 @@ export function DesignSystemPreviewPage(): ReactElement {
   return (
     <div
       ref={setPreviewRoot}
-      data-material-quality={materialQuality}
       className="space-y-(--dt-space-section) rounded-xl border bg-background p-(--dt-space-panel) text-foreground transition-colors duration-(--dt-duration-normal)"
     >
       {/* Header & Controls */}
@@ -117,7 +123,7 @@ export function DesignSystemPreviewPage(): ReactElement {
               </Button>
             </div>
 
-            {/* Scoped Material Quality */}
+            {/* Global Material Quality */}
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
@@ -127,13 +133,13 @@ export function DesignSystemPreviewPage(): ReactElement {
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 {t('controls.materialLabel')}
               </span>
-              {MATERIAL_QUALITY_TIERS.map((tier) => (
+              {MATERIAL_QUALITY_MODES.map((tier) => (
                 <Button
                   key={tier}
                   size="xs"
                   variant={materialQuality === tier ? 'default' : 'outline'}
                   aria-pressed={materialQuality === tier}
-                  onClick={() => setMaterialQuality(tier)}
+                  onClick={() => void updateEffects({ materialQuality: tier })}
                 >
                   {materialLabelMap[tier]}
                 </Button>
@@ -148,8 +154,9 @@ export function DesignSystemPreviewPage(): ReactElement {
       </div>
 
       {/* Main Showcase Tabs */}
-      <Tabs defaultValue="motion" className="gap-(--dt-space-form-gap)">
+      <Tabs defaultValue="materialStudio" className="gap-(--dt-space-form-gap)">
         <TabsList className="flex-wrap">
+          <TabsTab value="materialStudio">{t('tabs.materialStudio')}</TabsTab>
           <TabsTab value="motion">{t('tabs.motion')}</TabsTab>
           <TabsTab value="icons">{t('tabs.icons')}</TabsTab>
           <TabsTab value="uiComponents">{t('tabs.uiComponents')}</TabsTab>
@@ -160,6 +167,10 @@ export function DesignSystemPreviewPage(): ReactElement {
           <TabsTab value="components">{t('tabs.components')}</TabsTab>
           <TabsTab value="materials">{t('tabs.materials')}</TabsTab>
         </TabsList>
+
+        <TabsPanel value="materialStudio">
+          <MaterialStudio portalContainer={previewRoot} />
+        </TabsPanel>
 
         <TabsPanel value="motion">
           <MotionSystemSection portalContainer={previewRoot} />
@@ -197,7 +208,7 @@ export function DesignSystemPreviewPage(): ReactElement {
           <MaterialsSection
             resolvedTheme={resolvedTheme}
             density={density}
-            materialQuality={materialQuality}
+            materialQuality={effectiveMaterialQuality}
           />
         </TabsPanel>
       </Tabs>

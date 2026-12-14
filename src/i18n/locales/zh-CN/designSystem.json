@@ -17,13 +17,15 @@
     "contrastNormal": "标准",
     "contrastHigh": "高对比度",
     "materialLabel": "材质质量",
+    "materialAuto": "自动",
     "materialOff": "关闭（纯色降级）",
     "materialLow": "低",
     "materialBalanced": "均衡",
     "materialHigh": "高",
-    "scopeNote": "主题、对比度、语言与界面密度均已接入全局状态（持久化且跨窗口同步）；仅材质质量仍作用于当前预览容器。"
+    "scopeNote": "主题、对比度、语言、界面密度、动效与玻璃材质均已接入 Rust 统一持久化与跨窗口同步全局系统。"
   },
   "tabs": {
+    "materialStudio": "材质工坊 Studio",
     "motion": "动效系统",
     "icons": "图标系统",
     "uiComponents": "公共 UI 组件",
@@ -746,6 +748,116 @@
       "visibleTiles": "视口内可见项：{{count}} / 24",
       "activeLoops": "运行中循环动效：{{count}}",
       "pausedReason": "循环动效已暂停（受动效策略、窗口可见性或离屏守卫保护）"
+    }
+  },
+  "materialStudio": {
+    "title": "Material Studio 与 GLSL 实时折射工作台",
+    "description": "覆盖 Solid、Frosted Glass、Acrylic 与真实 WebGL Liquid Glass 的交互式实验工坊，内置自动 CSS/Solid 降级与单上下文 GPU 资源监控。",
+    "boundaryNote": "技术边界声明：CSS 玻璃通过 backdrop-filter 模糊底层 DOM；Liquid Glass 则是对可控纹理画布执行真实 GLSL 折射着色器。Windows 原生 DWM Mica/Acrylic 窗口背景将在 TASK-011 独立接入。",
+    "simulateFailure": "模拟 WebGL 失败降级",
+    "restoreWebgl": "恢复 WebGL 渲染",
+    "presets": {
+      "title": "材质预设浏览",
+      "solid": "不透明 Solid",
+      "frosted": "磨砂 Frosted",
+      "acrylic": "亚克力 Acrylic",
+      "liquid-glass": "液态玻璃 Liquid",
+      "subtle-glass": "轻量玻璃 Subtle",
+      "floating-glass": "悬浮工具条 Floating",
+      "high-contrast": "高对比度",
+      "performance-fallback": "性能降级"
+    },
+    "shapes": {
+      "label": "SDF 几何形状",
+      "rect": "直角矩形",
+      "rounded-rect": "圆角矩形",
+      "capsule": "胶囊形",
+      "circle": "圆形"
+    },
+    "backdrops": {
+      "label": "可控测试背景纹理",
+      "gradient": "渐变光影",
+      "grid": "工程网格",
+      "checkerboard": "高对比棋盘格",
+      "geometric": "彩色几何图形",
+      "labeled-ui": "文字与界面卡片",
+      "solid": "纯色背景",
+      "image": "本地样例图像",
+      "uploadImage": "加载本地图片"
+    },
+    "stage": {
+      "title": "实时折射与指针交互舞台（悬停 / 移动 / 按压）",
+      "glslCardTitle": "GLSL 液态玻璃表面",
+      "glslCardSubtitle": "随指针变化的边缘高光、Fresnel 反射与纹理折射通道",
+      "cssCardTitle": "CSS 磨砂对照层",
+      "cssCardSubtitle": "原生 backdrop-filter 模糊（无 SDF 透镜折射）",
+      "sampleStatus": "已连接 · 1.28 折射率"
+    },
+    "params": {
+      "title": "实时 Shader 与光学参数调节",
+      "refractionStrength": "折射强度",
+      "ior": "折射率 (IOR)",
+      "distortionStrength": "边缘变形强度",
+      "glassDepth": "玻璃厚度 / 倒角深度 (px)",
+      "blurRadius": "模糊半径 (px)",
+      "fresnelStrength": "Fresnel 边缘反射",
+      "chromaticAberration": "RGB 边缘色散",
+      "edgeHighlightPx": "高光描边宽度 (px)",
+      "specularStrength": "动态高光强度",
+      "roughness": "表面粗糙度",
+      "tintOpacity": "表面着色不透明度",
+      "noiseGrain": "静态抗色带噪点",
+      "borderRadiusPx": "圆角半径 (px)",
+      "tintColorLabel": "着色色调",
+      "tintAuto": "跟随主题默认",
+      "tintCobalt": "钴蓝钢",
+      "tintTeal": "信号青"
+    },
+    "components": {
+      "title": "公共玻璃组件体系预览",
+      "description": "展示共用同一质量预算与降级链路的 GlassPanel、GlassToolbar、GlassButton、GlassIconButton 与 GlassPopover。",
+      "panelTitle": "悬浮 GlassPanel",
+      "panelBody": "基于 GlassSurface 构建的悬浮面板容器，高对比度模式下自动退回 Solid 实底。",
+      "toolbarCapture": "区域截图",
+      "toolbarRecord": "开始录屏",
+      "toolbarPin": "置顶窗口",
+      "toolbarReady": "就绪",
+      "glassBtnLabel": "GlassButton 操作",
+      "popoverTrigger": "打开 GlassPopover",
+      "popoverBody": "完整继承 Base UI Popover 焦点管理、Escape 关闭与键盘导航。"
+    },
+    "telemetry": {
+      "title": "WebGL 性能与资源诊断（真实观测）",
+      "disclaimer": "提示：帧耗时与 FPS 仅反映 JS/WebGL 合成调度开销，不等同于 Windows 硬件 GPU 利用率。",
+      "renderPath": "当前渲染路径",
+      "webglSupport": "WebGL 支持状态",
+      "quality": "当前生效质量",
+      "frameTime": "单帧耗时",
+      "fps": "按需合成 FPS",
+      "contexts": "活跃 WebGL Context",
+      "textures": "缓存 GPU 纹理",
+      "resolution": "当前渲染分辨率",
+      "pausedState": "渲染暂停状态",
+      "fallbackReason": "降级原因",
+      "supported": "可用",
+      "unavailable": "不可用 / 已失败",
+      "paused": "已暂停",
+      "active": "按需运行中",
+      "paths": {
+        "shader": "GLSL 纹理采样折射",
+        "css-glass": "CSS 玻璃降级",
+        "solid": "Solid 不透明降级"
+      }
+    },
+    "devStorage": {
+      "title": "开发调试参数管理（与正式用户配置隔离）",
+      "resetPreset": "恢复预设默认",
+      "saveSnapshot": "保存调试快照",
+      "loadSnapshot": "恢复调试快照",
+      "copyJson": "复制配置 JSON",
+      "exportJson": "导出配置",
+      "savedToast": "已将 Material Studio 调试参数保存至本地开发存储",
+      "copiedToast": "已复制当前材质 Uniform 配置"
     }
   }
 }

@@ -1,4 +1,5 @@
 import type { DensityMode } from '@/design-system/density';
+import type { MaterialQualityMode } from '@/design-system/materials';
 import type { MotionMode } from '@/design-system/motion';
 import type { ResolvedTheme, ThemeMode } from '@/design-system/themes';
 import type { LanguageMode, SupportedLocale } from '@/i18n/config';
@@ -86,6 +87,10 @@ export interface EffectsPreferencesDto {
   readonly pauseNonEssentialAnimations: boolean;
   readonly glassIcons: boolean;
   readonly lowPerformanceMode: boolean;
+  readonly glassMaterials: boolean;
+  readonly shaderEffects: boolean;
+  readonly materialQuality: MaterialQualityMode;
+  readonly dynamicMaterialLighting: boolean;
 }
 
 export interface EffectsStateDto extends EffectsPreferencesDto {
@@ -102,5 +107,9 @@ export interface UpdateEffectsRequest {
     readonly pauseNonEssentialAnimations?: boolean;
     readonly glassIcons?: boolean;
     readonly lowPerformanceMode?: boolean;
+    readonly glassMaterials?: boolean;
+    readonly shaderEffects?: boolean;
+    readonly materialQuality?: MaterialQualityMode;
+    readonly dynamicMaterialLighting?: boolean;
   };
 }

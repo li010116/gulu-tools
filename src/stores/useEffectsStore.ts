@@ -1,4 +1,10 @@
 import { create } from 'zustand';
+import {
+  MATERIAL_QUALITY_MODES,
+  detectMaterialEnvironment,
+  resolveEffectiveMaterialConfig,
+  type MaterialQualityMode,
+} from '@/design-system/materials';
 import { MOTION_MODES, resolveEffectiveMotionMode, type MotionMode } from '@/design-system/motion';
 import { AppError, normalizeAppError } from '@/shared/errors';
 import {
@@ -26,12 +32,23 @@ export const DEFAULT_EFFECTS_PREFERENCES: EffectsPreferencesDto = {
   pauseNonEssentialAnimations: false,
   glassIcons: true,
   lowPerformanceMode: false,
+  glassMaterials: true,
+  shaderEffects: true,
+  materialQuality: 'auto',
+  dynamicMaterialLighting: true,
 };
 
 const VALID_MOTION_MODES = new Set<string>(MOTION_MODES);
+const VALID_MATERIAL_QUALITIES = new Set<string>(MATERIAL_QUALITY_MODES);
 
 function normalizeMotionMode(raw: unknown): MotionMode {
   return typeof raw === 'string' && VALID_MOTION_MODES.has(raw) ? (raw as MotionMode) : 'system';
+}
+
+function normalizeMaterialQualityMode(raw: unknown): MaterialQualityMode {
+  return typeof raw === 'string' && VALID_MATERIAL_QUALITIES.has(raw)
+    ? (raw as MaterialQualityMode)
+    : 'auto';
 }
 
 function createWindowSenderId(): string {
@@ -73,6 +90,22 @@ function normalizeEffectsPreferences(
       typeof raw?.lowPerformanceMode === 'boolean'
         ? raw.lowPerformanceMode
         : DEFAULT_EFFECTS_PREFERENCES.lowPerformanceMode,
+    glassMaterials:
+      typeof raw?.glassMaterials === 'boolean'
+        ? raw.glassMaterials
+        : DEFAULT_EFFECTS_PREFERENCES.glassMaterials,
+    shaderEffects:
+      typeof raw?.shaderEffects === 'boolean'
+        ? raw.shaderEffects
+        : DEFAULT_EFFECTS_PREFERENCES.shaderEffects,
+    materialQuality:
+      raw?.materialQuality !== undefined
+        ? normalizeMaterialQualityMode(raw.materialQuality)
+        : DEFAULT_EFFECTS_PREFERENCES.materialQuality,
+    dynamicMaterialLighting:
+      typeof raw?.dynamicMaterialLighting === 'boolean'
+        ? raw.dynamicMaterialLighting
+        : DEFAULT_EFFECTS_PREFERENCES.dynamicMaterialLighting,
   };
 }
 
@@ -142,6 +175,27 @@ export function applyEffectsToDocument(prefs: EffectsPreferencesDto, windowVisib
   root.dataset.glassIcons = String(prefs.glassIcons);
   root.dataset.lowPerformance = String(prefs.lowPerformanceMode);
   root.dataset.windowHidden = String(!windowVisible);
+
+  const materialEnv = detectMaterialEnvironment();
+  const resolvedMaterial = resolveEffectiveMaterialConfig({
+    qualityMode: prefs.materialQuality,
+    glassMaterials: prefs.glassMaterials,
+    shaderEffects: prefs.shaderEffects,
+    dynamicMaterialLighting: prefs.dynamicMaterialLighting,
+    lowPerformanceMode: prefs.lowPerformanceMode,
+    highContrast: root.dataset.contrast === 'high',
+    forcedColors: root.dataset.forcedColors === 'true',
+    reducedMotion: effectiveMode !== 'full',
+    windowVisible,
+    pauseNonEssentialAnimations: prefs.pauseNonEssentialAnimations,
+    environment: materialEnv,
+  });
+
+  root.dataset.materialPreference = prefs.materialQuality;
+  root.dataset.materialQuality = resolvedMaterial.effectiveQuality;
+  root.dataset.glassMaterials = String(prefs.glassMaterials);
+  root.dataset.shaderEffects = String(resolvedMaterial.shaderAllowed);
+  root.dataset.dynamicMaterialLighting = String(resolvedMaterial.dynamicLightingEnabled);
 }
 
 interface EffectsStoreState extends EffectsPreferencesDto {
@@ -220,6 +274,10 @@ export const useEffectsStore = create<EffectsStoreState>((set, get) => ({
         patch.pauseNonEssentialAnimations ?? prev.pauseNonEssentialAnimations,
       glassIcons: patch.glassIcons ?? prev.glassIcons,
       lowPerformanceMode: patch.lowPerformanceMode ?? prev.lowPerformanceMode,
+      glassMaterials: patch.glassMaterials ?? prev.glassMaterials,
+      shaderEffects: patch.shaderEffects ?? prev.shaderEffects,
+      materialQuality: patch.materialQuality ?? prev.materialQuality,
+      dynamicMaterialLighting: patch.dynamicMaterialLighting ?? prev.dynamicMaterialLighting,
     });
 
     const changed =
@@ -229,7 +287,11 @@ export const useEffectsStore = create<EffectsStoreState>((set, get) => ({
       nextPrefs.animatedIcons !== prev.animatedIcons ||
       nextPrefs.pauseNonEssentialAnimations !== prev.pauseNonEssentialAnimations ||
       nextPrefs.glassIcons !== prev.glassIcons ||
-      nextPrefs.lowPerformanceMode !== prev.lowPerformanceMode;
+      nextPrefs.lowPerformanceMode !== prev.lowPerformanceMode ||
+      nextPrefs.glassMaterials !== prev.glassMaterials ||
+      nextPrefs.shaderEffects !== prev.shaderEffects ||
+      nextPrefs.materialQuality !== prev.materialQuality ||
+      nextPrefs.dynamicMaterialLighting !== prev.dynamicMaterialLighting;
 
     if (!changed) {
       return;

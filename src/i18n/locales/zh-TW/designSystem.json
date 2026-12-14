@@ -17,13 +17,15 @@
     "contrastNormal": "標準",
     "contrastHigh": "高對比度",
     "materialLabel": "材質品質",
+    "materialAuto": "自動",
     "materialOff": "關閉（純色降級）",
     "materialLow": "低",
     "materialBalanced": "均衡",
     "materialHigh": "高",
-    "scopeNote": "主題、對比度、語言與介面密度皆已接入全域狀態（持久化且跨視窗同步）；僅材質品質仍作用於目前預覽容器。"
+    "scopeNote": "主題、對比度、語言、介面密度、動效與玻璃材質皆已接入 Rust 統一持久化與跨視窗同步全域系統。"
   },
   "tabs": {
+    "materialStudio": "材質工坊 Studio",
     "motion": "動效系統",
     "icons": "圖示系統",
     "uiComponents": "公共 UI 元件",
@@ -746,6 +748,116 @@
       "visibleTiles": "可視範圍內項目：{{count}} / 24",
       "activeLoops": "執行中迴圈動效：{{count}}",
       "pausedReason": "迴圈動效已暫停（受動效策略、視窗可見性或離畫面守衛保護）"
+    }
+  },
+  "materialStudio": {
+    "title": "Material Studio 與 GLSL 即時折射工作台",
+    "description": "涵蓋 Solid、Frosted Glass、Acrylic 與真實 WebGL Liquid Glass 的互動實驗工坊，內建自動 CSS/Solid 降級與單上下文 GPU 資源監控。",
+    "boundaryNote": "技術邊界聲明：CSS 玻璃透過 backdrop-filter 模糊底層 DOM；Liquid Glass 則是對可控紋理畫布執行真實 GLSL 折射著色器。Windows 原生 DWM Mica/Acrylic 視窗背景將於 TASK-011 獨立接入。",
+    "simulateFailure": "模擬 WebGL 失敗降級",
+    "restoreWebgl": "還原 WebGL 算繪",
+    "presets": {
+      "title": "材質預設瀏覽",
+      "solid": "不透明 Solid",
+      "frosted": "磨砂 Frosted",
+      "acrylic": "壓克力 Acrylic",
+      "liquid-glass": "液態玻璃 Liquid",
+      "subtle-glass": "輕量玻璃 Subtle",
+      "floating-glass": "懸浮工具列 Floating",
+      "high-contrast": "高對比度",
+      "performance-fallback": "效能降級"
+    },
+    "shapes": {
+      "label": "SDF 幾何形狀",
+      "rect": "直角矩形",
+      "rounded-rect": "圓角矩形",
+      "capsule": "膠囊形",
+      "circle": "圓形"
+    },
+    "backdrops": {
+      "label": "可控測試背景紋理",
+      "gradient": "漸層光影",
+      "grid": "工程網格",
+      "checkerboard": "高對比棋盤格",
+      "geometric": "彩色幾何圖形",
+      "labeled-ui": "文字與介面卡片",
+      "solid": "純色背景",
+      "image": "本機範例圖片",
+      "uploadImage": "載入本機圖片"
+    },
+    "stage": {
+      "title": "即時折射與指標互動舞台（懸停 / 移動 / 按壓）",
+      "glslCardTitle": "GLSL 液態玻璃表面",
+      "glslCardSubtitle": "隨指標變化的邊緣高光、Fresnel 反射與紋理折射通道",
+      "cssCardTitle": "CSS 磨砂對照層",
+      "cssCardSubtitle": "原生 backdrop-filter 模糊（無 SDF 透鏡折射）",
+      "sampleStatus": "已連線 · 1.28 折射率"
+    },
+    "params": {
+      "title": "即時 Shader 與光學參數調節",
+      "refractionStrength": "折射強度",
+      "ior": "折射率 (IOR)",
+      "distortionStrength": "邊緣變形強度",
+      "glassDepth": "玻璃厚度 / 倒角深度 (px)",
+      "blurRadius": "模糊半徑 (px)",
+      "fresnelStrength": "Fresnel 邊緣反射",
+      "chromaticAberration": "RGB 邊緣色散",
+      "edgeHighlightPx": "高光描邊寬度 (px)",
+      "specularStrength": "動態高光強度",
+      "roughness": "表面粗糙度",
+      "tintOpacity": "表面著色不透明度",
+      "noiseGrain": "靜態抗色帶噪點",
+      "borderRadiusPx": "圓角半徑 (px)",
+      "tintColorLabel": "著色色調",
+      "tintAuto": "跟隨主題預設",
+      "tintCobalt": "鈷藍鋼",
+      "tintTeal": "訊號青"
+    },
+    "components": {
+      "title": "公共玻璃元件體系預覽",
+      "description": "展示共用同一品質預算與降級鏈路的 GlassPanel、GlassToolbar、GlassButton、GlassIconButton 與 GlassPopover。",
+      "panelTitle": "懸浮 GlassPanel",
+      "panelBody": "基於 GlassSurface 建構的懸浮面板容器，高對比度模式下自動退回 Solid 實底。",
+      "toolbarCapture": "區域截圖",
+      "toolbarRecord": "開始錄影",
+      "toolbarPin": "置頂視窗",
+      "toolbarReady": "就緒",
+      "glassBtnLabel": "GlassButton 操作",
+      "popoverTrigger": "開啟 GlassPopover",
+      "popoverBody": "完整繼承 Base UI Popover 焦點管理、Escape 關閉與鍵盤導覽。"
+    },
+    "telemetry": {
+      "title": "WebGL 效能與資源診斷（真實觀測）",
+      "disclaimer": "提示：幀耗時與 FPS 僅反映 JS/WebGL 合成排程負擔，不等同於 Windows 硬體 GPU 使用率。",
+      "renderPath": "目前算繪路徑",
+      "webglSupport": "WebGL 支援狀態",
+      "quality": "目前生效品質",
+      "frameTime": "單幀耗時",
+      "fps": "按需合成 FPS",
+      "contexts": "活躍 WebGL Context",
+      "textures": "快取 GPU 紋理",
+      "resolution": "目前算繪解析度",
+      "pausedState": "算繪暫停狀態",
+      "fallbackReason": "降級原因",
+      "supported": "可用",
+      "unavailable": "不可用 / 已失敗",
+      "paused": "已暫停",
+      "active": "按需執行中",
+      "paths": {
+        "shader": "GLSL 紋理取樣折射",
+        "css-glass": "CSS 玻璃降級",
+        "solid": "Solid 不透明降級"
+      }
+    },
+    "devStorage": {
+      "title": "開發除錯參數管理（與正式使用者組態隔離）",
+      "resetPreset": "還原預設值",
+      "saveSnapshot": "儲存除錯快照",
+      "loadSnapshot": "還原除錯快照",
+      "copyJson": "複製組態 JSON",
+      "exportJson": "匯出組態",
+      "savedToast": "已將 Material Studio 除錯參數儲存至本機開發儲存體",
+      "copiedToast": "已複製目前材質 Uniform 組態"
     }
   }
 }

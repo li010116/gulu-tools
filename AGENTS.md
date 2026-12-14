@@ -72,7 +72,7 @@
   - 全面支持 `compact` / `standard`（默认）/ `comfortable` 三档密度；权威持久化复用 Rust `storage/settings`，跨窗口经带单调 `revision` 的 `app:density-changed` 同步，严禁新建重复尺寸或持久化体系，严禁通过 `transform`、WebView Zoom 或修改根字号实现密度。
   - 所有公共组件与后续业务模块必须默认消费 `--dt-control-h-*`、`--dt-control-px-*`、`--dt-space-*`、`--dt-table-*`、`--dt-nav-*`、`--dt-font-size-*` 等 CSS Variables（不逐组件订阅 `useDensityStore` 避免重挂载）；显式 `size` 属性在密度步阶上优先覆盖默认规格，同时须保障 Compact 下的 WCAG 2.2 AA ≥24px 点击热区。
   - 密度切换入口优先复用 `src/components/settings/` 的 `DensitySelector` / `DensityToggle` / `DensityPreview` / `DensitySettingsSection`；依赖物理像素坐标的特殊窗口（如截图覆盖层）使用 `getScopedDensityAttributes` 局部锁定密度；虚拟列表（TanStack Virtual）、ECharts、Monaco Editor（绝不强覆用户自定义编辑器字号）与日志查看器统一经 `registerDensityAdapter` 接入。
-- **材质边界与兼容性**：数据表格、日志与代码区必须保持 `Solid` 不透明，玻璃材质仅限浮层/悬浮工具条且支持纯色降级、高对比度与 `forced-colors` 保护；数据类数值启用 `tabular-nums`。所有组件须兼容 Light/Dark/System 主题、High Contrast / `forced-colors`、三档密度、Windows 高 DPI（与密度解耦）、多语言文案伸缩与 Reduced Motion。
+- **材质边界与统一玻璃渲染体系（已生效，强制接入）**：数据表格、日志与代码区必须保持 `Solid` 不透明；玻璃材质仅限浮层/悬浮工具条，严格区分 SVG 玻璃图标、CSS `backdrop-filter`（`.dt-material-frosted`/`.dt-material-acrylic`）、WebGL 纹理折射（`ShaderSurface` 仅采样可控纹理背景，严禁持续截屏 DOM/桌面伪造玻璃）与 TASK-011+ 原生 Windows DWM 材质。公共浮层与面板优先复用 `src/components/effects/`（`GlassSurface`、`GlassPanel`、`GlassToolbar`、`GlassButton`、`GlassIconButton`、`GlassPopover`、`GlassOverlay`），共享单 WebGL Context 引擎 `sharedWebGLGlassEngine`（严禁各组件自建 WebGL Context）与 `useMaterialPreference`/`MaterialContextProvider`，设置面板复用 `MaterialSettingsSection`（持久化于 Rust `EffectsPreferences`）。强制遵守 `GLSL → CSS Glass → Solid` 自动降级及 High Contrast / `forced-colors` / `prefers-reduced-transparency` / Reduced Motion 保护；数据类数值启用 `tabular-nums`，所有组件须兼容 Light/Dark/System、三档密度、Windows 高 DPI 与多语言文案伸缩。
 
 ## 7. IPC 通信、统一错误模型与原生安全边界
 

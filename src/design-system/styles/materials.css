@@ -1,30 +1,33 @@
 /*
- * Desktop Tools Design System — Material Surfaces & CSS Glass Fallback
- * Reserved GLSL shader uniforms live in `src/design-system/materials/glassPreset.ts`.
+ * Desktop Tools Design System — Material Surfaces, CSS Glass & High Contrast Fallbacks
  * Translucent materials are strictly limited to floating/transient chrome;
  * data-dense tables, logs, and editors must stay opaque (`solid`).
  */
 
 :root,
 [data-material-quality='balanced'] {
+  --dt-frosted-blur: 12px;
   --dt-acrylic-blur: 14px;
   --dt-glass-blur: 18px;
   --dt-glass-saturate: 135%;
 }
 
 [data-material-quality='low'] {
+  --dt-frosted-blur: 8px;
   --dt-acrylic-blur: 8px;
   --dt-glass-blur: 10px;
   --dt-glass-saturate: 115%;
 }
 
 [data-material-quality='high'] {
+  --dt-frosted-blur: 16px;
   --dt-acrylic-blur: 18px;
   --dt-glass-blur: 22px;
   --dt-glass-saturate: 150%;
 }
 
 [data-material-quality='off'] {
+  --dt-frosted-blur: 0px;
   --dt-acrylic-blur: 0px;
   --dt-glass-blur: 0px;
   --dt-glass-saturate: 100%;
@@ -35,12 +38,36 @@
   border: var(--dt-border-width) solid var(--dt-border-default);
 }
 
+.dt-material-high-contrast {
+  background-color: var(--dt-surface-elevated);
+  border: 1.5px solid var(--dt-border-strong);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .dt-material-mica {
   background-color: var(--dt-mica-bg);
   border: var(--dt-border-width) solid var(--dt-border-subtle);
 }
 
+.dt-material-frosted {
+  background-color: color-mix(in oklch, var(--dt-glass-bg) 88%, var(--dt-surface-elevated));
+  border: var(--dt-border-width) solid var(--dt-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--dt-glass-highlight),
+    var(--dt-shadow-sm);
+  backdrop-filter: blur(var(--dt-frosted-blur)) saturate(var(--dt-glass-saturate));
+}
+
+.dt-material-subtle-glass {
+  background-color: color-mix(in oklch, var(--dt-glass-bg) 72%, transparent);
+  border: var(--dt-border-width) solid var(--dt-border-subtle);
+  box-shadow: inset 0 1px 0 var(--dt-border-specular);
+  backdrop-filter: blur(var(--dt-frosted-blur)) saturate(120%);
+}
+
 .dt-material-acrylic {
+  position: relative;
   background-color: var(--dt-acrylic-bg);
   border: var(--dt-border-width) solid var(--dt-glass-border);
   box-shadow:
@@ -49,6 +76,18 @@
   backdrop-filter: blur(var(--dt-acrylic-blur)) saturate(var(--dt-glass-saturate));
 }
 
+/* Subtle static film grain via SVG turbulence data URI (no animated loop noise) */
+.dt-acrylic-noise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+.dt-material-floating-glass,
 .dt-material-glass {
   position: relative;
   background-color: var(--dt-glass-bg);
@@ -60,12 +99,21 @@
   backdrop-filter: blur(var(--dt-glass-blur)) saturate(var(--dt-glass-saturate));
 }
 
-/* Automatic opaque fallback when glass effects are turned off, forced colors, or high contrast is active */
+/* Automatic opaque fallback when glass effects are disabled, forced colors, or high contrast is active */
+[data-material-quality='off'] .dt-material-frosted,
+[data-material-quality='off'] .dt-material-subtle-glass,
 [data-material-quality='off'] .dt-material-acrylic,
+[data-material-quality='off'] .dt-material-floating-glass,
 [data-material-quality='off'] .dt-material-glass,
+[data-contrast='high'] .dt-material-frosted,
+[data-contrast='high'] .dt-material-subtle-glass,
 [data-contrast='high'] .dt-material-acrylic,
+[data-contrast='high'] .dt-material-floating-glass,
 [data-contrast='high'] .dt-material-glass,
+[data-forced-colors='true'] .dt-material-frosted,
+[data-forced-colors='true'] .dt-material-subtle-glass,
 [data-forced-colors='true'] .dt-material-acrylic,
+[data-forced-colors='true'] .dt-material-floating-glass,
 [data-forced-colors='true'] .dt-material-glass {
   background-color: var(--dt-surface-elevated);
   border-color: var(--dt-border-strong);
@@ -73,8 +121,17 @@
   backdrop-filter: none;
 }
 
+[data-material-quality='off'] .dt-acrylic-noise::before,
+[data-contrast='high'] .dt-acrylic-noise::before,
+[data-forced-colors='true'] .dt-acrylic-noise::before {
+  display: none;
+}
+
 @media (forced-colors: active) {
+  .dt-material-frosted,
+  .dt-material-subtle-glass,
   .dt-material-acrylic,
+  .dt-material-floating-glass,
   .dt-material-glass {
     background-color: Canvas;
     color: CanvasText;
@@ -82,10 +139,28 @@
     box-shadow: none;
     backdrop-filter: none;
   }
+
+  .dt-acrylic-noise::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dt-material-frosted,
+  .dt-material-subtle-glass,
+  .dt-material-acrylic,
+  .dt-material-floating-glass,
+  .dt-material-glass {
+    background-color: var(--dt-surface-elevated);
+    backdrop-filter: none;
+  }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
+  .dt-material-frosted,
+  .dt-material-subtle-glass,
   .dt-material-acrylic,
+  .dt-material-floating-glass,
   .dt-material-glass {
     background-color: var(--dt-surface-elevated);
     backdrop-filter: none;

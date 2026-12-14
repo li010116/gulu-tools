@@ -252,5 +252,41 @@
         "description": "立即停用所有非必要动画，保留静态操作反馈与核心状态表达。"
       }
     }
+  },
+  "materials": {
+    "title": "玻璃材质与 GLSL Shader 偏好",
+    "description": "统一持久化至 Rust 本地配置并跨窗口同步；严格受限于高对比度、减少透明效果及 WebGL 可用状态，自动平滑降级。",
+    "qualityLabel": "材质渲染质量",
+    "effectiveLabel": "实际生效质量",
+    "reset": "恢复默认材质",
+    "enableGlass": "启用玻璃材质",
+    "enableGlassDesc": "允许浮动工具栏与独立浮层呈现磨砂、亚克力与液态玻璃效果；关闭则统一使用不透明材质。",
+    "enableShader": "启用高级 GLSL Shader",
+    "enableShaderDesc": "在可控纹理背景上启用实时 WebGL 折射、边缘高光、Fresnel 与微色散。",
+    "dynamicLighting": "动态指针光照反馈",
+    "dynamicLightingDesc": "随悬停、按压与指针位置调整高光（减动效或暂停非必要动画时自动冻结）。",
+    "accessibilityNotice": "当前高对比度 / 减少透明效果或 WebGL 受限 — 已自动启用安全降级方案，保障界面清晰可读。",
+    "qualities": {
+      "auto": {
+        "label": "自动",
+        "description": "依据实际 WebGL 支持、核心数与低性能模式动态选取均衡或轻量档位。"
+      },
+      "high": {
+        "label": "高",
+        "description": "1.0x 渲染倍率与 9 采样核，提供最细腻的实时折射与边缘高光。"
+      },
+      "balanced": {
+        "label": "均衡",
+        "description": "0.75x 渲染倍率与 5 采样核，兼顾视觉层次与 GPU 开销。"
+      },
+      "low": {
+        "label": "低",
+        "description": "仅保留轻量 CSS 磨砂降级，暂停实时 WebGL Shader。"
+      },
+      "off": {
+        "label": "关闭",
+        "description": "关闭所有玻璃透明与 Shader 特效，回退至普通不透明 Solid 材质。"
+      }
+    }
   }
 }

@@ -17,13 +17,15 @@
     "contrastNormal": "Normal",
     "contrastHigh": "High Contrast",
     "materialLabel": "Material Quality",
+    "materialAuto": "Auto",
     "materialOff": "Off (Solid Fallback)",
     "materialLow": "Low",
     "materialBalanced": "Balanced",
     "materialHigh": "High",
-    "scopeNote": "Theme, contrast, language, and interface density all bind to global managers (persisted and synced across windows). Only material quality remains scoped to this preview."
+    "scopeNote": "Theme, contrast, language, interface density, motion, and material preferences all bind to global Rust-persisted managers synced across windows."
   },
   "tabs": {
+    "materialStudio": "Material Studio",
     "motion": "Motion System",
     "icons": "Icon System",
     "uiComponents": "UI Components",
@@ -746,6 +748,116 @@
       "visibleTiles": "Visible Tiles: {{count}} / 24",
       "activeLoops": "Active Loops: {{count}}",
       "pausedReason": "Looping paused (mode/visibility/offscreen budget guard active)"
+    }
+  },
+  "materialStudio": {
+    "title": "Material Studio & GLSL Refraction Workbench",
+    "description": "Real-time optical experimentation across Solid, Frosted Glass, Acrylic, and WebGL Liquid Glass with automatic CSS/Solid fallback and shared single-context performance telemetry.",
+    "boundaryNote": "Technical Boundary: CSS Glass applies backdrop-filter to underlying DOM, while Liquid Glass executes a real GLSL fragment shader over a controlled canvas backdrop texture. Windows DWM Mica/Acrylic native window frames remain isolated for TASK-011.",
+    "simulateFailure": "Simulate WebGL Failure",
+    "restoreWebgl": "Restore WebGL Context",
+    "presets": {
+      "title": "Material Presets",
+      "solid": "Solid",
+      "frosted": "Frosted Glass",
+      "acrylic": "Acrylic",
+      "liquid-glass": "Liquid Glass",
+      "subtle-glass": "Subtle Glass",
+      "floating-glass": "Floating Glass",
+      "high-contrast": "High Contrast",
+      "performance-fallback": "Performance Fallback"
+    },
+    "shapes": {
+      "label": "SDF Shape",
+      "rect": "Rectangle",
+      "rounded-rect": "Rounded",
+      "capsule": "Capsule",
+      "circle": "Circle"
+    },
+    "backdrops": {
+      "label": "Controlled Backdrop Texture",
+      "gradient": "Gradient",
+      "grid": "Tech Grid",
+      "checkerboard": "Checkerboard",
+      "geometric": "Geometric",
+      "labeled-ui": "Text & UI Card",
+      "solid": "Solid Color",
+      "image": "Local Image",
+      "uploadImage": "Load Local Image"
+    },
+    "stage": {
+      "title": "Interactive Refraction Stage (Hover / Move / Press)",
+      "glslCardTitle": "GLSL Liquid Glass Surface",
+      "glslCardSubtitle": "Pointer-reactive specular, Fresnel rim & texture refraction pass",
+      "cssCardTitle": "CSS Backdrop Reference",
+      "cssCardSubtitle": "Standard backdrop-filter layer (no SDF lens refraction)",
+      "sampleStatus": "Connected · 1.28 IOR"
+    },
+    "params": {
+      "title": "Live Shader & Surface Parameters",
+      "refractionStrength": "Refraction Strength",
+      "ior": "Index of Refraction (IOR)",
+      "distortionStrength": "Bezel Distortion",
+      "glassDepth": "Glass Depth / Rim (px)",
+      "blurRadius": "Blur Radius (px)",
+      "fresnelStrength": "Fresnel Intensity",
+      "chromaticAberration": "Chromatic Dispersion",
+      "edgeHighlightPx": "Edge Highlight (px)",
+      "specularStrength": "Specular Lighting",
+      "roughness": "Roughness",
+      "tintOpacity": "Tint Opacity",
+      "noiseGrain": "Static Film Grain",
+      "borderRadiusPx": "Corner Radius (px)",
+      "tintColorLabel": "Tint Preset",
+      "tintAuto": "Theme Default",
+      "tintCobalt": "Cobalt",
+      "tintTeal": "Signal Teal"
+    },
+    "components": {
+      "title": "Reusable Glass Components Showcase",
+      "description": "GlassPanel, GlassToolbar, GlassButton, GlassIconButton, and GlassPopover sharing the active quality tier and fallback rules.",
+      "panelTitle": "Floating GlassPanel",
+      "panelBody": "Translucent inspector chrome built on GlassSurface. Automatically falls back to Solid under High Contrast.",
+      "toolbarCapture": "Region Capture",
+      "toolbarRecord": "Record",
+      "toolbarPin": "Pin Window",
+      "toolbarReady": "Ready",
+      "glassBtnLabel": "GlassButton Action",
+      "popoverTrigger": "Open GlassPopover",
+      "popoverBody": "Reuses Base UI Popover focus, Escape, and click-outside lifecycle with translucent frosted chrome."
+    },
+    "telemetry": {
+      "title": "Live WebGL Performance & Resource Diagnostics",
+      "disclaimer": "Note: Frame Time and FPS reflect the JavaScript/WebGL compositor loop, not raw Windows GPU hardware utilization.",
+      "renderPath": "Active Render Path",
+      "webglSupport": "WebGL Support",
+      "quality": "Effective Quality",
+      "frameTime": "Frame Time",
+      "fps": "Compositor FPS",
+      "contexts": "Active WebGL Contexts",
+      "textures": "Cached GPU Textures",
+      "resolution": "Render Resolution",
+      "pausedState": "Paused State",
+      "fallbackReason": "Fallback Reason",
+      "supported": "Available",
+      "unavailable": "Unavailable / Failed",
+      "paused": "Paused",
+      "active": "On-Demand Active",
+      "paths": {
+        "shader": "GLSL Texture Refraction",
+        "css-glass": "CSS Glass Fallback",
+        "solid": "Solid Opaque Fallback"
+      }
+    },
+    "devStorage": {
+      "title": "Developer Debug Snapshot (Isolated from User Preferences)",
+      "resetPreset": "Reset Preset Defaults",
+      "saveSnapshot": "Save Debug Snapshot",
+      "loadSnapshot": "Restore Snapshot",
+      "copyJson": "Copy Config JSON",
+      "exportJson": "Export JSON",
+      "savedToast": "Material Studio debug parameters saved locally",
+      "copiedToast": "Copied preset uniform configuration to clipboard"
     }
   }
 }

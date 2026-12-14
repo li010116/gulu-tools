@@ -253,5 +253,41 @@
         "description": "Disable non-essential animations immediately while preserving static operational state."
       }
     }
+  },
+  "materials": {
+    "title": "Material & GLSL Shader Preferences",
+    "description": "Persisted in local Rust settings and synced across windows. Strictly honors High Contrast, Reduced Transparency, and WebGL health fallbacks.",
+    "qualityLabel": "Material Rendering Quality",
+    "effectiveLabel": "Effective Quality",
+    "reset": "Restore Defaults",
+    "enableGlass": "Enable Glass Materials",
+    "enableGlassDesc": "Allow frosted glass, acrylic, and liquid glass chrome on floating toolbars and overlay panels.",
+    "enableShader": "Enable Advanced GLSL Shaders",
+    "enableShaderDesc": "Allow WebGL refraction, Fresnel rim lighting, and chromatic dispersion when a controlled backdrop texture is available.",
+    "dynamicLighting": "Dynamic Pointer Lighting",
+    "dynamicLightingDesc": "Modulate specular and rim highlights on hover/press (automatically disabled under Reduced Motion or paused non-essential mode).",
+    "accessibilityNotice": "Accessibility high-contrast / reduced-transparency or WebGL unavailability is active — rendering cleanly via safe fallback.",
+    "qualities": {
+      "auto": {
+        "label": "Auto",
+        "description": "Resolve Balanced or Low dynamically from verifiable WebGL & system capabilities."
+      },
+      "high": {
+        "label": "High",
+        "description": "Full 1.0x render scale and 9-tap GLSL kernel for crisp optical refraction."
+      },
+      "balanced": {
+        "label": "Balanced",
+        "description": "0.75x render scale and 5-tap GLSL kernel balancing clarity and GPU budget."
+      },
+      "low": {
+        "label": "Low",
+        "description": "Lightweight CSS backdrop-filter only; real-time WebGL shaders paused."
+      },
+      "off": {
+        "label": "Off",
+        "description": "Disable translucent glass and shaders completely, falling back to opaque Solid surfaces."
+      }
+    }
   }
 }

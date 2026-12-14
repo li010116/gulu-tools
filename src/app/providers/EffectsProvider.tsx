@@ -1,7 +1,14 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useMemo, type PropsWithChildren, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type PropsWithChildren, type ReactElement } from 'react';
 import { IconConfigProvider, type IconRuntimeConfig } from '@/components/icons';
+import {
+  MaterialContextProvider,
+  detectMaterialEnvironment,
+  notifyMaterialAdapters,
+  resolveEffectiveMaterialConfig,
+  type MaterialRuntimeState,
+} from '@/design-system/materials';
 import {
   MotionContextProvider,
   notifyMotionAdapters,
@@ -9,6 +16,7 @@ import {
   type MotionRuntimeState,
 } from '@/design-system/motion';
 import { isTauriRuntime, type EffectsStateDto } from '@/shared/ipc';
+import { sharedWebGLGlassEngine } from '@/shared/rendering';
 import {
   EFFECTS_BROADCAST_CHANNEL,
   EFFECTS_MIRROR_STORAGE_KEY,
@@ -29,8 +37,18 @@ export function EffectsProvider({ children }: PropsWithChildren): ReactElement {
   const pauseNonEssentialAnimations = useEffectsStore((s) => s.pauseNonEssentialAnimations);
   const glassIcons = useEffectsStore((s) => s.glassIcons);
   const lowPerformanceMode = useEffectsStore((s) => s.lowPerformanceMode);
+  const glassMaterials = useEffectsStore((s) => s.glassMaterials);
+  const shaderEffects = useEffectsStore((s) => s.shaderEffects);
+  const materialQuality = useEffectsStore((s) => s.materialQuality);
+  const dynamicMaterialLighting = useEffectsStore((s) => s.dynamicMaterialLighting);
   const windowVisible = useEffectsStore((s) => s.windowVisible);
   const revision = useEffectsStore((s) => s.revision);
+  const [reducedTransparency, setReducedTransparency] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-transparency: reduce)').matches,
+  );
 
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const resolvedContrast = useThemeStore((s) => s.resolvedContrast);
@@ -45,6 +63,15 @@ export function EffectsProvider({ children }: PropsWithChildren): ReactElement {
     const cleanups: Array<() => void> = [];
     let disposed = false;
     let unlistenTauri: UnlistenFn | undefined;
+
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mql = window.matchMedia('(prefers-reduced-transparency: reduce)');
+      const handleTransparencyChange = (event: MediaQueryListEvent) => {
+        setReducedTransparency(event.matches);
+      };
+      mql.addEventListener('change', handleTransparencyChange);
+      cleanups.push(() => mql.removeEventListener('change', handleTransparencyChange));
+    }
 
     if (typeof document !== 'undefined') {
       const handleVisibility = () => {
@@ -211,9 +238,73 @@ export function EffectsProvider({ children }: PropsWithChildren): ReactElement {
     ],
   );
 
+  const materialEnvironment = useMemo(() => {
+    const base = detectMaterialEnvironment(false);
+    return {
+      ...base,
+      prefersReducedTransparency: reducedTransparency,
+    };
+  }, [reducedTransparency]);
+
+  const materialRuntimeState = useMemo<MaterialRuntimeState>(() => {
+    const resolutionInput = {
+      qualityMode: materialQuality,
+      glassMaterials,
+      shaderEffects,
+      dynamicMaterialLighting,
+      lowPerformanceMode,
+      highContrast: resolvedContrast === 'high',
+      forcedColors,
+      reducedMotion: effectiveMode !== 'full',
+      windowVisible,
+      pauseNonEssentialAnimations,
+      environment: materialEnvironment,
+    };
+    const resolved = resolveEffectiveMaterialConfig(resolutionInput);
+    return {
+      ...resolutionInput,
+      ...resolved,
+    };
+  }, [
+    materialQuality,
+    glassMaterials,
+    shaderEffects,
+    dynamicMaterialLighting,
+    lowPerformanceMode,
+    resolvedContrast,
+    forcedColors,
+    effectiveMode,
+    windowVisible,
+    pauseNonEssentialAnimations,
+    materialEnvironment,
+  ]);
+
+  useEffect(() => {
+    sharedWebGLGlassEngine.setGlobalPaused(!windowVisible);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.materialPreference = materialQuality;
+      document.documentElement.dataset.materialQuality = materialRuntimeState.effectiveQuality;
+      document.documentElement.dataset.glassMaterials = String(glassMaterials);
+      document.documentElement.dataset.shaderEffects = String(materialRuntimeState.shaderAllowed);
+      document.documentElement.dataset.dynamicMaterialLighting = String(
+        materialRuntimeState.dynamicLightingEnabled,
+      );
+    }
+    notifyMaterialAdapters({
+      effectiveQuality: materialRuntimeState.effectiveQuality,
+      shaderAllowed: materialRuntimeState.shaderAllowed,
+      dynamicLightingEnabled: materialRuntimeState.dynamicLightingEnabled,
+      windowVisible,
+      fallbackReason: materialRuntimeState.fallbackReason,
+      revision,
+    });
+  }, [materialQuality, glassMaterials, materialRuntimeState, windowVisible, revision]);
+
   return (
     <MotionContextProvider value={motionRuntimeState}>
-      <IconConfigProvider value={iconRuntimeConfig}>{children}</IconConfigProvider>
+      <MaterialContextProvider value={materialRuntimeState}>
+        <IconConfigProvider value={iconRuntimeConfig}>{children}</IconConfigProvider>
+      </MaterialContextProvider>
     </MotionContextProvider>
   );
 }

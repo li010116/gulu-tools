@@ -7,9 +7,11 @@ use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::EVENT_EFFECTS_CHANGED;
 use crate::core::logging::{log_event, LogLevel};
-use crate::storage::settings::{load_settings, update_settings, EffectsPreferences, MotionMode};
+use crate::storage::settings::{
+    load_settings, update_settings, EffectsPreferences, MaterialQualityMode, MotionMode,
+};
 
-/// Cross-window authoritative motion, icon & visual effects snapshot synchronized between Rust and all webviews.
+/// Cross-window authoritative motion, icon & material effects snapshot synchronized between Rust and all webviews.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EffectsStateDto {
@@ -20,12 +22,16 @@ pub struct EffectsStateDto {
     pub pause_non_essential_animations: bool,
     pub glass_icons: bool,
     pub low_performance_mode: bool,
+    pub glass_materials: bool,
+    pub shader_effects: bool,
+    pub material_quality: MaterialQualityMode,
+    pub dynamic_material_lighting: bool,
     pub revision: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin_window: Option<String>,
 }
 
-/// Partial update payload for motion/icon effect preferences.
+/// Partial update payload for motion, icon & material effect preferences.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateEffectsRequest {
@@ -36,6 +42,10 @@ pub struct UpdateEffectsRequest {
     pub pause_non_essential_animations: Option<bool>,
     pub glass_icons: Option<bool>,
     pub low_performance_mode: Option<bool>,
+    pub glass_materials: Option<bool>,
+    pub shader_effects: Option<bool>,
+    pub material_quality: Option<MaterialQualityMode>,
+    pub dynamic_material_lighting: Option<bool>,
 }
 
 #[derive(Debug)]
@@ -77,6 +87,10 @@ impl EffectsManagerState {
             pause_non_essential_animations: prefs.pause_non_essential_animations,
             glass_icons: prefs.glass_icons,
             low_performance_mode: prefs.low_performance_mode,
+            glass_materials: prefs.glass_materials,
+            shader_effects: prefs.shader_effects,
+            material_quality: prefs.material_quality,
+            dynamic_material_lighting: prefs.dynamic_material_lighting,
             revision,
             origin_window,
         }
@@ -123,6 +137,18 @@ impl EffectsManagerState {
         if let Some(v) = patch.low_performance_mode {
             next.low_performance_mode = v;
         }
+        if let Some(v) = patch.glass_materials {
+            next.glass_materials = v;
+        }
+        if let Some(v) = patch.shader_effects {
+            next.shader_effects = v;
+        }
+        if let Some(v) = patch.material_quality {
+            next.material_quality = v;
+        }
+        if let Some(v) = patch.dynamic_material_lighting {
+            next.dynamic_material_lighting = v;
+        }
 
         let changed = guard.prefs != next;
         guard.prefs = next;
@@ -156,6 +182,10 @@ impl EffectsManagerState {
                 pause_non_essential_animations: Some(defaults.pause_non_essential_animations),
                 glass_icons: Some(defaults.glass_icons),
                 low_performance_mode: Some(defaults.low_performance_mode),
+                glass_materials: Some(defaults.glass_materials),
+                shader_effects: Some(defaults.shader_effects),
+                material_quality: Some(defaults.material_quality),
+                dynamic_material_lighting: Some(defaults.dynamic_material_lighting),
             },
             origin_window,
         )
@@ -228,6 +258,10 @@ mod tests {
             assert!(state.glass_icons);
             assert!(!state.pause_non_essential_animations);
             assert!(!state.low_performance_mode);
+            assert!(state.glass_materials);
+            assert!(state.shader_effects);
+            assert_eq!(state.material_quality, MaterialQualityMode::Auto);
+            assert!(state.dynamic_material_lighting);
             assert_eq!(state.revision, 1);
         }
 
@@ -240,6 +274,10 @@ mod tests {
                 pause_non_essential_animations: Some(true),
                 glass_icons: None,
                 low_performance_mode: Some(true),
+                glass_materials: Some(false),
+                shader_effects: Some(false),
+                material_quality: Some(MaterialQualityMode::Low),
+                dynamic_material_lighting: Some(false),
             },
             Some("main".to_string()),
         );
@@ -253,6 +291,10 @@ mod tests {
             assert!(dto.pause_non_essential_animations);
             assert!(dto.glass_icons);
             assert!(dto.low_performance_mode);
+            assert!(!dto.glass_materials);
+            assert!(!dto.shader_effects);
+            assert_eq!(dto.material_quality, MaterialQualityMode::Low);
+            assert!(!dto.dynamic_material_lighting);
             assert_eq!(dto.revision, 2);
         }
 
@@ -265,6 +307,10 @@ mod tests {
                 pause_non_essential_animations: None,
                 glass_icons: None,
                 low_performance_mode: None,
+                glass_materials: None,
+                shader_effects: None,
+                material_quality: None,
+                dynamic_material_lighting: None,
             },
             Some("main".to_string()),
         );
@@ -285,6 +331,10 @@ mod tests {
             assert!(dto.glass_icons);
             assert!(!dto.pause_non_essential_animations);
             assert!(!dto.low_performance_mode);
+            assert!(dto.glass_materials);
+            assert!(dto.shader_effects);
+            assert_eq!(dto.material_quality, MaterialQualityMode::Auto);
+            assert!(dto.dynamic_material_lighting);
             assert_eq!(dto.revision, 3);
         }
     }

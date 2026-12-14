@@ -14,7 +14,15 @@ import { MOTION_MODES, useMotionPreference, type MotionMode } from '@/design-sys
 import type { EffectsPreferencesDto } from '@/shared/ipc';
 
 export interface MotionSettingsSectionProps {
-  readonly value: EffectsPreferencesDto;
+  readonly value: Pick<
+    EffectsPreferencesDto,
+    | 'motionMode'
+    | 'pageTransitions'
+    | 'dataAnimations'
+    | 'animatedIcons'
+    | 'pauseNonEssentialAnimations'
+    | 'lowPerformanceMode'
+  >;
   readonly onChange: (patch: Partial<EffectsPreferencesDto>) => void;
   readonly onReset?: () => void;
 }
