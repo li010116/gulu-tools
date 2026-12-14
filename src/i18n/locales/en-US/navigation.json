@@ -55,6 +55,7 @@
     "close": "Close"
   },
   "sidebar": {
+    "searchLabel": "Search",
     "navigationTitle": "Modules",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",

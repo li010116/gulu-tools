@@ -32,7 +32,11 @@ export function ThemeProvider({ children }: PropsWithChildren): ReactElement {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const onColorSchemeChange = () => {
-        void useThemeStore.getState().handleSystemThemeChange(resolveSystemTheme());
+        if (isTauriRuntime()) {
+          void useThemeStore.getState().reconcileSystemTheme();
+        } else {
+          void useThemeStore.getState().handleSystemThemeChange(resolveSystemTheme());
+        }
       };
       cleanups.push(addMediaListener(colorSchemeQuery, onColorSchemeChange));
 
@@ -54,7 +58,11 @@ export function ThemeProvider({ children }: PropsWithChildren): ReactElement {
         return;
       }
       const currentStore = useThemeStore.getState();
-      void currentStore.handleSystemThemeChange(resolveSystemTheme());
+      if (isTauriRuntime()) {
+        void currentStore.reconcileSystemTheme();
+      } else {
+        void currentStore.handleSystemThemeChange(resolveSystemTheme());
+      }
       currentStore.handleAccessibilityMediaChange();
     };
 

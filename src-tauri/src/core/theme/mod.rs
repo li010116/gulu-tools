@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::EVENT_THEME_CHANGED;
 use crate::core::logging::{log_event, LogLevel};
+use crate::platform::windows::theme::detect_windows_system_theme;
 use crate::storage::settings::{load_settings, update_settings, AppSettings, ThemeMode};
 
 pub const THEME_PREVIEW_WINDOW_LABEL: &str = "theme-sync-preview";
@@ -236,7 +237,33 @@ pub fn broadcast_theme_state(app: &AppHandle, dto: &ThemeStateDto) {
 }
 
 #[tauri::command]
-pub fn theme_get_state(state: State<'_, ThemeManagerState>) -> AppResult<ThemeStateDto> {
+pub fn theme_get_state(
+    app: AppHandle,
+    state: State<'_, ThemeManagerState>,
+) -> AppResult<ThemeStateDto> {
+    if let Some(live_os) = detect_windows_system_theme() {
+        let (dto, changed) = state.update_system_theme(live_os, None)?;
+        if changed {
+            if dto.mode == ThemeMode::System {
+                if let Some(window_mgr) = app.try_state::<crate::core::window::WindowManagerState>()
+                {
+                    let active_backdrop = window_mgr.active_native_backdrop();
+                    if let Some(main_win) =
+                        app.get_webview_window(crate::core::window::MAIN_WINDOW_LABEL)
+                    {
+                        crate::platform::windows::material::apply_native_window_backdrop(
+                            &main_win,
+                            active_backdrop,
+                            dto.mode,
+                            dto.system_theme,
+                        );
+                    }
+                }
+            }
+            broadcast_theme_state(&app, &dto);
+        }
+        return Ok(dto);
+    }
     state.snapshot(None)
 }
 
@@ -248,7 +275,12 @@ pub fn theme_set_mode(
     mode: ThemeMode,
 ) -> AppResult<ThemeStateDto> {
     let origin = Some(window.label().to_string());
-    let (dto, changed) = state.set_mode(mode, origin)?;
+    let os_changed = if let Some(live_os) = detect_windows_system_theme() {
+        state.update_system_theme(live_os, origin.clone())?.1
+    } else {
+        false
+    };
+    let (dto, mode_changed) = state.set_mode(mode, origin)?;
 
     apply_native_theme_to_all_windows(&app, mode);
 
@@ -264,7 +296,7 @@ pub fn theme_set_mode(
         }
     }
 
-    if changed {
+    if mode_changed || os_changed {
         broadcast_theme_state(&app, &dto);
     }
 
@@ -279,7 +311,8 @@ pub fn theme_sync_system_theme(
     system_theme: ResolvedTheme,
 ) -> AppResult<ThemeStateDto> {
     let origin = Some(window.label().to_string());
-    let (dto, changed) = state.update_system_theme(system_theme, origin)?;
+    let effective_system = detect_windows_system_theme().unwrap_or(system_theme);
+    let (dto, changed) = state.update_system_theme(effective_system, origin)?;
 
     if changed {
         if let Some(window_mgr) = app.try_state::<crate::core::window::WindowManagerState>() {
@@ -400,5 +433,21 @@ mod tests {
         assert!(second.is_ok());
         let rev2 = second.map(|(dto, changed)| (dto.revision, changed));
         assert_eq!(rev2.ok(), Some((3, true)));
+    }
+
+    #[test]
+    fn switching_from_manual_dark_back_to_system_uses_live_os_theme() {
+        let mgr = ThemeManagerState::initialize(None, ResolvedTheme::Light);
+        let _ = mgr.set_mode(ThemeMode::Dark, Some("main".to_string()));
+        let _ = mgr.update_system_theme(ResolvedTheme::Light, None);
+
+        let back = mgr.set_mode(ThemeMode::System, Some("main".to_string()));
+        assert!(back.is_ok());
+        if let Ok((dto, changed)) = back {
+            assert!(changed);
+            assert_eq!(dto.mode, ThemeMode::System);
+            assert_eq!(dto.system_theme, ResolvedTheme::Light);
+            assert_eq!(dto.resolved_theme, ResolvedTheme::Light);
+        }
     }
 }

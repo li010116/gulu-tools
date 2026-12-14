@@ -158,10 +158,13 @@ export function WindowTitleBar({
           />
 
           {/* Non-draggable Interactive Controls */}
-          <div className="flex h-full shrink-0 items-center gap-1 ps-1" data-no-drag="true">
+          <div className="flex h-full shrink-0 items-center gap-0.5 ps-1" data-no-drag="true">
             {actionsSlot}
             {showPin && onToggleAlwaysOnTop ? (
               <AlwaysOnTopButton active={alwaysOnTop} onClick={onToggleAlwaysOnTop} />
+            ) : null}
+            {actionsSlot || (showPin && onToggleAlwaysOnTop) ? (
+              <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-(--dt-border-subtle)" />
             ) : null}
             <WindowControls
               canMaximize={showMaximize}

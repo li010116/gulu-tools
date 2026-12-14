@@ -1,4 +1,4 @@
-import { Search, Settings } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
@@ -13,16 +13,14 @@ import {
   AppSidebar,
   BottomPanel,
   InspectorPanel,
-  ShortcutLabel,
   StatusBar,
   WindowTitleBar,
   type SidebarNavItem,
 } from '@/components/desktop';
 import { AppErrorBoundary } from '@/components/feedback';
 import { PageTransition } from '@/components/motion';
-import { DensityToggle, LanguageToggle, ThemeToggle } from '@/components/settings';
+import { ThemeToggle } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { invokeGetRuntimeInfo, isTauriRuntime, type RuntimeInfoDto } from '@/shared/ipc';
@@ -68,13 +66,7 @@ export function AppShell(): ReactElement {
   const setThemeMode = useThemeStore((s) => s.setThemeMode);
 
   const densityMode = useDensityStore((s) => s.mode);
-  const setDensityMode = useDensityStore((s) => s.setDensityMode);
-  const resetDensityMode = useDensityStore((s) => s.resetDensityMode);
-
-  const languageMode = useLocaleStore((s) => s.mode);
   const resolvedLocale = useLocaleStore((s) => s.resolvedLocale);
-  const localeLoading = useLocaleStore((s) => s.loading);
-  const setLanguageMode = useLocaleStore((s) => s.setLanguageMode);
 
   const developerModeEnabled = useSettingsStore((s) => s.developer.developerModeEnabled);
   const recordRecentModules = useSettingsStore((s) => s.general.recordRecentModules);
@@ -198,16 +190,14 @@ export function AppShell(): ReactElement {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button
+          <button
             aria-label={t('navigation:titlebar.commandEntry')}
-            className="border-(--dt-border-default) bg-(--dt-surface-base) text-muted-foreground shadow-2xs hover:text-foreground"
+            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-(--dt-border-subtle) bg-(--dt-surface-base)/75 text-muted-foreground outline-none transition-colors duration-(--dt-duration-fast) hover:bg-(--dt-surface-base) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => navigate('/launcher')}
-            size="icon-sm"
             type="button"
-            variant="outline"
           >
             <Search className="size-3.5" />
-          </Button>
+          </button>
         }
       />
       <TooltipPopup side="right">{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
@@ -218,19 +208,18 @@ export function AppShell(): ReactElement {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button
-            className="h-8 w-full justify-between rounded-lg border-(--dt-border-default) bg-(--dt-surface-base) px-2.5 text-(--dt-font-size-caption) font-normal text-muted-foreground shadow-2xs hover:bg-(--dt-surface-base) hover:text-foreground"
+          <button
+            aria-label={t('navigation:titlebar.commandEntry')}
+            className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-(--dt-border-subtle) bg-(--dt-surface-base)/75 px-2.5 text-(--dt-font-size-body) text-muted-foreground outline-none transition-colors duration-(--dt-duration-fast) hover:bg-(--dt-surface-base) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => navigate('/launcher')}
-            size="sm"
             type="button"
-            variant="outline"
           >
-            <span className="inline-flex min-w-0 items-center gap-2 truncate">
+            <span className="inline-flex min-w-0 items-center gap-2">
               <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate">{t('navigation:titlebar.commandEntry')}</span>
+              <span className="truncate">{t('navigation:sidebar.searchLabel')}</span>
             </span>
-            <ShortcutLabel keys={['Ctrl', 'K']} />
-          </Button>
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground/65">Ctrl K</span>
+          </button>
         }
       />
       <TooltipPopup side="right">{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
@@ -245,41 +234,14 @@ export function AppShell(): ReactElement {
       {/* Slim Windows Custom Title Bar */}
       <WindowTitleBar
         actionsSlot={
-          <div className="flex items-center gap-1">
-            <DensityToggle
-              mode={densityMode}
-              onResetDefault={() => void resetDensityMode()}
-              onSelectMode={(next) => void setDensityMode(next)}
-            />
-            <LanguageToggle
-              loading={localeLoading}
-              mode={languageMode}
-              onSelectMode={(next) => void setLanguageMode(next)}
-              resolvedLocale={resolvedLocale}
-            />
-            <ThemeToggle
-              mode={themeMode}
-              onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
-              reducedMotion={resolvedReducedMotion}
-              resolvedTheme={resolvedTheme}
-            />
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    aria-label={t('navigation:routes.settings')}
-                    onClick={() => navigate('/settings')}
-                    size="icon-sm"
-                    type="button"
-                    variant={location.pathname === '/settings' ? 'secondary' : 'ghost'}
-                  >
-                    <Settings className="size-3.5" />
-                  </Button>
-                }
-              />
-              <TooltipPopup>{t('navigation:routes.settings')}</TooltipPopup>
-            </Tooltip>
-          </div>
+          <ThemeToggle
+            className="size-7 rounded-sm text-foreground/75 hover:text-foreground"
+            mode={themeMode}
+            onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
+            reducedMotion={resolvedReducedMotion}
+            resolvedTheme={resolvedTheme}
+            variant="ghost"
+          />
         }
         alwaysOnTop={currentWindow.alwaysOnTop}
         appName={t('common:app.name')}

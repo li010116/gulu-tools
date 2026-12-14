@@ -55,6 +55,7 @@
     "close": "关闭"
   },
   "sidebar": {
+    "searchLabel": "搜索",
     "navigationTitle": "功能模块",
     "collapse": "折叠侧边栏",
     "expand": "展开侧边栏",

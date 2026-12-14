@@ -63,6 +63,7 @@ interface ThemeStoreState {
   setContrastPreference: (preference: ContrastPreference) => void;
   setReducedMotionPreference: (preference: ReducedMotionPreference) => void;
   handleSystemThemeChange: (systemTheme: ResolvedTheme) => Promise<void>;
+  reconcileSystemTheme: () => Promise<void>;
   handleAccessibilityMediaChange: () => void;
   applyRemoteThemeState: (payload: ThemeStateDto, currentWindowLabel?: string) => void;
   clearError: () => void;
@@ -168,7 +169,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     try {
       const remote = await invokeThemeGetState();
       const authoritativeMode = parseThemeMode(remote.mode);
-      const effectiveSystem = liveSystem;
+      const effectiveSystem = remote.systemTheme;
       const effectiveResolved = resolveEffectiveTheme(authoritativeMode, effectiveSystem);
 
       writeMirroredThemeMode(authoritativeMode);
@@ -190,12 +191,6 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
         lastError: null,
       }));
       commitThemeSideEffects(get());
-
-      if (remote.systemTheme !== effectiveSystem) {
-        void invokeThemeSyncSystemTheme(effectiveSystem).then((synced) => {
-          set((prev) => (synced.revision > prev.revision ? { revision: synced.revision } : prev));
-        });
-      }
     } catch (error) {
       const normalized = normalizeAppError(error);
       set({
@@ -209,51 +204,51 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   setThemeMode: async (nextMode, options) => {
     const safeMode = parseThemeMode(nextMode);
     const current = get();
-    const nextResolved = resolveEffectiveTheme(safeMode, current.systemTheme);
-    const polarityChanged = nextResolved !== current.resolvedTheme;
-    const modeChanged = safeMode !== current.mode;
-
-    if (!modeChanged && !polarityChanged) {
-      return;
-    }
 
     const seq = ++mutationSequence;
-    const nextLocalRevision = current.revision + 1;
     const motionModeAttr =
       typeof document !== 'undefined' ? document.documentElement.dataset.motionMode : undefined;
     const pauseNonEssentialAttr =
       typeof document !== 'undefined'
         ? document.documentElement.dataset.pauseNonEssential === 'true'
         : false;
-    const skipAnimation =
+    const baseSkipAnimation =
       Boolean(options?.skipAnimation) ||
-      !polarityChanged ||
       current.resolvedReducedMotion ||
       current.forcedColors ||
       motionModeAttr === 'off' ||
       motionModeAttr === 'reduced' ||
       pauseNonEssentialAttr;
 
-    writeMirroredThemeMode(safeMode);
-
-    await runThemeTransition(
-      () => {
-        set({
-          mode: safeMode,
-          resolvedTheme: nextResolved,
-          revision: nextLocalRevision,
-          lastSyncSource: 'local',
-          lastError: null,
-        });
-        commitThemeSideEffects(get());
-      },
-      {
-        skipAnimation,
-        origin: options?.origin,
-      },
-    );
-
     if (!isTauriRuntime()) {
+      const nextResolved = resolveEffectiveTheme(safeMode, current.systemTheme);
+      const polarityChanged = nextResolved !== current.resolvedTheme;
+      const modeChanged = safeMode !== current.mode;
+
+      if (!modeChanged && !polarityChanged) {
+        return;
+      }
+
+      const nextLocalRevision = current.revision + 1;
+      writeMirroredThemeMode(safeMode);
+
+      await runThemeTransition(
+        () => {
+          set({
+            mode: safeMode,
+            resolvedTheme: nextResolved,
+            revision: nextLocalRevision,
+            lastSyncSource: 'local',
+            lastError: null,
+          });
+          commitThemeSideEffects(get());
+        },
+        {
+          skipAnimation: baseSkipAnimation || !polarityChanged,
+          origin: options?.origin,
+        },
+      );
+
       const latest = get();
       postBrowserThemeBroadcast(latest.senderId, {
         mode: latest.mode,
@@ -265,24 +260,59 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     }
 
     try {
+      // Resolve authoritative OS systemTheme from Rust before committing DOM polarity
+      // so switching from manual Light/Dark back to System never flashes a stale polarity.
       const persisted = await invokeThemeSetMode(safeMode);
-      // Ignore stale responses if user triggered a newer switch while in flight.
       if (seq !== mutationSequence) {
         return;
       }
-      set((prev) => ({
-        mode: parseThemeMode(persisted.mode),
-        systemTheme: persisted.systemTheme,
-        resolvedTheme: resolveEffectiveTheme(parseThemeMode(persisted.mode), persisted.systemTheme),
-        revision: Math.max(prev.revision, persisted.revision),
-        lastError: null,
-      }));
-      commitThemeSideEffects(get());
+
+      const persistedMode = parseThemeMode(persisted.mode);
+      const nextResolved = resolveEffectiveTheme(persistedMode, persisted.systemTheme);
+      const latestBeforeCommit = get();
+      const polarityChanged = nextResolved !== latestBeforeCommit.resolvedTheme;
+      const modeChanged = persistedMode !== latestBeforeCommit.mode;
+      const systemChanged = persisted.systemTheme !== latestBeforeCommit.systemTheme;
+
+      if (!modeChanged && !polarityChanged && !systemChanged) {
+        set((prev) => ({
+          revision: Math.max(prev.revision, persisted.revision),
+          lastError: null,
+        }));
+        return;
+      }
+
+      writeMirroredThemeMode(persistedMode);
+
+      await runThemeTransition(
+        () => {
+          set((prev) => ({
+            mode: persistedMode,
+            systemTheme: persisted.systemTheme,
+            resolvedTheme: nextResolved,
+            revision: Math.max(prev.revision, persisted.revision),
+            lastSyncSource: 'local',
+            lastError: null,
+          }));
+          commitThemeSideEffects(get());
+        },
+        {
+          skipAnimation: baseSkipAnimation || !polarityChanged,
+          origin: options?.origin,
+        },
+      );
     } catch (error) {
       if (seq !== mutationSequence) {
         return;
       }
-      set({ lastError: normalizeAppError(error) });
+      const nextResolved = resolveEffectiveTheme(safeMode, current.systemTheme);
+      writeMirroredThemeMode(safeMode);
+      set({
+        mode: safeMode,
+        resolvedTheme: nextResolved,
+        lastError: normalizeAppError(error),
+      });
+      commitThemeSideEffects(get());
     }
   },
 
@@ -323,10 +353,49 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     if (isTauriRuntime()) {
       try {
         const synced = await invokeThemeSyncSystemTheme(nextSystemTheme);
-        set((prev) => (synced.revision > prev.revision ? { revision: synced.revision } : prev));
+        set((prev) => ({
+          systemTheme: synced.systemTheme,
+          resolvedTheme: resolveEffectiveTheme(prev.mode, synced.systemTheme),
+          revision: Math.max(prev.revision, synced.revision),
+        }));
+        commitThemeSideEffects(get());
       } catch {
         // Non-fatal: local system theme is already applied.
       }
+    }
+  },
+
+  reconcileSystemTheme: async () => {
+    if (!isTauriRuntime()) {
+      await get().handleSystemThemeChange(resolveSystemTheme());
+      return;
+    }
+
+    try {
+      const remote = await invokeThemeGetState();
+      const current = get();
+      const authoritativeMode = parseThemeMode(remote.mode);
+      const nextResolved = resolveEffectiveTheme(authoritativeMode, remote.systemTheme);
+      if (
+        remote.systemTheme === current.systemTheme &&
+        authoritativeMode === current.mode &&
+        nextResolved === current.resolvedTheme &&
+        remote.revision <= current.revision
+      ) {
+        return;
+      }
+
+      writeMirroredThemeMode(authoritativeMode);
+      set((prev) => ({
+        mode: authoritativeMode,
+        systemTheme: remote.systemTheme,
+        resolvedTheme: nextResolved,
+        revision: Math.max(prev.revision, remote.revision),
+        lastSyncSource: 'system',
+      }));
+      commitThemeSideEffects(get());
+    } catch {
+      // Ignore transient IPC read errors during window focus/visibility transitions.
     }
   },
 

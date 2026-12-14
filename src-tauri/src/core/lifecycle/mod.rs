@@ -16,6 +16,7 @@ use crate::core::window::{
 use crate::platform::windows::display::{clamp_bounds_to_monitors, collect_monitor_infos};
 use crate::platform::windows::locale::detect_windows_user_locale;
 use crate::platform::windows::material::apply_native_window_backdrop;
+use crate::platform::windows::theme::detect_windows_system_theme;
 use crate::platform::windows::window::{apply_clamped_window_bounds, read_window_logical_bounds};
 
 pub fn run() {
@@ -28,11 +29,12 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .setup(|app| {
             let config_dir = app.path().app_config_dir().ok();
-            let initial_system_theme = app
-                .get_webview_window(MAIN_WINDOW_LABEL)
-                .and_then(|win| win.theme().ok())
-                .map(ResolvedTheme::from)
-                .unwrap_or(ResolvedTheme::Light);
+            let initial_system_theme = detect_windows_system_theme().unwrap_or_else(|| {
+                app.get_webview_window(MAIN_WINDOW_LABEL)
+                    .and_then(|win| win.theme().ok())
+                    .map(ResolvedTheme::from)
+                    .unwrap_or(ResolvedTheme::Light)
+            });
 
             let theme_state =
                 ThemeManagerState::initialize(config_dir.clone(), initial_system_theme);
@@ -95,19 +97,24 @@ pub fn run() {
             match event {
                 WindowEvent::ThemeChanged(native_theme) => {
                     if let Some(theme_state) = app_handle.try_state::<ThemeManagerState>() {
-                        let observed = ResolvedTheme::from(*native_theme);
-                        if let Ok(Some(dto)) = theme_state.handle_window_theme_event(observed) {
-                            if let Some(window_mgr) = app_handle.try_state::<WindowManagerState>() {
-                                let backdrop = window_mgr.active_native_backdrop();
-                                if let Some(main_win) =
-                                    app_handle.get_webview_window(MAIN_WINDOW_LABEL)
+                        let observed = detect_windows_system_theme()
+                            .unwrap_or_else(|| ResolvedTheme::from(*native_theme));
+                        if let Ok((dto, true)) = theme_state.update_system_theme(observed, None) {
+                            if dto.mode == crate::storage::settings::ThemeMode::System {
+                                if let Some(window_mgr) =
+                                    app_handle.try_state::<WindowManagerState>()
                                 {
-                                    apply_native_window_backdrop(
-                                        &main_win,
-                                        backdrop,
-                                        dto.mode,
-                                        dto.system_theme,
-                                    );
+                                    let backdrop = window_mgr.active_native_backdrop();
+                                    if let Some(main_win) =
+                                        app_handle.get_webview_window(MAIN_WINDOW_LABEL)
+                                    {
+                                        apply_native_window_backdrop(
+                                            &main_win,
+                                            backdrop,
+                                            dto.mode,
+                                            dto.system_theme,
+                                        );
+                                    }
                                 }
                             }
                             broadcast_theme_state(app_handle, &dto);
@@ -131,6 +138,34 @@ pub fn run() {
                     }
                 }
                 WindowEvent::Focused(focused) => {
+                    if *focused {
+                        if let Some(live_os) = detect_windows_system_theme() {
+                            if let Some(theme_state) = app_handle.try_state::<ThemeManagerState>() {
+                                if let Ok((dto, true)) =
+                                    theme_state.update_system_theme(live_os, None)
+                                {
+                                    if dto.mode == crate::storage::settings::ThemeMode::System {
+                                        if let Some(window_mgr) =
+                                            app_handle.try_state::<WindowManagerState>()
+                                        {
+                                            let backdrop = window_mgr.active_native_backdrop();
+                                            if let Some(main_win) =
+                                                app_handle.get_webview_window(MAIN_WINDOW_LABEL)
+                                            {
+                                                apply_native_window_backdrop(
+                                                    &main_win,
+                                                    backdrop,
+                                                    dto.mode,
+                                                    dto.system_theme,
+                                                );
+                                            }
+                                        }
+                                    }
+                                    broadcast_theme_state(app_handle, &dto);
+                                }
+                            }
+                        }
+                    }
                     if let Some(window_mgr) = app_handle.try_state::<WindowManagerState>() {
                         if *focused {
                             emit_window_focused(app_handle, &window_mgr, &label);

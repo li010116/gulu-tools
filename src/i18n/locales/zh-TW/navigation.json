@@ -55,6 +55,7 @@
     "close": "關閉"
   },
   "sidebar": {
+    "searchLabel": "搜尋",
     "navigationTitle": "功能模組",
     "collapse": "收合側邊欄",
     "expand": "展開側邊欄",

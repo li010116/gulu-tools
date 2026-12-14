@@ -85,7 +85,7 @@
     "appearance": {
       "accentColor": {
         "title": "Accent Color",
-        "desc": "Updates brand buttons, active navigation highlights, switches, and focus rings uniformly."
+        "desc": "Drives switches, checkboxes, radio controls, progress bars, selection borders, and keyboard focus rings."
       },
       "uiFontPreset": {
         "title": "Interface Font",

@@ -123,6 +123,11 @@ describe('Global ThemeStore synchronization invariants', () => {
     expect(state.mode).toBe('light');
     expect(state.systemTheme).toBe('dark');
     expect(state.resolvedTheme).toBe('light');
+
+    // Switching back to system must immediately resolve to the tracked OS systemTheme
+    await useThemeStore.getState().setThemeMode('system', { skipAnimation: true });
+    expect(useThemeStore.getState().mode).toBe('system');
+    expect(useThemeStore.getState().resolvedTheme).toBe('dark');
   });
 
   it('drops out-of-order stale cross-window events and accepts newer revisions', () => {

@@ -30,8 +30,9 @@ export function AlwaysOnTopButton({
             aria-label={label}
             aria-pressed={active}
             className={cn(
-              'size-7 rounded-sm',
-              active && 'bg-(--dt-brand-primary-soft) text-primary',
+              'size-7 rounded-sm text-foreground/75 hover:text-foreground',
+              active &&
+                'bg-(--dt-surface-base) text-foreground shadow-2xs ring-1 ring-(--dt-border-subtle)',
               className,
             )}
             disabled={disabled}

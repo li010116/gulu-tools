@@ -29,31 +29,31 @@ function DesktopThemeThumbnail({ variant }: { readonly variant: ResolvedTheme })
     <span
       data-theme={variant}
       className={cn(
-        'flex size-full bg-background text-foreground select-none',
+        'flex size-full gap-1.5 bg-(--dt-surface-canvas) p-1.5 text-foreground select-none',
         variant === 'dark' && 'dark',
       )}
     >
       {/* Simulated sidebar */}
-      <span className="flex w-[27%] flex-col gap-1.5 border-r border-border bg-muted px-2 py-2.5">
-        <span className="size-2.5 rounded-xs bg-primary" />
-        <span className="h-1.5 w-4/5 rounded-full bg-foreground/28" />
-        <span className="h-1.5 w-3/5 rounded-full bg-foreground/15" />
+      <span className="flex w-[27%] flex-col gap-1.5 px-1 py-1">
+        <span className="size-2.5 rounded-xs bg-(--dt-action-primary-bg)" />
+        <span className="h-2.5 w-full rounded-xs bg-(--dt-surface-base) shadow-2xs ring-1 ring-(--dt-border-subtle)" />
+        <span className="h-1.5 w-3/4 rounded-full bg-foreground/15" />
         <span className="h-1.5 w-4/5 rounded-full bg-foreground/15" />
         <span className="mt-auto h-1.5 w-2/3 rounded-full bg-foreground/12" />
       </span>
 
-      {/* Simulated main workbench */}
-      <span className="flex flex-1 flex-col gap-1.5 px-2.5 py-2.5">
+      {/* Simulated inset floating workbench */}
+      <span className="flex flex-1 flex-col gap-1.5 rounded-sm border border-border bg-card p-2 shadow-2xs">
         <span className="flex items-center justify-between gap-2">
           <span className="h-2 w-2/5 rounded-full bg-foreground/60" />
-          <span className="h-2.5 w-1/4 rounded-xs bg-primary" />
+          <span className="h-2.5 w-1/4 rounded-xs bg-(--dt-action-primary-bg)" />
         </span>
 
-        <span className="flex flex-1 flex-col justify-center gap-1.5 rounded-sm border border-border bg-card p-1.5 shadow-xs">
+        <span className="flex flex-1 flex-col justify-center gap-1.5 border-t border-(--dt-border-subtle) pt-1.5">
           {[0, 1, 2].map((row) => (
             <span
               key={row}
-              className="flex items-center gap-1.5 border-b border-border pb-1 last:border-b-0 last:pb-0"
+              className="flex items-center gap-1.5 border-b border-(--dt-border-subtle) pb-1 last:border-b-0 last:pb-0"
             >
               <span
                 className={cn(
