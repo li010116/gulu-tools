@@ -5,12 +5,61 @@
     "refresh": "Refresh",
     "close": "Close",
     "retry": "Retry",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clear": "Clear",
+    "remove": "Remove",
+    "more": "More",
+    "moreActions": "More actions",
+    "chooseAction": "Choose an action",
+    "rename": "Rename"
   },
   "states": {
     "loading": "Loading",
     "empty": "No data",
-    "error": "Error"
+    "error": "Error",
+    "done": "Done",
+    "unavailable": "Data unavailable",
+    "noResults": "No matching results"
+  },
+  "input": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "searchPlaceholder": "Search...",
+    "clearSearch": "Clear search"
+  },
+  "form": {
+    "required": "Required"
+  },
+  "pagination": {
+    "ariaLabel": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "goToPrevious": "Go to previous page",
+    "goToNext": "Go to next page",
+    "morePages": "More pages"
+  },
+  "breadcrumb": {
+    "ariaLabel": "Breadcrumb",
+    "showMore": "Show {{count}} more",
+    "pageName": "Page name"
+  },
+  "feedback": {
+    "retryHint": "Verify the parameters or environment and try again. Check application logs if the issue persists.",
+    "errorDetails": "Error code: {{code}}"
+  },
+  "externalLink": {
+    "opensExternally": "Opens externally"
+  },
+  "color": {
+    "label": "Colour",
+    "copyOklch": "Copy OKLCH",
+    "copyHex": "Copy hex",
+    "outsideSrgb": "Outside sRGB",
+    "outsideSrgbHint": "Outside sRGB, so hex uses the nearest match.",
+    "invalidHint": "Try a hex like #3B82F6 or oklch(62% 0.19 259).",
+    "keyboardHint": "Arrow keys nudge it. Paste a hex to start from one."
   },
   "app": {
     "name": "Desktop Tools",
@@ -96,5 +145,24 @@
       "errorMessage": "Error Message"
     },
     "defaultPingMessage": "hello-from-react"
+  },
+  "iconStatus": {
+    "idle": "Idle",
+    "loading": "Loading",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "reconnecting": "Reconnecting",
+    "disconnected": "Disconnected",
+    "running": "Running",
+    "stopped": "Stopped",
+    "paused": "Paused",
+    "recording": "Recording",
+    "success": "Success",
+    "warning": "Warning",
+    "error": "Error",
+    "timeout": "Timeout",
+    "disabled": "Disabled",
+    "permissionDenied": "Permission Denied",
+    "unavailable": "Unavailable"
   }
 }

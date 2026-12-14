@@ -5,12 +5,61 @@
     "refresh": "刷新",
     "close": "关闭",
     "retry": "重试",
-    "confirm": "确认"
+    "confirm": "确认",
+    "copy": "复制",
+    "copied": "已复制",
+    "clear": "清空",
+    "remove": "移除",
+    "more": "更多",
+    "moreActions": "更多操作",
+    "chooseAction": "选择操作",
+    "rename": "重命名"
   },
   "states": {
     "loading": "加载中",
     "empty": "暂无数据",
-    "error": "发生错误"
+    "error": "发生错误",
+    "done": "已完成",
+    "unavailable": "数据不可用",
+    "noResults": "未找到匹配结果"
+  },
+  "input": {
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "searchPlaceholder": "搜索关键字...",
+    "clearSearch": "清空搜索"
+  },
+  "form": {
+    "required": "必填"
+  },
+  "pagination": {
+    "ariaLabel": "分页导航",
+    "previous": "上一页",
+    "next": "下一页",
+    "goToPrevious": "前往上一页",
+    "goToNext": "前往下一页",
+    "morePages": "更多页码"
+  },
+  "breadcrumb": {
+    "ariaLabel": "面包屑导航",
+    "showMore": "展开更多路径（{{count}} 项）",
+    "pageName": "当前节点名称"
+  },
+  "feedback": {
+    "retryHint": "可检查参数或运行环境后重试，若问题持续请查看应用日志。",
+    "errorDetails": "错误码：{{code}}"
+  },
+  "externalLink": {
+    "opensExternally": "在外部打开"
+  },
+  "color": {
+    "label": "颜色选择",
+    "copyOklch": "复制 OKLCH",
+    "copyHex": "复制 Hex",
+    "outsideSrgb": "超出 sRGB",
+    "outsideSrgbHint": "超出 sRGB 色域，Hex 将使用最接近的可显示色值。",
+    "invalidHint": "请输入有效的 Hex（如 #3B82F6）或 oklch(...) 色值。",
+    "keyboardHint": "支持方向键微调，可直接粘贴 Hex 或 OKLCH 色值。"
   },
   "app": {
     "name": "Desktop Tools",
@@ -96,5 +145,24 @@
       "errorMessage": "错误信息"
     },
     "defaultPingMessage": "hello-from-react"
+  },
+  "iconStatus": {
+    "idle": "空闲",
+    "loading": "加载中",
+    "connecting": "正在连接",
+    "connected": "已连接",
+    "reconnecting": "正在重连",
+    "disconnected": "已断开",
+    "running": "运行中",
+    "stopped": "已停止",
+    "paused": "已暂停",
+    "recording": "正在录制",
+    "success": "操作成功",
+    "warning": "警告",
+    "error": "错误",
+    "timeout": "超时",
+    "disabled": "已禁用",
+    "permissionDenied": "权限不足",
+    "unavailable": "不可用"
   }
 }

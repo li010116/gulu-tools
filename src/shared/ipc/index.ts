@@ -1,6 +1,11 @@
 export { invokeIpc, isTauriRuntime } from './client';
 export { invokeDensityGetState, invokeDensityResetDefault, invokeDensitySetMode } from './density';
 export {
+  invokeEffectsGetState,
+  invokeEffectsResetDefault,
+  invokeEffectsUpdateState,
+} from './effects';
+export {
   invokeLocaleGetNativeLabels,
   invokeLocaleGetState,
   invokeLocaleOpenPreviewWindow,
@@ -16,6 +21,8 @@ export {
 } from './theme';
 export type {
   DensityStateDto,
+  EffectsPreferencesDto,
+  EffectsStateDto,
   IpcInvokeOptions,
   LocaleStateDto,
   NativeChromeLabelsDto,
@@ -28,4 +35,5 @@ export type {
   SyncSystemLocaleRequest,
   SyncSystemThemeRequest,
   ThemeStateDto,
+  UpdateEffectsRequest,
 } from './types';

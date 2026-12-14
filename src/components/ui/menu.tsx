@@ -59,7 +59,7 @@ export function MenuPopup({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "dt-material-acrylic relative flex not-[class*='w-']:min-w-36 origin-(--transform-origin) rounded-lg text-popover-foreground outline-none focus:outline-none",
+            "dt-material-acrylic relative flex not-[class*='w-']:min-w-36 origin-(--transform-origin) rounded-lg text-popover-foreground outline-none transition-[scale,opacity] duration-(--dt-duration-fast) ease-(--dt-ease-decelerate) data-ending-style:pointer-events-none data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0 motion-reduce:transition-opacity focus:outline-none",
             className,
           )}
           data-slot="menu-popup"

@@ -208,5 +208,49 @@
       "themeComboTitle": "亮暗主題 × 目前密度組合驗證",
       "themeComboDesc": "確保 [data-density] 與 [data-theme] / [data-contrast] 完全正交，互不干擾。"
     }
+  },
+  "icons": {
+    "title": "動態圖示與視覺效果設定",
+    "description": "統一持久化至 Rust 本機設定並跨視窗同步，與後續 Motion 動效系統共用無障礙減動效邊界，不產生衝突設定。",
+    "animatedIcons": "啟用動態圖示",
+    "animatedIconsDesc": "允許於懸停、點擊、啟用與狀態變化時觸發輕量圖示動效。",
+    "pauseNonEssential": "關閉非必要動態動畫",
+    "pauseNonEssentialDesc": "停用裝飾性懸停與迴圈動畫，僅保留載入中與錄製中等必要回饋。",
+    "glassIcons": "啟用玻璃圖示",
+    "glassIconsDesc": "於模組入口與展示區算繪多層 SVG 玻璃圖示（小尺寸及高對比模式下自動簡化降級）。",
+    "lowPerformance": "低效能 / 材質降級模式",
+    "lowPerformanceDesc": "停用 SVG 模糊濾鏡與連續迴圈動畫，回退為高辨識度純色/線性圖示。",
+    "reducedMotionActive": "目前已啟用系統或手動「減少動態效果」，所有圖示動畫已即時靜止。",
+    "reducedMotionInactive": "目前未開啟減動效限制，圖示動畫於視窗隱藏或捲動離開視區時仍會自動暫停。"
+  },
+  "motion": {
+    "title": "動態效果與過渡偏好設定",
+    "description": "與圖示系統共用唯一權威設定來源並跨視窗同步。無障礙減少動態效果啟用時將嚴格將完整動效降級為精簡模式。",
+    "modeLabel": "全域動效模式",
+    "effectiveLabel": "目前生效模式",
+    "reset": "還原預設設定",
+    "pageTransitions": "頁面與檢視切換過渡",
+    "pageTransitionsDesc": "切換路由或子檢視時啟用克制的淡入與輕量位移過渡（不阻塞背景任務）。",
+    "dataAnimations": "連續數值平滑過渡",
+    "dataAnimationsDesc": "對 CPU、網路速率等連續指標啟用可中斷插值；PID、連接埠、狀態碼等離散識別碼始終即時切換。",
+    "a11yOverrideNotice": "目前系統或手動「減少動態效果」已啟用 — 為遵守無障礙優先原則，完整動效已自動收斂為精簡模式。",
+    "modes": {
+      "system": {
+        "label": "跟隨系統",
+        "description": "自動遵循 Windows 系統的減少動態效果設定。"
+      },
+      "full": {
+        "label": "完整動效",
+        "description": "啟用經過校準的微互動、彈簧回饋與克制過渡動效。"
+      },
+      "reduced": {
+        "label": "精簡動效",
+        "description": "取消大幅位移與彈簧動畫，保留輕量透明度過渡與狀態回饋。"
+      },
+      "off": {
+        "label": "關閉動效",
+        "description": "立即停用所有非必要動畫，保留靜態操作回饋與核心狀態表達。"
+      }
+    }
   }
 }

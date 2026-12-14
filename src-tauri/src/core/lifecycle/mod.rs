@@ -1,6 +1,7 @@
 use tauri::{Manager, WindowEvent};
 
 use crate::core::density::DensityManagerState;
+use crate::core::effects::EffectsManagerState;
 use crate::core::locale::{apply_native_chrome_locale_to_window, LocaleManagerState};
 use crate::core::logging::{log_event, LogLevel};
 use crate::core::theme::{
@@ -28,7 +29,8 @@ pub fn run() {
                 ThemeManagerState::initialize(config_dir.clone(), initial_system_theme);
             let detected_locale = detect_windows_user_locale();
             let locale_state = LocaleManagerState::initialize(config_dir.clone(), detected_locale);
-            let density_state = DensityManagerState::initialize(config_dir);
+            let density_state = DensityManagerState::initialize(config_dir.clone());
+            let effects_state = EffectsManagerState::initialize(config_dir);
 
             if let Some(main_window) = app.get_webview_window("main") {
                 if let Ok(theme_snap) = theme_state.snapshot(None) {
@@ -42,6 +44,7 @@ pub fn run() {
             app.manage(theme_state);
             app.manage(locale_state);
             app.manage(density_state);
+            app.manage(effects_state);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -70,6 +73,9 @@ pub fn run() {
             crate::core::density::density_get_state,
             crate::core::density::density_set_mode,
             crate::core::density::density_reset_default,
+            crate::core::effects::effects_get_state,
+            crate::core::effects::effects_update_state,
+            crate::core::effects::effects_reset_default,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

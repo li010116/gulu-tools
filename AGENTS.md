@@ -8,7 +8,7 @@
 - **定位**：专业化、现代化、本地优先（Local-first）的 Windows 10/11 x64 原生桌面工具箱，服务开发者、运维工程师与桌面效率用户（详见 [`docs/product/overview.md`](./docs/product/overview.md)）。
 - **边界**：非 AI 聚合平台；MVP 阶段不集成 AI、不强制登录、不依赖云端服务。
 - **单模块渐进交付**：严格执行**单模块设计 → 单模块实现 → 单模块测试 → 单模块交付**。
-- **禁止提前实现未来任务**：严禁跨任务提前开发未授权的业务模块、正式主框架、GLSL Shader 渲染器、完整基础 UI 组件库、Component Lab 或无实际用途的空壳抽象。
+- **禁止提前实现未来任务**：严禁跨任务提前开发未授权的业务模块、正式主框架、GLSL Shader 渲染器、Component Lab、实时监控图表/专业 DataGrid 或无实际用途的空壳抽象。
 - **禁止模拟数据冒充真实功能**：原生系统状态以 Rust 后端为唯一可信来源，严禁伪造系统监控数据、假进程列表或假执行成功状态。
 - **存量保护**：在现有工程上渐进演进，严禁重复初始化或擅自删除已有有效代码。
 
@@ -34,11 +34,13 @@
 
 ## 4. 组件使用与分层规范
 
-详见 [`docs/standards/components.md`](./docs/standards/components.md)：
+详见 [`docs/standards/components.md`](./docs/standards/components.md)、[`docs/standards/ui-components.md`](./docs/standards/ui-components.md)、[`docs/standards/icons.md`](./docs/standards/icons.md) 与 [`docs/standards/devl-catalog.md`](./docs/standards/devl-catalog.md)：
 
-- **`components/ui/`**：通过 `components.json` 已注册的 `@coss` 官方 registry 安装真实 coss ui 源码（`pnpm dlx shadcn@latest add @coss/<name>`）。
-- **`components/devl/`**：通过 `@devl` 官方 registry 安装真实 Devl 源码（`pnpm dlx shadcn@latest add @devl/<slug>`）；**严禁凭空仿造或用自制组件冒充 Devl/coss ui**。
-- **`components/desktop/`、`charts/`、`editors/`、`data-display/`、`icons/`、`effects/`、`feedback/`**：按需分层建设；未跨模块真实复用的业务组件留在 `modules/*/components/`。
+- **优先复用公共组件与官方资源（强制）**：后续业务模块开发前必须先检查 `src/components/{ui,devl,data-display,feedback,desktop,settings}/` 及 `docs/standards/devl-catalog.md`，严禁重复造轮子；未跨模块真实复用的业务组件留在 `modules/*/components/`。
+- **`components/ui/`**：通过 `components.json` 已注册的 `@coss` 官方 registry 安装真实 coss ui 源码（`pnpm dlx shadcn@latest add @coss/<name>`）；全应用仅在 `AppProviders` 挂载单一 `ToastProvider`，业务模块经 `toastManager` 触发。
+- **`components/devl/`**：通过 `@devl` 官方 registry 安装真实 Devl 源码（`pnpm dlx shadcn@latest add @devl/<slug>`）；**严禁凭空仿造或用自制组件冒充 Devl/coss ui**，必须保留来源声明与 MIT 归属。
+- **`components/desktop/`、`charts/`、`editors/`、`data-display/`、`icons/`、`effects/`、`feedback/`**：按需分层建设；检索输入复用 `SearchInput`（CJK IME 防抖守卫），危险确认必须使用 `DangerDialog`（禁用外部点击误关闭、初始焦点锁定取消按钮），面板容器优先使用扁平 `Panel`/`Section` 避免层层卡片嵌套。
+- **统一图标与 Motion 动效体系（已生效，强制接入）**：静态图标以按需命名导入的 `lucide-react` 与 `<Icon />` 为主（**严禁全量 `import *` 破坏 Tree Shaking**）；动态交互图标统一使用 `<AnimatedIcon />`（6 类触发器）；状态反馈统一使用 `<StatusIcon />`（17 种语义状态）；模块入口可使用 `<GlassIcon />` 或免费版 `<JiggiconAdapter />`（`sound={false}`，含 `useId()` `<defs>` 隔离及 `<20px`/高对比降级），严禁未授权引入 Jiggicons 付费图标或高频表格滥用玻璃图标。全局动效统一接入 `@/design-system/motion`（`useMotionPreference` / `useReducedMotion` / `useWindowVisibility` / `useAnimationEnabled`）与 `useEffectsStore` / `EffectsProvider`（4 档 `MotionMode` 与 OS 无障碍减动效严格优先，`MotionSettingsSection` 复用设置面板），页面切换与数值过渡复用 `src/components/motion/`（`PageTransition`、`AnimatedNumber` 严禁用于 PID/端口/HTTP 状态码等离散标识，严禁对 `SplitPane` 拖拽或大数据虚拟表格全行施加布局动画），后续 GLSL Shader 须经 `registerMotionAdapter` 响应 `shaderAnimationsEnabled`。
 - 所有组件按语义覆盖完整交互/异步/网络状态，并满足键盘导航、Focus Ring、ARIA 语义、高对比度与 Reduced Motion，禁止仅靠颜色传递状态。
 
 ## 5. 国际化（i18n）强制约束

@@ -6,6 +6,8 @@ export type AppEventName =
   | 'app:settings-changed'
   | 'app:theme-changed'
   | 'app:language-changed'
+  | 'app:density-changed'
+  | 'app:effects-changed'
   | 'monitor:snapshot'
   | 'frp:status-changed'
   | 'clipboard:changed';

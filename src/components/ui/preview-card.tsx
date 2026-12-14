@@ -1,0 +1,61 @@
+"use client";
+
+import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
+import type React from "react";
+import { cn } from "@/shared/utils/cn";
+
+export const PreviewCard: typeof PreviewCardPrimitive.Root =
+  PreviewCardPrimitive.Root;
+
+export function PreviewCardTrigger({
+  ...props
+}: PreviewCardPrimitive.Trigger.Props): React.ReactElement {
+  return (
+    <PreviewCardPrimitive.Trigger data-slot="preview-card-trigger" {...props} />
+  );
+}
+
+export function PreviewCardPopup({
+  className,
+  children,
+  align = "center",
+  sideOffset = 4,
+  anchor,
+  portalProps,
+  ...props
+}: PreviewCardPrimitive.Popup.Props & {
+  align?: PreviewCardPrimitive.Positioner.Props["align"];
+  sideOffset?: PreviewCardPrimitive.Positioner.Props["sideOffset"];
+  anchor?: PreviewCardPrimitive.Positioner.Props["anchor"];
+  portalProps?: PreviewCardPrimitive.Portal.Props;
+}): React.ReactElement {
+  return (
+    <PreviewCardPrimitive.Portal {...portalProps}>
+      <PreviewCardPrimitive.Positioner
+        align={align}
+        anchor={anchor}
+        className="z-(--dt-z-popover)"
+        data-slot="preview-card-positioner"
+        sideOffset={sideOffset}
+      >
+        <PreviewCardPrimitive.Popup
+          className={cn(
+            "dt-material-acrylic relative flex w-68 origin-(--transform-origin) text-balance rounded-lg p-(--dt-popover-padding) text-popover-foreground text-(--dt-font-size-secondary) transition-[scale,opacity] duration-(--dt-duration-fast) ease-(--dt-ease-decelerate) data-ending-style:pointer-events-none data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity",
+            className,
+          )}
+          data-slot="preview-card-content"
+          {...props}
+        >
+          {children}
+        </PreviewCardPrimitive.Popup>
+      </PreviewCardPrimitive.Positioner>
+    </PreviewCardPrimitive.Portal>
+  );
+}
+
+export {
+  PreviewCardPrimitive,
+  PreviewCard as HoverCard,
+  PreviewCardTrigger as HoverCardTrigger,
+  PreviewCardPopup as HoverCardContent,
+};

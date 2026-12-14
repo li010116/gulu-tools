@@ -10,9 +10,12 @@ import { useDensityStore, useThemeStore } from '@/stores';
 import { ComponentsSection } from './ComponentsSection';
 import { DensitySystemSection } from './DensitySystemSection';
 import { FoundationsSection } from './FoundationsSection';
+import { IconSystemSection } from './IconSystemSection';
 import { InternationalizationSection } from './InternationalizationSection';
 import { MaterialsSection } from './MaterialsSection';
+import { MotionSystemSection } from './MotionSystemSection';
 import { ThemeSystemSection } from './ThemeSystemSection';
+import { UiComponentsSection } from './UiComponentsSection';
 
 export function DesignSystemPreviewPage(): ReactElement {
   const { t } = useTranslation('designSystem');
@@ -145,8 +148,11 @@ export function DesignSystemPreviewPage(): ReactElement {
       </div>
 
       {/* Main Showcase Tabs */}
-      <Tabs defaultValue="density" className="gap-(--dt-space-form-gap)">
+      <Tabs defaultValue="motion" className="gap-(--dt-space-form-gap)">
         <TabsList className="flex-wrap">
+          <TabsTab value="motion">{t('tabs.motion')}</TabsTab>
+          <TabsTab value="icons">{t('tabs.icons')}</TabsTab>
+          <TabsTab value="uiComponents">{t('tabs.uiComponents')}</TabsTab>
           <TabsTab value="density">{t('tabs.density')}</TabsTab>
           <TabsTab value="i18n">{t('tabs.i18n')}</TabsTab>
           <TabsTab value="theme">{t('tabs.theme')}</TabsTab>
@@ -154,6 +160,18 @@ export function DesignSystemPreviewPage(): ReactElement {
           <TabsTab value="components">{t('tabs.components')}</TabsTab>
           <TabsTab value="materials">{t('tabs.materials')}</TabsTab>
         </TabsList>
+
+        <TabsPanel value="motion">
+          <MotionSystemSection portalContainer={previewRoot} />
+        </TabsPanel>
+
+        <TabsPanel value="icons">
+          <IconSystemSection portalContainer={previewRoot} />
+        </TabsPanel>
+
+        <TabsPanel value="uiComponents">
+          <UiComponentsSection portalContainer={previewRoot} />
+        </TabsPanel>
 
         <TabsPanel value="density">
           <DensitySystemSection />

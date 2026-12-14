@@ -38,3 +38,9 @@
 - 按语义完整支持：`Default`、`Hover`、`Pressed`、`Focus`、`Selected`、`Disabled`、`Loading`、`Success`、`Warning`、`Error`、`Empty`、`Readonly`。
 - 涉及网络及系统任务的组件额外覆盖：连接中、已连接、断开、超时、权限不足、数据不可用。
 - 必须支持键盘导航、清晰 Focus Ring、ARIA 语义、Reduced Motion 与高对比度，禁止仅靠颜色传递状态。
+
+## 4. 详细清单与官方资源索引
+
+- 公共 UI 组件详细使用规范、来源矩阵与状态限制见：[ui-components.md](./ui-components.md)
+- 静态、动态、玻璃、状态与品牌图标使用规范见：[icons.md](./icons.md)
+- Devl 官方高级组件调研与业务模块引入规划见：[devl-catalog.md](./devl-catalog.md)

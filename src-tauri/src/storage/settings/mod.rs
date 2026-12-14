@@ -90,6 +90,106 @@ where
     })
 }
 
+fn default_true() -> bool {
+    true
+}
+
+/// Global motion intensity preference persisted in `settings.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MotionMode {
+    #[default]
+    System,
+    Full,
+    Reduced,
+    Off,
+}
+
+/// Persisted icon & motion effect preferences shared across Icon System and Motion System.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EffectsPreferences {
+    #[serde(default)]
+    pub motion_mode: MotionMode,
+    #[serde(default = "default_true")]
+    pub page_transitions: bool,
+    #[serde(default = "default_true")]
+    pub data_animations: bool,
+    #[serde(default = "default_true")]
+    pub animated_icons: bool,
+    #[serde(default)]
+    pub pause_non_essential_animations: bool,
+    #[serde(default = "default_true")]
+    pub glass_icons: bool,
+    #[serde(default)]
+    pub low_performance_mode: bool,
+}
+
+impl Default for EffectsPreferences {
+    fn default() -> Self {
+        Self {
+            motion_mode: MotionMode::System,
+            page_transitions: true,
+            data_animations: true,
+            animated_icons: true,
+            pause_non_essential_animations: false,
+            glass_icons: true,
+            low_performance_mode: false,
+        }
+    }
+}
+
+fn parse_motion_mode_lossy(value: Option<&serde_json::Value>) -> MotionMode {
+    match value.and_then(|v| v.as_str()) {
+        Some("full") => MotionMode::Full,
+        Some("reduced") => MotionMode::Reduced,
+        Some("off") => MotionMode::Off,
+        _ => MotionMode::System,
+    }
+}
+
+fn deserialize_effects_lossy<'de, D>(deserializer: D) -> Result<EffectsPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(EffectsPreferences::default());
+    };
+
+    let defaults = EffectsPreferences::default();
+    Ok(EffectsPreferences {
+        motion_mode: obj
+            .get("motionMode")
+            .map(|v| parse_motion_mode_lossy(Some(v)))
+            .unwrap_or(defaults.motion_mode),
+        page_transitions: obj
+            .get("pageTransitions")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.page_transitions),
+        data_animations: obj
+            .get("dataAnimations")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.data_animations),
+        animated_icons: obj
+            .get("animatedIcons")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.animated_icons),
+        pause_non_essential_animations: obj
+            .get("pauseNonEssentialAnimations")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.pause_non_essential_animations),
+        glass_icons: obj
+            .get("glassIcons")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.glass_icons),
+        low_performance_mode: obj
+            .get("lowPerformanceMode")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.low_performance_mode),
+    })
+}
+
 /// Persisted lightweight application settings stored in `<app_config_dir>/settings.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -102,6 +202,8 @@ pub struct AppSettings {
     pub density_mode: DensityMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub formatting_locale: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_effects_lossy")]
+    pub effects: EffectsPreferences,
 }
 
 pub fn settings_file_path(config_dir: &Path) -> PathBuf {
@@ -254,10 +356,26 @@ mod tests {
         let third = update_settings(&dir, |s| s.density_mode = DensityMode::Compact);
         assert!(third.is_ok());
 
+        let fourth = update_settings(&dir, |s| {
+            s.effects.motion_mode = MotionMode::Reduced;
+            s.effects.page_transitions = false;
+            s.effects.data_animations = false;
+            s.effects.animated_icons = false;
+            s.effects.glass_icons = false;
+            s.effects.low_performance_mode = true;
+        });
+        assert!(fourth.is_ok());
+
         let loaded = load_settings(&dir);
         assert_eq!(loaded.theme_mode, ThemeMode::Dark);
         assert_eq!(loaded.language_mode, LanguageMode::ZhTw);
         assert_eq!(loaded.density_mode, DensityMode::Compact);
+        assert_eq!(loaded.effects.motion_mode, MotionMode::Reduced);
+        assert!(!loaded.effects.page_transitions);
+        assert!(!loaded.effects.data_animations);
+        assert!(!loaded.effects.animated_icons);
+        assert!(!loaded.effects.glass_icons);
+        assert!(loaded.effects.low_performance_mode);
 
         let _ = fs::remove_dir_all(&dir);
     }

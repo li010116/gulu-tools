@@ -219,11 +219,20 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
 
     const seq = ++mutationSequence;
     const nextLocalRevision = current.revision + 1;
+    const motionModeAttr =
+      typeof document !== 'undefined' ? document.documentElement.dataset.motionMode : undefined;
+    const pauseNonEssentialAttr =
+      typeof document !== 'undefined'
+        ? document.documentElement.dataset.pauseNonEssential === 'true'
+        : false;
     const skipAnimation =
       Boolean(options?.skipAnimation) ||
       !polarityChanged ||
       current.resolvedReducedMotion ||
-      current.forcedColors;
+      current.forcedColors ||
+      motionModeAttr === 'off' ||
+      motionModeAttr === 'reduced' ||
+      pauseNonEssentialAttr;
 
     writeMirroredThemeMode(safeMode);
 

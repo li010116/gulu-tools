@@ -55,14 +55,22 @@
   --dt-icon-md: 16px;
   --dt-icon-lg: 20px;
   --dt-icon-xl: 24px;
+  --dt-icon-2xl: 32px;
+  --dt-icon-3xl: 40px;
   --dt-icon-stroke: 1.75;
 
   /* Motion */
   --dt-duration-instant: 80ms;
   --dt-duration-fast: 140ms;
   --dt-duration-normal: 200ms;
+  --dt-duration-medium: 240ms;
   --dt-duration-slow: 280ms;
+  --dt-ease-linear: linear;
+  --dt-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dt-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --dt-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --dt-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dt-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --dt-ease-decelerate: cubic-bezier(0, 0, 0, 1);
   --dt-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
 
@@ -144,6 +152,14 @@
   --dt-glass-bg: oklch(0.99 0.004 248 / 66%);
   --dt-glass-border: oklch(0.24 0.02 255 / 14%);
   --dt-glass-highlight: oklch(1 0 0 / 82%);
+
+  /* Glass icon surfaces (Light) */
+  --dt-icon-glass-plate-start: oklch(0.99 0.006 248 / 86%);
+  --dt-icon-glass-plate-end: oklch(0.93 0.015 248 / 68%);
+  --dt-icon-glass-edge: oklch(0.32 0.035 248 / 22%);
+  --dt-icon-glass-specular: oklch(1 0 0 / 92%);
+  --dt-icon-glass-core: var(--dt-brand-primary);
+  --dt-icon-glass-accent: var(--dt-brand-accent);
 
   /* Bridge to Tailwind CSS 4 / coss ui / Devl semantic variables */
   --radius: var(--dt-radius-md);
@@ -242,6 +258,14 @@
   --dt-glass-border: oklch(0.96 0.008 250 / 16%);
   --dt-glass-highlight: oklch(1 0 0 / 16%);
 
+  /* Glass icon surfaces (Dark) */
+  --dt-icon-glass-plate-start: oklch(0.32 0.024 252 / 74%);
+  --dt-icon-glass-plate-end: oklch(0.2 0.016 254 / 62%);
+  --dt-icon-glass-edge: oklch(0.96 0.01 250 / 24%);
+  --dt-icon-glass-specular: oklch(1 0 0 / 34%);
+  --dt-icon-glass-core: var(--dt-brand-primary);
+  --dt-icon-glass-accent: var(--dt-brand-accent);
+
   /* Bridge to Tailwind CSS 4 / coss ui / Devl semantic variables */
   --background: var(--dt-surface-canvas);
   --foreground: var(--dt-text-primary);
@@ -326,11 +350,21 @@
   }
 }
 
-[data-reduced-motion='true'] {
+[data-reduced-motion='true'],
+[data-motion-mode='off'] {
   --dt-duration-instant: 0.01ms;
   --dt-duration-fast: 0.01ms;
   --dt-duration-normal: 0.01ms;
+  --dt-duration-medium: 0.01ms;
   --dt-duration-slow: 0.01ms;
+}
+
+[data-motion-mode='reduced'] {
+  --dt-duration-instant: 60ms;
+  --dt-duration-fast: 100ms;
+  --dt-duration-normal: 130ms;
+  --dt-duration-medium: 150ms;
+  --dt-duration-slow: 180ms;
 }
 
 /* Forced colors / Windows High Contrast mode support */

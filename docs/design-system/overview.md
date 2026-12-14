@@ -31,6 +31,8 @@ src/design-system/
 - 材质体系与 GLSL Shader 参数预留：[materials.md](./materials.md)
 - 全局主题系统规范（架构、持久化、跨窗口与原生同步）：[theme-system.md](./theme-system.md)
 - 主题切换组件选型与适配方案：[theme-switcher-selection.md](./theme-switcher-selection.md)
+- 全局界面密度系统规范（密度阶梯、WCAG 热区与适配器）：[density-system.md](./density-system.md)
+- 全局 Motion 动效系统规范（Token、无障碍优先、微交互与性能预算）：[motion-system.md](./motion-system.md)
 
 ## 4. 实时视觉验证入口
 

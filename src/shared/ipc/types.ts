@@ -1,4 +1,5 @@
 import type { DensityMode } from '@/design-system/density';
+import type { MotionMode } from '@/design-system/motion';
 import type { ResolvedTheme, ThemeMode } from '@/design-system/themes';
 import type { LanguageMode, SupportedLocale } from '@/i18n/config';
 
@@ -75,4 +76,31 @@ export interface DensityStateDto {
 
 export interface SetDensityModeRequest {
   readonly mode: DensityMode;
+}
+
+export interface EffectsPreferencesDto {
+  readonly motionMode: MotionMode;
+  readonly pageTransitions: boolean;
+  readonly dataAnimations: boolean;
+  readonly animatedIcons: boolean;
+  readonly pauseNonEssentialAnimations: boolean;
+  readonly glassIcons: boolean;
+  readonly lowPerformanceMode: boolean;
+}
+
+export interface EffectsStateDto extends EffectsPreferencesDto {
+  readonly revision: number;
+  readonly originWindow?: string;
+}
+
+export interface UpdateEffectsRequest {
+  readonly patch: {
+    readonly motionMode?: MotionMode;
+    readonly pageTransitions?: boolean;
+    readonly dataAnimations?: boolean;
+    readonly animatedIcons?: boolean;
+    readonly pauseNonEssentialAnimations?: boolean;
+    readonly glassIcons?: boolean;
+    readonly lowPerformanceMode?: boolean;
+  };
 }

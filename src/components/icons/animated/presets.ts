@@ -1,0 +1,177 @@
+import {
+  Activity,
+  Bell,
+  Check,
+  Copy,
+  Download,
+  Lock,
+  Radio,
+  RefreshCcw,
+  RefreshCw,
+  Search,
+  Settings,
+  Sparkles,
+  Terminal,
+  Trash2,
+  Upload,
+  Video,
+  type LucideIcon,
+} from 'lucide-react';
+import type { TargetAndTransition, Transition } from 'motion/react';
+import type { AnimatedIconPresetName } from '../types';
+
+export interface AnimatedIconPreset {
+  readonly id: AnimatedIconPresetName;
+  readonly icon: LucideIcon;
+  readonly labelKey: string;
+  readonly source: 'animate-ui-pattern' | 'lucide';
+  readonly animate: TargetAndTransition;
+  readonly loopAnimate?: TargetAndTransition;
+  readonly transition: Transition;
+  readonly loopTransition?: Transition;
+}
+
+export const ANIMATED_ICON_PRESETS: Record<AnimatedIconPresetName, AnimatedIconPreset> = {
+  refresh: {
+    id: 'refresh',
+    icon: RefreshCw,
+    labelKey: 'iconCatalog.animated.refresh',
+    source: 'animate-ui-pattern',
+    animate: { rotate: [0, 180, 360] },
+    loopAnimate: { rotate: [0, 360] },
+    transition: { duration: 0.45, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.1, ease: 'linear', repeat: Infinity },
+  },
+  sync: {
+    id: 'sync',
+    icon: RefreshCcw,
+    labelKey: 'iconCatalog.animated.sync',
+    source: 'animate-ui-pattern',
+    animate: { rotate: [0, -180, -360] },
+    loopAnimate: { rotate: [0, -360] },
+    transition: { duration: 0.5, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.2, ease: 'linear', repeat: Infinity },
+  },
+  activity: {
+    id: 'activity',
+    icon: Activity,
+    labelKey: 'iconCatalog.animated.activity',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 1.14, 0.96, 1] },
+    loopAnimate: { scale: [1, 1.1, 1], opacity: [0.88, 1, 0.88] },
+    transition: { duration: 0.42, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.6, ease: 'easeInOut', repeat: Infinity },
+  },
+  bell: {
+    id: 'bell',
+    icon: Bell,
+    labelKey: 'iconCatalog.animated.bell',
+    source: 'animate-ui-pattern',
+    animate: { rotate: [0, -16, 14, -10, 6, 0] },
+    transition: { duration: 0.55, ease: [0.2, 0, 0, 1] },
+  },
+  copy: {
+    id: 'copy',
+    icon: Copy,
+    labelKey: 'iconCatalog.animated.copy',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 0.88, 1.08, 1] },
+    transition: { duration: 0.32, ease: [0.2, 0, 0, 1] },
+  },
+  check: {
+    id: 'check',
+    icon: Check,
+    labelKey: 'iconCatalog.animated.check',
+    source: 'animate-ui-pattern',
+    animate: { scale: [0.82, 1.16, 1] },
+    transition: { type: 'spring', stiffness: 460, damping: 26 },
+  },
+  trash: {
+    id: 'trash',
+    icon: Trash2,
+    labelKey: 'iconCatalog.animated.trash',
+    source: 'animate-ui-pattern',
+    animate: { rotate: [0, -8, 8, -4, 0], y: [0, -1.5, 0] },
+    transition: { duration: 0.38, ease: [0.2, 0, 0, 1] },
+  },
+  search: {
+    id: 'search',
+    icon: Search,
+    labelKey: 'iconCatalog.animated.search',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 1.12, 1], rotate: [0, -10, 0] },
+    transition: { duration: 0.36, ease: [0.2, 0, 0, 1] },
+  },
+  lock: {
+    id: 'lock',
+    icon: Lock,
+    labelKey: 'iconCatalog.animated.lock',
+    source: 'animate-ui-pattern',
+    animate: { y: [0, -2, 0], scale: [1, 1.08, 1] },
+    transition: { type: 'spring', stiffness: 420, damping: 28 },
+  },
+  settings: {
+    id: 'settings',
+    icon: Settings,
+    labelKey: 'iconCatalog.animated.settings',
+    source: 'animate-ui-pattern',
+    animate: { rotate: [0, 90] },
+    transition: { duration: 0.38, ease: [0.2, 0, 0, 1] },
+  },
+  terminal: {
+    id: 'terminal',
+    icon: Terminal,
+    labelKey: 'iconCatalog.animated.terminal',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 1.08, 1], x: [0, 1.5, 0] },
+    transition: { duration: 0.3, ease: [0.2, 0, 0, 1] },
+  },
+  download: {
+    id: 'download',
+    icon: Download,
+    labelKey: 'iconCatalog.animated.download',
+    source: 'animate-ui-pattern',
+    animate: { y: [0, 3, -1, 0] },
+    loopAnimate: { y: [-1, 2.5, -1] },
+    transition: { duration: 0.38, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.2, ease: 'easeInOut', repeat: Infinity },
+  },
+  upload: {
+    id: 'upload',
+    icon: Upload,
+    labelKey: 'iconCatalog.animated.upload',
+    source: 'animate-ui-pattern',
+    animate: { y: [0, -3, 1, 0] },
+    loopAnimate: { y: [1, -2.5, 1] },
+    transition: { duration: 0.38, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.2, ease: 'easeInOut', repeat: Infinity },
+  },
+  record: {
+    id: 'record',
+    icon: Video,
+    labelKey: 'iconCatalog.animated.record',
+    source: 'lucide',
+    animate: { scale: [1, 1.12, 1] },
+    loopAnimate: { scale: [1, 1.1, 1], opacity: [1, 0.65, 1] },
+    transition: { duration: 0.35, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.4, ease: 'easeInOut', repeat: Infinity },
+  },
+  sparkles: {
+    id: 'sparkles',
+    icon: Sparkles,
+    labelKey: 'iconCatalog.animated.sparkles',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 1.16, 1], rotate: [0, 12, -6, 0] },
+    transition: { duration: 0.45, ease: [0.2, 0, 0, 1] },
+  },
+  radar: {
+    id: 'radar',
+    icon: Radio,
+    labelKey: 'iconCatalog.animated.radar',
+    source: 'animate-ui-pattern',
+    animate: { scale: [1, 1.12, 1], opacity: [0.85, 1, 0.85] },
+    loopAnimate: { scale: [1, 1.1, 1], opacity: [1, 0.6, 1] },
+    transition: { duration: 0.5, ease: [0.2, 0, 0, 1] },
+    loopTransition: { duration: 1.6, ease: 'easeInOut', repeat: Infinity },
+  },
+};

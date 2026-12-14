@@ -209,5 +209,49 @@
       "themeComboTitle": "Light / Dark Theme × Active Density Matrix",
       "themeComboDesc": "Confirms [data-density] remains completely orthogonal to [data-theme] and [data-contrast]."
     }
+  },
+  "icons": {
+    "title": "Icon & Visual Effects Preferences",
+    "description": "Persisted in local Rust settings and synced across windows. Shares reduced-motion accessibility boundaries with the upcoming Motion System.",
+    "animatedIcons": "Enable Animated Icons",
+    "animatedIconsDesc": "Allow micro-interactions on hover, press, active tabs, and operational state changes.",
+    "pauseNonEssential": "Pause Non-Essential Animations",
+    "pauseNonEssentialDesc": "Stop decorative hover/loop animations while preserving essential loading and recording indicators.",
+    "glassIcons": "Enable Glass Icons",
+    "glassIconsDesc": "Render multi-layer SVG glass badges on module hubs and cards (degrades cleanly at small sizes or high contrast).",
+    "lowPerformance": "Low Performance Mode",
+    "lowPerformanceDesc": "Disable SVG Gaussian blur filters and continuous loops, falling back to crisp solid/outline icons.",
+    "reducedMotionActive": "System or manual Reduced Motion is currently active — icon animations stay frozen.",
+    "reducedMotionInactive": "Reduced Motion is inactive — icon transitions run within budget and pause automatically when hidden or off-screen."
+  },
+  "motion": {
+    "title": "Motion & Transition Preferences",
+    "description": "Single persisted source of truth synced across windows. Accessibility reduced-motion preferences strictly cap Full mode down to Reduced.",
+    "modeLabel": "Global Motion Intensity",
+    "effectiveLabel": "Effective Mode",
+    "reset": "Restore Defaults",
+    "pageTransitions": "Page & View Transitions",
+    "pageTransitionsDesc": "Enable restrained opacity and subtle directional transitions when switching routes or views.",
+    "dataAnimations": "Data & Metric Interpolation",
+    "dataAnimationsDesc": "Smoothly interpolate continuous metrics (CPU %, throughput) while keeping discrete IDs (PID, ports) instantaneous.",
+    "a11yOverrideNotice": "Accessibility Reduced Motion (OS or manual preference) is active — non-essential motion is automatically capped to Reduced.",
+    "modes": {
+      "system": {
+        "label": "System",
+        "description": "Follow Windows reduced-motion settings automatically."
+      },
+      "full": {
+        "label": "Full",
+        "description": "Enable calibrated micro-interactions, springs, and page transitions."
+      },
+      "reduced": {
+        "label": "Reduced",
+        "description": "Replace travel and springs with quick, restrained opacity fades."
+      },
+      "off": {
+        "label": "Off",
+        "description": "Disable non-essential animations immediately while preserving static operational state."
+      }
+    }
   }
 }

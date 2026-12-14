@@ -2,13 +2,15 @@ import type { PropsWithChildren, ReactElement } from 'react';
 import { HashRouter } from 'react-router';
 import { MotionConfig } from 'motion/react';
 import { AppErrorBoundary } from '@/components/feedback';
-import { useThemeStore } from '@/stores';
+import { AnchoredToastProvider, ToastProvider } from '@/components/ui/toast';
+import { useReducedMotion } from '@/design-system/motion';
 import { DensityProvider } from './DensityProvider';
+import { EffectsProvider } from './EffectsProvider';
 import { I18nProvider } from './I18nProvider';
 import { ThemeProvider } from './ThemeProvider';
 
 function MotionBridge({ children }: PropsWithChildren): ReactElement {
-  const reducedMotion = useThemeStore((state) => state.resolvedReducedMotion);
+  const reducedMotion = useReducedMotion();
   return <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>{children}</MotionConfig>;
 }
 
@@ -18,9 +20,15 @@ export function AppProviders({ children }: PropsWithChildren): ReactElement {
       <ThemeProvider>
         <DensityProvider>
           <I18nProvider>
-            <MotionBridge>
-              <HashRouter>{children}</HashRouter>
-            </MotionBridge>
+            <EffectsProvider>
+              <MotionBridge>
+                <ToastProvider>
+                  <AnchoredToastProvider>
+                    <HashRouter>{children}</HashRouter>
+                  </AnchoredToastProvider>
+                </ToastProvider>
+              </MotionBridge>
+            </EffectsProvider>
           </I18nProvider>
         </DensityProvider>
       </ThemeProvider>
