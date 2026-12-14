@@ -5,6 +5,7 @@ import { AppErrorBoundary } from '@/components/feedback';
 import { AnchoredToastProvider, ToastProvider } from '@/components/ui/toast';
 import { useReducedMotion } from '@/design-system/motion';
 import { DensityProvider } from './DensityProvider';
+import { DesktopIntegrationProvider } from '../shortcuts/DesktopIntegrationProvider';
 import { EffectsProvider } from './EffectsProvider';
 import { I18nProvider } from './I18nProvider';
 import { SettingsProvider } from './SettingsProvider';
@@ -28,7 +29,9 @@ export function AppProviders({ children }: PropsWithChildren): ReactElement {
                   <MotionBridge>
                     <ToastProvider>
                       <AnchoredToastProvider>
-                        <HashRouter>{children}</HashRouter>
+                        <HashRouter>
+                          <DesktopIntegrationProvider>{children}</DesktopIntegrationProvider>
+                        </HashRouter>
                       </AnchoredToastProvider>
                     </ToastProvider>
                   </MotionBridge>

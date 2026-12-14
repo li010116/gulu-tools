@@ -240,6 +240,9 @@ export type TimeFormatMode = 'locale' | '12h' | '24h';
 export type FileSizeStandardPref = 'binary' | 'decimal';
 export type NetworkRateUnitPref = 'bit' | 'byte';
 
+export type CloseBehaviorMode = 'ask' | 'minimize-to-tray' | 'exit';
+export type DndMode = 'off' | 'on' | 'scheduled';
+
 export interface GeneralPreferencesDto {
   readonly defaultStartRoute: string;
   readonly restoreLastWorkspace: boolean;
@@ -247,6 +250,12 @@ export interface GeneralPreferencesDto {
   readonly recordRecentModules: boolean;
   readonly restoreWindowBounds: boolean;
   readonly restoreWindowMaximized: boolean;
+  readonly launchOnBoot: boolean;
+  readonly startMinimized: boolean;
+  readonly startInTray: boolean;
+  readonly closeBehavior: CloseBehaviorMode;
+  readonly trayEnabled: boolean;
+  readonly backgroundPromptShown: boolean;
 }
 
 export interface AppearancePreferencesDto {
@@ -283,6 +292,33 @@ export interface SettingsMigrationInfoDto {
   readonly warnings: readonly string[];
 }
 
+export interface ShortcutBindingPrefDto {
+  readonly accelerator?: string;
+  readonly enabled: boolean;
+}
+
+export interface ShortcutPreferencesDto {
+  readonly bindings: Readonly<Record<string, ShortcutBindingPrefDto>>;
+}
+
+export interface NotificationPreferencesDto {
+  readonly inAppEnabled: boolean;
+  readonly windowsNativeEnabled: boolean;
+  readonly soundEnabled: boolean;
+  readonly dndMode: DndMode;
+  readonly dndStartHour: number;
+  readonly dndEndHour: number;
+  readonly retentionDays: number;
+  readonly taskCompletionNotify: boolean;
+  readonly moduleOverrides: Readonly<Record<string, boolean>>;
+}
+
+export interface TaskPreferencesDto {
+  readonly notifyOnComplete: boolean;
+  readonly notifyOnFailure: boolean;
+  readonly maxHistory: number;
+}
+
 export interface SettingsStateDto {
   readonly schemaVersion: number;
   readonly general: GeneralPreferencesDto;
@@ -290,6 +326,9 @@ export interface SettingsStateDto {
   readonly localeFormat: LocaleFormatPreferencesDto;
   readonly accessibility: AccessibilityPreferencesDto;
   readonly developer: DeveloperPreferencesDto;
+  readonly shortcuts: ShortcutPreferencesDto;
+  readonly notifications: NotificationPreferencesDto;
+  readonly tasks: TaskPreferencesDto;
   readonly moduleSettings: Readonly<Record<string, unknown>>;
   readonly migration: SettingsMigrationInfoDto;
   readonly revision: number;
@@ -303,6 +342,34 @@ export interface UpdateGeneralSettingsRequest {
   readonly recordRecentModules?: boolean;
   readonly restoreWindowBounds?: boolean;
   readonly restoreWindowMaximized?: boolean;
+  readonly launchOnBoot?: boolean;
+  readonly startMinimized?: boolean;
+  readonly startInTray?: boolean;
+  readonly closeBehavior?: CloseBehaviorMode;
+  readonly trayEnabled?: boolean;
+  readonly backgroundPromptShown?: boolean;
+}
+
+export interface UpdateShortcutSettingsRequest {
+  readonly bindings: Readonly<Record<string, ShortcutBindingPrefDto>>;
+}
+
+export interface UpdateNotificationSettingsRequest {
+  readonly inAppEnabled?: boolean;
+  readonly windowsNativeEnabled?: boolean;
+  readonly soundEnabled?: boolean;
+  readonly dndMode?: DndMode;
+  readonly dndStartHour?: number;
+  readonly dndEndHour?: number;
+  readonly retentionDays?: number;
+  readonly taskCompletionNotify?: boolean;
+  readonly moduleOverrides?: Readonly<Record<string, boolean>>;
+}
+
+export interface UpdateTaskSettingsRequest {
+  readonly notifyOnComplete?: boolean;
+  readonly notifyOnFailure?: boolean;
+  readonly maxHistory?: number;
 }
 
 export interface UpdateAppearanceSettingsRequest {
@@ -388,5 +455,124 @@ export type ResetSettingsCategory =
   | 'window'
   | 'accessibility'
   | 'developer'
+  | 'shortcuts'
+  | 'notifications'
+  | 'tasks'
   | 'modules'
   | 'all';
+
+export interface GlobalShortcutStatusDto {
+  readonly id: string;
+  readonly commandId: string;
+  readonly accelerator?: string;
+  readonly enabled: boolean;
+  readonly registered: boolean;
+  readonly implemented: boolean;
+  readonly errorReason?: string;
+}
+
+export interface GlobalShortcutUpdateResultDto {
+  readonly status: GlobalShortcutStatusDto;
+  readonly reverted: boolean;
+  readonly allStatuses: readonly GlobalShortcutStatusDto[];
+}
+
+export interface ShortcutTriggeredPayload {
+  readonly id: string;
+  readonly commandId: string;
+  readonly accelerator: string;
+}
+
+export interface TrayStatusDto {
+  readonly active: boolean;
+  readonly supported: boolean;
+  readonly lastError?: string;
+}
+
+export interface AutostartStatusDto {
+  readonly supported: boolean;
+  readonly osEnabled: boolean;
+  readonly userPreference: boolean;
+  readonly mismatch: boolean;
+  readonly errorReason?: string;
+}
+
+export interface NotificationCapabilitiesDto {
+  readonly nativeSupported: boolean;
+  readonly permissionState: string;
+  readonly supportsActionButtons: boolean;
+  readonly supportsSound: boolean;
+}
+
+export interface NativeNotificationResultDto {
+  readonly delivered: boolean;
+  readonly reason?: string;
+}
+
+export type TaskRunStatus =
+  | 'queued'
+  | 'running'
+  | 'pausing'
+  | 'paused'
+  | 'cancelling'
+  | 'cancelled'
+  | 'completed'
+  | 'failed'
+  | 'interrupted';
+
+export interface TaskItemSnapshotDto {
+  readonly id: string;
+  readonly moduleId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly kind: string;
+  readonly status: TaskRunStatus;
+  readonly current: number;
+  readonly total?: number;
+  readonly indeterminate: boolean;
+  readonly errorMessage?: string;
+  readonly canCancel: boolean;
+  readonly canPause: boolean;
+  readonly canRetry: boolean;
+  readonly isDevSample: boolean;
+  readonly commandId?: string;
+  readonly createdAtMs: number;
+  readonly startedAtMs?: number;
+  readonly updatedAtMs: number;
+  readonly completedAtMs?: number;
+}
+
+export type ServiceRunStatus = 'stopped' | 'starting' | 'running' | 'degraded' | 'error';
+
+export interface ServiceStatusSnapshotDto {
+  readonly id: string;
+  readonly moduleId: string;
+  readonly name: string;
+  readonly status: ServiceRunStatus;
+  readonly detail?: string;
+  readonly updatedAtMs: number;
+}
+
+export interface TaskCenterSnapshotDto {
+  readonly tasks: readonly TaskItemSnapshotDto[];
+  readonly services: readonly ServiceStatusSnapshotDto[];
+}
+
+export interface SingleInstancePayloadDto {
+  readonly args: readonly string[];
+  readonly wakeMain: boolean;
+}
+
+export interface ExitConfirmationPayloadDto {
+  readonly closeBehavior: CloseBehaviorMode;
+  readonly trayActive: boolean;
+  readonly activeTaskCount: number;
+  readonly canHideToTray: boolean;
+}
+
+export interface LifecycleStatusDto {
+  readonly singleInstanceActive: boolean;
+  readonly launchArgs: readonly string[];
+  readonly trayActive: boolean;
+  readonly activeTaskCount: number;
+}

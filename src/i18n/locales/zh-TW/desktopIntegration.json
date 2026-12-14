@@ -1,0 +1,418 @@
+{
+  "commands": {
+    "notImplemented": "所屬業務模組將於後續任務交付",
+    "notFound": "未註冊該命令",
+    "desktopOnly": "僅於桌面原生執行階段可用",
+    "categories": {
+      "app": "應用程式控制",
+      "navigation": "頁面導覽",
+      "appearance": "外觀主題",
+      "workspace": "工作區版面",
+      "notifications": "通知中心",
+      "tasks": "背景工作",
+      "developer": "開發者",
+      "module": "業務模組"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "顯示並聚焦主視窗",
+        "description": "從系統匣或最小化狀態還原並聚焦桌面主視窗。"
+      },
+      "openCommandPalette": {
+        "title": "開啟命令面板",
+        "description": "快速搜尋並執行已註冊的應用程式命令與模組入口。"
+      },
+      "openSettings": {
+        "title": "開啟全域設定中心",
+        "description": "直接跳轉至全域設定與系統偏好頁面。"
+      },
+      "toggleAlwaysOnTop": {
+        "title": "切換主視窗置頂",
+        "description": "將主視窗固定或取消固定於其他一般視窗上方。"
+      },
+      "hideToTray": {
+        "title": "隱藏主視窗至系統匣",
+        "description": "隱藏主視窗介面並保持系統匣圖示常駐。"
+      },
+      "requestExit": {
+        "title": "結束應用程式",
+        "description": "安全停止進行中的範例工作並關閉桌面用戶端。"
+      },
+      "toggleTheme": {
+        "title": "切換亮色 / 暗色主題",
+        "description": "於目前工作區即時切換亮色與暗色視覺主題。"
+      },
+      "toggleSidebar": {
+        "title": "展開 / 收合左側導覽列",
+        "description": "切換左側模組導覽列的展開與精簡圖示軌道狀態。"
+      },
+      "toggleInspector": {
+        "title": "顯示 / 隱藏右側檢查器",
+        "description": "開關右側結構化詳情檢查器面板。"
+      },
+      "toggleBottomPanel": {
+        "title": "顯示 / 隱藏底部面板",
+        "description": "開關底部輸出日誌與執行診斷抽屜。"
+      },
+      "resetLayout": {
+        "title": "重設工作區面板版面",
+        "description": "將側邊欄、檢查器與底部面板恢復預設尺寸。",
+        "confirmTitle": "確認重設工作區版面？",
+        "confirmDescription": "側邊欄、檢查器與底部面板的寬高與開關狀態將恢復預設值。"
+      },
+      "navOverview": {
+        "title": "前往工作臺概覽",
+        "description": "切換至應用程式首頁與工具快捷工作臺。"
+      },
+      "navAbout": {
+        "title": "前往關於應用程式",
+        "description": "檢視版本、Tauri 執行階段及多顯示器環境詳情。"
+      },
+      "navDevtools": {
+        "title": "前往開發者工具箱",
+        "description": "開啟設計系統、視窗管理、IPC 與桌面整合驗證面板。"
+      },
+      "openNotifications": {
+        "title": "開啟通知中心",
+        "description": "檢視歷史提醒、未讀通知與勿擾模式控制。"
+      },
+      "toggleDnd": {
+        "title": "切換勿擾模式",
+        "description": "開啟或關閉非關鍵通知的彈窗與系統原生提醒。"
+      },
+      "openTasks": {
+        "title": "開啟背景工作中心",
+        "description": "檢視目前背景工作進度、服務狀態與控制操作。"
+      },
+      "launcherOverlay": {
+        "title": "開啟全域搜尋浮窗",
+        "description": "桌面快速啟動器浮窗（規劃於 TASK-020 交付）。"
+      },
+      "clipboardOverlay": {
+        "title": "開啟剪貼簿歷程浮窗",
+        "description": "獨立剪貼簿快捷面板（規劃於 TASK-019 交付）。"
+      },
+      "captureRegion": {
+        "title": "區域截圖",
+        "description": "螢幕區域選取與標註（規劃於 TASK-021 交付）。"
+      },
+      "markAllRead": {
+        "title": "全部通知標為已讀",
+        "description": "將通知中心內所有未讀記錄標記為已讀。"
+      }
+    }
+  },
+  "palette": {
+    "title": "命令面板",
+    "searchPlaceholder": "輸入命令名稱、頁面路由或關鍵字...",
+    "empty": "找不到符合的命令。",
+    "navigationHint": "↑↓ 選擇 · Enter 執行 · Esc 關閉",
+    "resultCount": "共 {{count}} 項命令"
+  },
+  "tray": {
+    "unavailable": "目前未啟用系統匣圖示"
+  },
+  "shortcuts": {
+    "statusBarWarning": "{{count}} 項快速鍵異常",
+    "scopes": {
+      "all": "全部作用域",
+      "global": "全域快速鍵",
+      "application": "應用內",
+      "context": "上下文"
+    },
+    "status": {
+      "registered": "已註冊生效",
+      "failed": "註冊失敗",
+      "disabled": "已停用",
+      "reserved": "預留規劃",
+      "reasonPrefix": "系統狀態：{{reason}}"
+    },
+    "validation": {
+      "incomplete": "請按下修飾鍵 + 一般按鍵（或功能鍵 F1-F24）。",
+      "reserved": "該組合為 Windows 系統保留快速鍵，禁止綁定。",
+      "modifierRequired": "必須包含 Ctrl、Alt、Shift 或 Win 修飾鍵。",
+      "unsupportedKey": "目前按鍵不支援綁定為快速鍵。",
+      "notFound": "找不到對應的快速鍵設定項目。",
+      "conflict": "與目前已啟用的其他快速鍵衝突。",
+      "osRegistrationFailed": "系統全域快速鍵註冊失敗（可能已被其他程式佔用），已自動回滾至原綁定。"
+    },
+    "recorder": {
+      "listening": "請按下快速鍵...",
+      "unassigned": "未綁定",
+      "escToCancel": "Esc 取消",
+      "clickToRecord": "點擊錄製",
+      "clear": "清空快速鍵",
+      "reset": "恢復預設"
+    },
+    "settings": {
+      "bannerTitle": "統一快速鍵與命令系統",
+      "bannerDesc": "全域熱鍵直接向 Windows 註冊，若被其他程式佔用將如實回報並自動回滾；未實作業務模組的快速鍵維持預留停用狀態。",
+      "sectionTitle": "快速鍵綁定清單",
+      "sectionDesc": "依全域、應用內與上下文作用域管理快速鍵綁定，輸入框與編輯器編輯熱鍵自動受到保護。",
+      "searchPlaceholder": "篩選快速鍵或按鍵組合...",
+      "resetAll": "恢復全部預設快速鍵",
+      "resetAllConfirmTitle": "確認恢復全部預設快速鍵？",
+      "resetAllConfirmDesc": "將清除所有自訂快速鍵並重新向系統同步預設全域熱鍵註冊狀態。"
+    },
+    "conflictDialog": {
+      "title": "偵測到快速鍵衝突",
+      "description": "快速鍵 \"{{accelerator}}\" 已被 \"{{conflictName}}\" 佔用。是否停用原佔用項目並改為綁定至目前命令？",
+      "replaceAction": "取代原綁定並生效"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "喚醒並聚焦主視窗",
+        "description": "從系統背景或系統匣狀態快速顯示並置前主視窗。"
+      },
+      "globalPalette": {
+        "title": "全域喚起命令面板",
+        "description": "可選的系統級全域命令面板熱鍵（預設關閉以免干擾外部程式）。"
+      },
+      "launcher": {
+        "title": "全域搜尋浮窗",
+        "description": "預留給 TASK-020 全域搜尋與啟動器模組。"
+      },
+      "clipboard": {
+        "title": "剪貼簿歷程浮窗",
+        "description": "預留給 TASK-019 剪貼簿管理模組。"
+      },
+      "captureRegion": {
+        "title": "區域截圖",
+        "description": "預留給 TASK-021 截圖錄影模組。"
+      },
+      "captureScreen": {
+        "title": "全螢幕截圖",
+        "description": "預留給 TASK-021 截圖錄影模組。"
+      },
+      "recordStart": {
+        "title": "開始錄影",
+        "description": "預留給 TASK-021 截圖錄影模組。"
+      },
+      "recordStop": {
+        "title": "停止錄影",
+        "description": "預留給 TASK-021 截圖錄影模組。"
+      },
+      "openSettings": {
+        "title": "開啟全域設定中心",
+        "description": "快速導覽至全域設定管理頁面。"
+      },
+      "commandPalette": {
+        "title": "開啟命令面板",
+        "description": "於應用程式內部喚起快速命令檢索面板。"
+      },
+      "quickSearch": {
+        "title": "快捷搜尋 / 命令入口",
+        "description": "與側邊欄頂部搜尋框同步開啟命令面板。"
+      },
+      "toggleSidebar": {
+        "title": "收合 / 展開左側導覽列",
+        "description": "快速切換左側模組導覽列的顯示寬度。"
+      },
+      "toggleInspector": {
+        "title": "顯示 / 隱藏右側檢查器",
+        "description": "切換右側屬性與詳情檢查器面板。"
+      },
+      "toggleBottomPanel": {
+        "title": "顯示 / 隱藏底部面板",
+        "description": "切換底部輸出日誌與執行診斷面板。"
+      },
+      "toggleTheme": {
+        "title": "切換亮暗主題",
+        "description": "於亮色與暗色視覺主題間即時切換。"
+      },
+      "openNotifications": {
+        "title": "開啟通知中心",
+        "description": "開啟右側通知記錄抽屜。"
+      },
+      "openTasks": {
+        "title": "開啟背景工作中心",
+        "description": "開啟背景工作佇列與服務狀態抽屜。"
+      },
+      "moduleSearch": {
+        "title": "模組內表格篩選搜尋",
+        "description": "預留給 TASK-015+ 業務資料表格上下文搜尋。"
+      },
+      "moduleRefresh": {
+        "title": "重新整理目前模組資料",
+        "description": "預留給 TASK-015+ 業務工作區資料重新整理。"
+      },
+      "closeTab": {
+        "title": "關閉目前工作區分頁",
+        "description": "預留給 TASK-018+ 多分頁工作區關閉操作。"
+      }
+    }
+  },
+  "notifications": {
+    "bell": {
+      "tooltip": "通知中心（{{count}} 則未讀）",
+      "dndTooltip": "勿擾模式已開啟（{{count}} 則未讀）"
+    },
+    "center": {
+      "title": "通知中心",
+      "description": "統一管理應用內提醒、訊息去重計數、敏感欄位遮罩與勿擾路由原則。",
+      "filterAll": "全部",
+      "filterUnread": "未讀",
+      "emptyTitle": "尚無通知記錄",
+      "emptyDescription": "背景工作完成、單一執行個體喚醒與系統通知記錄將彙集顯示於此。"
+    },
+    "dnd": {
+      "activeBadge": "勿擾已開啟",
+      "quickToggle": "開啟勿擾",
+      "modes": {
+        "off": "關閉",
+        "on": "一律開啟",
+        "scheduled": "排程勿擾"
+      }
+    },
+    "actions": {
+      "markAllRead": "全部已讀",
+      "clearAll": "清除全部",
+      "markRead": "標為已讀",
+      "markUnread": "標為未讀",
+      "open": "檢視詳情"
+    },
+    "levels": {
+      "all": "全部等級",
+      "info": "資訊",
+      "success": "成功",
+      "warning": "警告",
+      "error": "錯誤"
+    },
+    "settings": {
+      "capabilityTitle": "通知通道與系統能力偵測",
+      "capabilitySupported": "目前桌面環境支援 Windows 原生通知與統一應用內通知中心。",
+      "capabilityFallback": "目前環境不支援 Windows 原生系統通知，將自動降級為應用內 Toast 與通知中心。",
+      "channelsTitle": "通知通道與勿擾原則",
+      "channelsDesc": "管理應用內通知歷程、Windows 原生 Toast 以及排程勿擾時段。",
+      "inAppTitle": "記錄至應用內通知中心",
+      "inAppDesc": "保留可篩選、可回溯的歷史通知記錄並支援依保留天數自動清理。",
+      "nativeTitle": "傳送 Windows 原生通知",
+      "nativeDesc": "於支援的 Windows 桌面上呼叫原生通知中心提示關鍵狀態。",
+      "soundTitle": "通知音效偏好",
+      "soundDesc": "觸發原生通知時允許使用系統預設提示音。",
+      "dndTitle": "勿擾模式 (DND)",
+      "dndDesc": "開啟後靜默非關鍵彈窗與原生提醒，但仍保留通知中心歷史歸檔。",
+      "dndScheduleTitle": "排程勿擾時段",
+      "dndScheduleDesc": "於每日指定起訖小時範圍內自動進入勿擾狀態。",
+      "retentionTitle": "通知保留天數",
+      "retentionDesc": "自動清理超過指定保留天數的歷史通知記錄。",
+      "retentionDaysOption": "{{days}} 天",
+      "testTitle": "驗證通知分發管線",
+      "testDesc": "依據目前通道、勿擾與遮罩規則傳送一則測試通知。",
+      "sendTest": "傳送測試通知",
+      "openCenter": "開啟通知中心"
+    },
+    "testSample": {
+      "title": "測試通知",
+      "message": "應用內通知、防抖去重與歷程持久化管線運作正常。"
+    }
+  },
+  "tasks": {
+    "center": {
+      "title": "背景工作與服務中心",
+      "description": "統一顯示可取消/暫停的有限背景工作與常駐模組服務狀態。",
+      "filterAll": "全部",
+      "filterActive": "進行中",
+      "tasksHeading": "背景工作清單",
+      "emptyTitle": "尚無背景工作",
+      "emptyDescription": "後續批次掃描、網路測試與驗證工作的真實進度與控制入口將顯示於此。"
+    },
+    "services": {
+      "heading": "長生命週期模組服務",
+      "empty": "目前尚無執行中的常駐業務服務（FRP 通道、剪貼簿監聽與監控採集將於 TASK-016+ 接入）。"
+    },
+    "serviceStatus": {
+      "stopped": "已停止",
+      "starting": "啟動中",
+      "running": "執行中",
+      "degraded": "降級執行",
+      "error": "異常"
+    },
+    "status": {
+      "queued": "排隊中",
+      "running": "執行中",
+      "pausing": "暫停中",
+      "paused": "已暫停",
+      "cancelling": "取消中",
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "failed": "已失敗",
+      "interrupted": "已中斷",
+      "indeterminate": "執行中"
+    },
+    "actions": {
+      "pause": "暫停",
+      "resume": "繼續",
+      "cancel": "取消",
+      "retry": "重試",
+      "clearCompleted": "清理已結束",
+      "openCenter": "開啟工作中心"
+    },
+    "devSample": {
+      "badge": "開發驗證工作",
+      "standardTitle": "範例進度工作",
+      "indeterminateTitle": "範例不確定進度工作",
+      "failTitle": "範例失敗回滾工作",
+      "browserDescription": "於瀏覽器預覽環境中示範狀態機轉換的驗證工作。"
+    },
+    "notifications": {
+      "completedTitle": "工作已完成：{{title}}",
+      "completedBody": "背景操作已順利完成。",
+      "failedTitle": "工作失敗：{{title}}",
+      "failedBody": "背景工作執行過程中發生異常並中止。"
+    },
+    "settings": {
+      "sectionTitle": "背景工作通知與歷程上限",
+      "sectionDesc": "設定工作終態提醒開關與工作中心歷史記錄保留數量。",
+      "notifyOnCompleteTitle": "工作完成時通知",
+      "notifyOnCompleteDesc": "僅於工作達到已完成狀態時傳送一則彙總提醒（不會於每個進度點洗版）。",
+      "notifyOnFailureTitle": "工作失敗時通知",
+      "notifyOnFailureDesc": "背景工作異常失敗時立即傳送告警提示。",
+      "maxHistoryTitle": "最大保留工作記錄數",
+      "maxHistoryDesc": "限制工作中心清單中保留的已結束工作上限。"
+    }
+  },
+  "lifecycle": {
+    "singleInstanceTitle": "已聚焦主視窗",
+    "singleInstanceBody": "偵測到已有 Desktop Tools 執行個體正在運作，已為您喚起主視窗。",
+    "exitCommandConfirmTitle": "確認結束 Desktop Tools？",
+    "exitCommandConfirmDescription": "將通知並等待活動中的範例工作安全停止後關閉應用程式。",
+    "exitDialog": {
+      "title": "關閉主視窗",
+      "description": "請選擇將主視窗最小化至 Windows 系統匣，或徹底結束應用程式。",
+      "activeTasksTitle": "仍有背景工作正在執行",
+      "activeTasksDescription": "目前共有 {{count}} 個背景工作仍在執行中。建議最小化至系統匣繼續執行，或強制取消後結束。",
+      "rememberChoice": "記住我的選擇，後續關閉主視窗時不再詢問",
+      "minimizeToTray": "最小化至系統匣",
+      "exitApp": "直接結束",
+      "forceExit": "取消工作並結束"
+    }
+  },
+  "devtools": {
+    "title": "桌面共用互動系統驗證台",
+    "description": "即時聯調全域快速鍵、命令面板、系統匣、開機自啟、單一執行個體喚醒、通知去重遮罩與背景工作狀態機。",
+    "shortcutsTitle": "命令與快速鍵驗證",
+    "openPalette": "開啟命令面板",
+    "recorderTestLabel": "快速鍵錄製元件沙盒測試",
+    "noGlobalStatusInBrowser": "全域作業系統熱鍵狀態僅於 Tauri 桌面原生執行階段（pnpm tauri:dev）可用。",
+    "lifecycleTitle": "系統匣、自啟與單一執行個體狀態",
+    "desktopRuntime": "Tauri 桌面原生",
+    "browserRuntime": "瀏覽器預覽",
+    "trayState": "系統匣狀態",
+    "autostartState": "系統自啟狀態",
+    "active": "執行中",
+    "inactive": "未啟用",
+    "enabled": "已開啟",
+    "disabled": "已關閉",
+    "autostartToggle": "開機自啟開關",
+    "hideToTray": "最小化至系統匣",
+    "testClosePrompt": "觸發關閉確認",
+    "singleInstanceInfo": "單一執行個體鎖：{{active}} · 啟動參數數：{{count}}",
+    "notificationsTitle": "通知中心與勿擾測試",
+    "capabilitySummary": "原生通知支援：{{supported}} · 權限狀態：{{state}}",
+    "tasksTitle": "背景工作狀態機測試",
+    "startStandardTask": "啟動確定進度範例",
+    "startIndeterminateTask": "啟動不確定進度範例",
+    "startFailingTask": "啟動失敗測試範例"
+  }
+}

@@ -152,7 +152,8 @@
     "tabs": {
       "windows": "視窗管理預覽",
       "designSystem": "設計系統與元件",
-      "ipc": "IPC 通訊診斷"
+      "ipc": "IPC 通訊診斷",
+      "desktopIntegration": "快速鍵、系統匣與工作"
     }
   },
   "windowPreview": {

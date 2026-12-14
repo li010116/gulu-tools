@@ -15,6 +15,9 @@ import type {
   UpdateDeveloperSettingsRequest,
   UpdateGeneralSettingsRequest,
   UpdateLocaleFormatSettingsRequest,
+  UpdateNotificationSettingsRequest,
+  UpdateShortcutSettingsRequest,
+  UpdateTaskSettingsRequest,
 } from './types';
 
 export function invokeSettingsGetState(options?: IpcInvokeOptions): Promise<SettingsStateDto> {
@@ -71,6 +74,39 @@ export function invokeSettingsUpdateDeveloper(
 ): Promise<SettingsStateDto> {
   return invokeIpc<SettingsStateDto, { readonly patch: UpdateDeveloperSettingsRequest }>(
     'settings_update_developer',
+    { patch },
+    options,
+  );
+}
+
+export function invokeSettingsUpdateShortcuts(
+  patch: UpdateShortcutSettingsRequest,
+  options?: IpcInvokeOptions,
+): Promise<SettingsStateDto> {
+  return invokeIpc<SettingsStateDto, { readonly patch: UpdateShortcutSettingsRequest }>(
+    'settings_update_shortcuts',
+    { patch },
+    options,
+  );
+}
+
+export function invokeSettingsUpdateNotifications(
+  patch: UpdateNotificationSettingsRequest,
+  options?: IpcInvokeOptions,
+): Promise<SettingsStateDto> {
+  return invokeIpc<SettingsStateDto, { readonly patch: UpdateNotificationSettingsRequest }>(
+    'settings_update_notifications',
+    { patch },
+    options,
+  );
+}
+
+export function invokeSettingsUpdateTasks(
+  patch: UpdateTaskSettingsRequest,
+  options?: IpcInvokeOptions,
+): Promise<SettingsStateDto> {
+  return invokeIpc<SettingsStateDto, { readonly patch: UpdateTaskSettingsRequest }>(
+    'settings_update_tasks',
     { patch },
     options,
   );

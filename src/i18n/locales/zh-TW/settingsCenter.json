@@ -188,28 +188,43 @@
     "clearRecent": "清除最近記錄",
     "clearRecentConfirmTitle": "確認清除最近存取記錄？",
     "clearRecentConfirmDesc": "將清除最近使用模組歷程與上次存取路由記憶，不會影響其他設定與釘選。",
-    "reservedStartupTitle": "系統匣與開機自動啟動（後續階段整合）",
-    "reservedStartupDesc": "下列開關需依賴 TASK-013 系統匣與開機自啟能力，目前維持停用以免造成誤導。",
-    "reserved": {
+    "startup": {
+      "sectionTitle": "開機啟動、系統匣與關閉行為",
+      "sectionDesc": "設定 Windows 使用者層級開機自啟、系統匣常駐、單一執行個體喚醒以及關閉主視窗時的行為。",
+      "autostartMismatch": "系統狀態不一致",
+      "repairAutostart": "同步系統狀態",
+      "trayActive": "執行中",
+      "trayInactive": "未啟用",
+      "singleInstanceActive": "已啟用",
+      "singleInstanceDesktopOnly": "僅桌面版生效",
       "launchOnBoot": {
         "title": "登入 Windows 時自動啟動",
-        "desc": "將於 TASK-013 引入受控使用者層級自啟註冊後啟用。"
+        "desc": "以一般使用者權限註冊 Windows 登入自動啟動項目。"
       },
       "startMinimized": {
         "title": "啟動時最小化",
-        "desc": "將於系統匣常駐能力完成後支援隱藏主視窗啟動。"
+        "desc": "啟動後自動將主視窗最小化至工作列。"
       },
-      "closeToTray": {
-        "title": "關閉主視窗時最小化至系統匣",
-        "desc": "支援關閉主視窗後維持背景服務執行。"
+      "startInTray": {
+        "title": "靜默啟動至系統匣",
+        "desc": "啟動時隱藏主視窗並常駐於系統匣（需啟用系統匣圖示）。"
+      },
+      "trayEnabled": {
+        "title": "顯示系統匣圖示",
+        "desc": "於 Windows 通知區域顯示系統匣圖示與多語言快捷選單。"
+      },
+      "closeBehavior": {
+        "title": "關閉主視窗時",
+        "desc": "選擇關閉主視窗時是每次詢問、最小化至系統匣，或直接結束應用程式。"
+      },
+      "closeModes": {
+        "ask": "每次詢問",
+        "minimizeToTray": "最小化至系統匣",
+        "exit": "直接結束應用程式"
       },
       "singleInstance": {
         "title": "單一執行個體保護",
-        "desc": "重複啟動時自動喚起並聚焦現有主視窗。"
-      },
-      "trayResident": {
-        "title": "顯示系統匣圖示",
-        "desc": "提供多語言系統匣快捷選單與視窗還原動作。"
+        "desc": "重複啟動時自動喚醒並聚焦已執行的主視窗。"
       }
     }
   },

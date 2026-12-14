@@ -24,12 +24,18 @@ import { Badge } from '@/components/ui/badge';
 import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { invokeGetRuntimeInfo, isTauriRuntime, type RuntimeInfoDto } from '@/shared/ipc';
+import { isDndActive } from '@/shared/notifications';
+import { isActiveTaskStatus } from '@/shared/tasks';
 import { startNativeWindowDrag } from '@/shared/window';
 import {
   useDensityStore,
   useLayoutStore,
+  useLifecycleStore,
   useLocaleStore,
+  useNotificationStore,
   useSettingsStore,
+  useShortcutStore,
+  useTaskStore,
   useThemeStore,
   useWindowStore,
 } from '@/stores';
@@ -74,6 +80,31 @@ export function AppShell(): ReactElement {
   const updateGeneralSettings = useSettingsStore((s) => s.updateGeneral);
 
   const activeTasks = useActiveBackgroundTasks();
+  const managedTasks = useTaskStore((s) => s.tasks);
+  const notificationItems = useNotificationStore((s) => s.items);
+  const notificationPrefs = useSettingsStore((s) => s.notifications);
+  const globalShortcutStatuses = useShortcutStore((s) => s.globalStatuses);
+  const setCommandPaletteOpen = useLifecycleStore((s) => s.setCommandPaletteOpen);
+  const setNotificationCenterOpen = useLifecycleStore((s) => s.setNotificationCenterOpen);
+  const setTaskCenterOpen = useLifecycleStore((s) => s.setTaskCenterOpen);
+
+  const activeManagedTaskCount = useMemo(
+    () => managedTasks.filter((task) => isActiveTaskStatus(task.status)).length,
+    [managedTasks],
+  );
+  const unreadNotificationCount = useMemo(
+    () => notificationItems.filter((item) => !item.read).length,
+    [notificationItems],
+  );
+  const shortcutWarningCount = useMemo(
+    () =>
+      Object.values(globalShortcutStatuses).filter(
+        (status) => status.implemented && status.enabled && !status.registered,
+      ).length,
+    [globalShortcutStatuses],
+  );
+  const dndActive = isDndActive(notificationPrefs);
+
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfoDto | null>(null);
   const [bottomCollapsed, setBottomCollapsed] = useState(false);
 
@@ -124,22 +155,7 @@ export function AppShell(): ReactElement {
     updateGeneralSettings,
   ]);
 
-  // Real built-in Ctrl+, shortcut to open Settings Center
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key === ','
-      ) {
-        event.preventDefault();
-        navigate('/settings');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate]);
+  // Sidebar Search / Command Palette entry (`Ctrl+K`) is handled by DesktopIntegrationProvider.
 
   const sidebarGroups = useMemo(
     () =>
@@ -193,7 +209,7 @@ export function AppShell(): ReactElement {
           <button
             aria-label={t('navigation:titlebar.commandEntry')}
             className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-(--dt-border-subtle) bg-(--dt-surface-base)/75 text-muted-foreground outline-none transition-colors duration-(--dt-duration-fast) hover:bg-(--dt-surface-base) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => navigate('/launcher')}
+            onClick={() => setCommandPaletteOpen(true)}
             type="button"
           >
             <Search className="size-3.5" />
@@ -211,7 +227,7 @@ export function AppShell(): ReactElement {
           <button
             aria-label={t('navigation:titlebar.commandEntry')}
             className="flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-(--dt-border-subtle) bg-(--dt-surface-base)/75 px-2.5 text-(--dt-font-size-body) text-muted-foreground outline-none transition-colors duration-(--dt-duration-fast) hover:bg-(--dt-surface-base) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => navigate('/launcher')}
+            onClick={() => setCommandPaletteOpen(true)}
             type="button"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
@@ -429,16 +445,22 @@ export function AppShell(): ReactElement {
       <StatusBar
         activeModuleLabel={activeModuleLabel}
         appVersion={runtimeInfo?.appVersion ?? '0.1.0'}
-        backgroundTaskCount={activeTasks.length}
+        backgroundTaskCount={activeTasks.length + activeManagedTaskCount}
         bottomPanelOpen={bottomPanelOpen}
         densityLabel={t(`settings:density.modes.${densityMode}`)}
+        dndActive={dndActive}
         inspectorOpen={inspectorOpen}
         isDesktopRuntime={isTauriRuntime()}
         localeCode={resolvedLocale}
         nativeBackdrop={currentWindow.nativeBackdrop}
+        shortcutWarningCount={shortcutWarningCount}
+        themeLabel={t(`theme:modes.${themeMode}`)}
+        unreadNotificationCount={unreadNotificationCount}
+        onOpenNotificationCenter={() => setNotificationCenterOpen(true)}
+        onOpenShortcutsSettings={() => navigate('/settings?section=shortcuts')}
+        onOpenTaskCenter={() => setTaskCenterOpen(true)}
         onToggleBottomPanel={() => void updateLayout({ bottomPanelOpen: !bottomPanelOpen })}
         onToggleInspector={() => void updateLayout({ inspectorOpen: !inspectorOpen })}
-        themeLabel={t(`theme:modes.${themeMode}`)}
       />
     </div>
   );

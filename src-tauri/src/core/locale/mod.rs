@@ -258,6 +258,7 @@ pub fn apply_native_chrome_locale_to_all_windows(app: &AppHandle, locale: Suppor
 }
 
 pub fn broadcast_locale_state(app: &AppHandle, dto: &LocaleStateDto) {
+    crate::core::tray::refresh_tray_menu(app);
     if let Err(err) = app.emit(EVENT_LANGUAGE_CHANGED, dto) {
         log_event(
             LogLevel::Warn,

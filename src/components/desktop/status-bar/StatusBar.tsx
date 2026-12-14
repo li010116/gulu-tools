@@ -1,14 +1,21 @@
 'use client';
 
-import { Activity, Layers, PanelBottom, PanelRight } from 'lucide-react';
+import { Activity, AlertTriangle, Layers, PanelBottom, PanelRight } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NotificationBell } from '@/components/notifications';
 import { cn } from '@/shared/utils/cn';
 
 export interface StatusBarProps {
   readonly activeModuleLabel: string;
   readonly isDesktopRuntime: boolean;
   readonly backgroundTaskCount: number;
+  readonly onOpenTaskCenter?: () => void;
+  readonly unreadNotificationCount?: number;
+  readonly dndActive?: boolean;
+  readonly onOpenNotificationCenter?: () => void;
+  readonly shortcutWarningCount?: number;
+  readonly onOpenShortcutsSettings?: () => void;
   readonly inspectorOpen: boolean;
   readonly bottomPanelOpen: boolean;
   readonly onToggleInspector: () => void;
@@ -29,6 +36,12 @@ export function StatusBar({
   activeModuleLabel,
   isDesktopRuntime,
   backgroundTaskCount,
+  onOpenTaskCenter,
+  unreadNotificationCount = 0,
+  dndActive = false,
+  onOpenNotificationCenter,
+  shortcutWarningCount = 0,
+  onOpenShortcutsSettings,
   inspectorOpen,
   bottomPanelOpen,
   onToggleInspector,
@@ -40,7 +53,7 @@ export function StatusBar({
   appVersion,
   className,
 }: StatusBarProps): ReactElement {
-  const { t } = useTranslation('navigation');
+  const { t } = useTranslation(['navigation', 'desktopIntegration']);
 
   return (
     <footer
@@ -67,18 +80,42 @@ export function StatusBar({
 
         <span>{isDesktopRuntime ? t('statusBar.desktopMode') : t('statusBar.browserMode')}</span>
 
-        <span
+        <button
           className={cn(
-            'dt-tabular inline-flex items-center gap-1',
-            backgroundTaskCount > 0 && 'font-medium text-foreground',
+            'dt-tabular inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-(--dt-surface-hover) hover:text-foreground',
+            backgroundTaskCount > 0 && 'font-medium text-(--dt-brand-primary)',
           )}
+          type="button"
+          onClick={onOpenTaskCenter}
         >
           <Activity aria-hidden="true" className="size-3" />
           {t('statusBar.tasksCount', { count: backgroundTaskCount })}
-        </span>
+        </button>
+
+        {shortcutWarningCount > 0 ? (
+          <button
+            className="inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 text-(--dt-status-warning) transition-colors hover:bg-(--dt-surface-hover)"
+            type="button"
+            onClick={onOpenShortcutsSettings}
+          >
+            <AlertTriangle aria-hidden="true" className="size-3" />
+            <span>
+              {t('desktopIntegration:shortcuts.statusBarWarning', {
+                count: shortcutWarningCount,
+              })}
+            </span>
+          </button>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        {onOpenNotificationCenter ? (
+          <NotificationBell
+            dndActive={dndActive}
+            unreadCount={unreadNotificationCount}
+            onClick={onOpenNotificationCenter}
+          />
+        ) : null}
         <button
           aria-pressed={bottomPanelOpen}
           className={cn(

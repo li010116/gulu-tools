@@ -188,28 +188,43 @@
     "clearRecent": "清空最近记录",
     "clearRecentConfirmTitle": "确认清空最近访问记录？",
     "clearRecentConfirmDesc": "将清除最近使用模块历史及上次访问路由记忆，不会影响其他设置与收藏。",
-    "reservedStartupTitle": "系统托盘与开机自启（后续阶段接入）",
-    "reservedStartupDesc": "下列开关依赖 TASK-013 系统托盘与开机自启能力，目前保持禁用以免产生虚假生效误导。",
-    "reserved": {
+    "startup": {
+      "sectionTitle": "开机启动、系统托盘与关闭行为",
+      "sectionDesc": "配置 Windows 用户级开机自启、系统托盘驻留、单实例唤醒以及关闭主窗口时的默认动作。",
+      "autostartMismatch": "系统状态不一致",
+      "repairAutostart": "同步系统状态",
+      "trayActive": "运行中",
+      "trayInactive": "未启用",
+      "singleInstanceActive": "已启用",
+      "singleInstanceDesktopOnly": "仅桌面端生效",
       "launchOnBoot": {
         "title": "开机自动启动",
-        "desc": "将在 TASK-013 引入受控用户级自启注册后启用。"
+        "desc": "以普通用户权限注册 Windows 登录自启动项。"
       },
       "startMinimized": {
         "title": "启动时最小化",
-        "desc": "将在托盘常驻能力完成后支持隐藏主窗口启动。"
+        "desc": "启动后自动将主窗口最小化到任务栏。"
       },
-      "closeToTray": {
-        "title": "关闭主窗口时最小化到托盘",
-        "desc": "支持关闭主窗口后保持后台服务运行。"
+      "startInTray": {
+        "title": "静默启动到系统托盘",
+        "desc": "启动时隐藏主窗口并驻留在系统托盘区（需启用系统托盘图标）。"
+      },
+      "trayEnabled": {
+        "title": "显示系统托盘图标",
+        "desc": "在 Windows 通知区域展示托盘图标与多语言快捷菜单。"
+      },
+      "closeBehavior": {
+        "title": "关闭主窗口时",
+        "desc": "选择关闭主窗口时是询问确认、最小化到托盘，还是直接退出应用。"
+      },
+      "closeModes": {
+        "ask": "每次询问",
+        "minimizeToTray": "最小化到系统托盘",
+        "exit": "直接退出应用"
       },
       "singleInstance": {
         "title": "单实例启动保护",
-        "desc": "重复启动时自动唤起并聚焦已有主窗口。"
-      },
-      "trayResident": {
-        "title": "显示系统托盘图标",
-        "desc": "提供多语言托盘快捷菜单与窗口唤起能力。"
+        "desc": "重复启动应用时自动唤醒并聚焦已运行的主窗口。"
       }
     }
   },

@@ -40,5 +40,13 @@
     "futureSchemaDowngraded": "匯入檔案來自較新版本 Schema，未識別欄位已安全忽略。",
     "corruptedFallback": "部分損毀的設定項目已回退至安全預設值。",
     "readFallback": "讀取設定檔失敗，已保留安全預設組態。"
+  },
+  "shortcuts": {
+    "invalidFormat": "快速鍵格式無效，請至少包含修飾鍵或功能鍵。",
+    "reservedSystem": "該組合屬於 Windows 系統保留快速鍵，禁止註冊。",
+    "osRegistrationConflict": "系統全域熱鍵註冊失敗，可能已被其他執行中的程式佔用。",
+    "osRegistrationConflictReverted": "系統全域熱鍵註冊失敗（可能已被其他程式佔用），已自動回滾至原有效綁定。",
+    "unknownId": "未知的全域快速鍵識別碼。",
+    "internalConflict": "與工具箱內其他已啟用的全域快速鍵衝突。"
   }
 }

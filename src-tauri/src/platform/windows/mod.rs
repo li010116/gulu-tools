@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod dialog;
 pub mod display;
 pub mod locale;

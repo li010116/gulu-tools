@@ -575,6 +575,52 @@ fn sanitize_reduced_motion_pref(raw: &str) -> String {
     }
 }
 
+fn default_close_behavior() -> String {
+    "ask".to_string()
+}
+
+pub fn sanitize_close_behavior(raw: &str) -> String {
+    match raw.trim() {
+        "exit" | "minimize-to-tray" | "ask" => raw.trim().to_string(),
+        _ => default_close_behavior(),
+    }
+}
+
+fn default_dnd_mode() -> String {
+    "off".to_string()
+}
+
+pub fn sanitize_dnd_mode(raw: &str) -> String {
+    match raw.trim() {
+        "off" | "on" | "scheduled" => raw.trim().to_string(),
+        _ => default_dnd_mode(),
+    }
+}
+
+fn default_dnd_start_hour() -> u8 {
+    22
+}
+
+fn default_dnd_end_hour() -> u8 {
+    8
+}
+
+fn default_retention_days() -> u16 {
+    7
+}
+
+pub fn sanitize_retention_days(raw: u16) -> u16 {
+    raw.clamp(1, 90)
+}
+
+fn default_max_task_history() -> u16 {
+    100
+}
+
+pub fn sanitize_max_task_history(raw: u16) -> u16 {
+    raw.clamp(10, 500)
+}
+
 /// General startup & workspace behavior preferences.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -591,6 +637,18 @@ pub struct GeneralPreferences {
     pub restore_window_bounds: bool,
     #[serde(default = "default_true")]
     pub restore_window_maximized: bool,
+    #[serde(default)]
+    pub launch_on_boot: bool,
+    #[serde(default)]
+    pub start_minimized: bool,
+    #[serde(default)]
+    pub start_in_tray: bool,
+    #[serde(default = "default_close_behavior")]
+    pub close_behavior: String,
+    #[serde(default = "default_true")]
+    pub tray_enabled: bool,
+    #[serde(default)]
+    pub background_prompt_shown: bool,
 }
 
 impl Default for GeneralPreferences {
@@ -602,6 +660,92 @@ impl Default for GeneralPreferences {
             record_recent_modules: true,
             restore_window_bounds: true,
             restore_window_maximized: true,
+            launch_on_boot: false,
+            start_minimized: false,
+            start_in_tray: false,
+            close_behavior: default_close_behavior(),
+            tray_enabled: true,
+            background_prompt_shown: false,
+        }
+    }
+}
+
+/// Persisted binding override for a single shortcut ID.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutBindingPref {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accelerator: Option<String>,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+}
+
+/// Global & in-app shortcut preferences persisted by command/shortcut ID.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutPreferences {
+    #[serde(default)]
+    pub bindings: HashMap<String, ShortcutBindingPref>,
+}
+
+/// Notification routing, DND, and retention preferences.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationPreferences {
+    #[serde(default = "default_true")]
+    pub in_app_enabled: bool,
+    #[serde(default = "default_true")]
+    pub windows_native_enabled: bool,
+    #[serde(default = "default_true")]
+    pub sound_enabled: bool,
+    #[serde(default = "default_dnd_mode")]
+    pub dnd_mode: String,
+    #[serde(default = "default_dnd_start_hour")]
+    pub dnd_start_hour: u8,
+    #[serde(default = "default_dnd_end_hour")]
+    pub dnd_end_hour: u8,
+    #[serde(default = "default_retention_days")]
+    pub retention_days: u16,
+    #[serde(default = "default_true")]
+    pub task_completion_notify: bool,
+    #[serde(default)]
+    pub module_overrides: HashMap<String, bool>,
+}
+
+impl Default for NotificationPreferences {
+    fn default() -> Self {
+        Self {
+            in_app_enabled: true,
+            windows_native_enabled: true,
+            sound_enabled: true,
+            dnd_mode: default_dnd_mode(),
+            dnd_start_hour: default_dnd_start_hour(),
+            dnd_end_hour: default_dnd_end_hour(),
+            retention_days: default_retention_days(),
+            task_completion_notify: true,
+            module_overrides: HashMap::new(),
+        }
+    }
+}
+
+/// Background task center preferences.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskPreferences {
+    #[serde(default = "default_true")]
+    pub notify_on_complete: bool,
+    #[serde(default = "default_true")]
+    pub notify_on_failure: bool,
+    #[serde(default = "default_max_task_history")]
+    pub max_history: u16,
+}
+
+impl Default for TaskPreferences {
+    fn default() -> Self {
+        Self {
+            notify_on_complete: true,
+            notify_on_failure: true,
+            max_history: default_max_task_history(),
         }
     }
 }
@@ -738,6 +882,162 @@ where
             .get("restoreWindowMaximized")
             .and_then(|v| v.as_bool())
             .unwrap_or(defaults.restore_window_maximized),
+        launch_on_boot: obj
+            .get("launchOnBoot")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.launch_on_boot),
+        start_minimized: obj
+            .get("startMinimized")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.start_minimized),
+        start_in_tray: obj
+            .get("startInTray")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.start_in_tray),
+        close_behavior: obj
+            .get("closeBehavior")
+            .and_then(|v| v.as_str())
+            .map(sanitize_close_behavior)
+            .unwrap_or(defaults.close_behavior),
+        tray_enabled: obj
+            .get("trayEnabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.tray_enabled),
+        background_prompt_shown: obj
+            .get("backgroundPromptShown")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.background_prompt_shown),
+    })
+}
+
+fn deserialize_shortcuts_lossy<'de, D>(deserializer: D) -> Result<ShortcutPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(ShortcutPreferences::default());
+    };
+    let mut bindings = HashMap::new();
+    if let Some(raw_map) = obj.get("bindings").and_then(|v| v.as_object()) {
+        for (id, entry) in raw_map {
+            let trimmed_id = id.trim();
+            if trimmed_id.is_empty() || trimmed_id.len() > 80 {
+                continue;
+            }
+            if let Some(entry_obj) = entry.as_object() {
+                let accelerator = entry_obj
+                    .get("accelerator")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty() && s.len() <= 64);
+                let enabled = entry_obj
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                bindings.insert(
+                    trimmed_id.to_string(),
+                    ShortcutBindingPref {
+                        accelerator,
+                        enabled,
+                    },
+                );
+            }
+        }
+    }
+    Ok(ShortcutPreferences { bindings })
+}
+
+fn deserialize_notifications_lossy<'de, D>(
+    deserializer: D,
+) -> Result<NotificationPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(NotificationPreferences::default());
+    };
+    let defaults = NotificationPreferences::default();
+    let mut module_overrides = HashMap::new();
+    if let Some(raw_map) = obj.get("moduleOverrides").and_then(|v| v.as_object()) {
+        for (k, v) in raw_map {
+            if let Some(b) = v.as_bool() {
+                let trimmed = k.trim();
+                if !trimmed.is_empty() && trimmed.len() <= 40 {
+                    module_overrides.insert(trimmed.to_string(), b);
+                }
+            }
+        }
+    }
+    Ok(NotificationPreferences {
+        in_app_enabled: obj
+            .get("inAppEnabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.in_app_enabled),
+        windows_native_enabled: obj
+            .get("windowsNativeEnabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.windows_native_enabled),
+        sound_enabled: obj
+            .get("soundEnabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.sound_enabled),
+        dnd_mode: obj
+            .get("dndMode")
+            .and_then(|v| v.as_str())
+            .map(sanitize_dnd_mode)
+            .unwrap_or(defaults.dnd_mode),
+        dnd_start_hour: obj
+            .get("dndStartHour")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u8::try_from(n).ok())
+            .map(|h| h.min(23))
+            .unwrap_or(defaults.dnd_start_hour),
+        dnd_end_hour: obj
+            .get("dndEndHour")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u8::try_from(n).ok())
+            .map(|h| h.min(23))
+            .unwrap_or(defaults.dnd_end_hour),
+        retention_days: obj
+            .get("retentionDays")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u16::try_from(n).ok())
+            .map(sanitize_retention_days)
+            .unwrap_or(defaults.retention_days),
+        task_completion_notify: obj
+            .get("taskCompletionNotify")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.task_completion_notify),
+        module_overrides,
+    })
+}
+
+fn deserialize_tasks_lossy<'de, D>(deserializer: D) -> Result<TaskPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(TaskPreferences::default());
+    };
+    let defaults = TaskPreferences::default();
+    Ok(TaskPreferences {
+        notify_on_complete: obj
+            .get("notifyOnComplete")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.notify_on_complete),
+        notify_on_failure: obj
+            .get("notifyOnFailure")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.notify_on_failure),
+        max_history: obj
+            .get("maxHistory")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u16::try_from(n).ok())
+            .map(sanitize_max_task_history)
+            .unwrap_or(defaults.max_history),
     })
 }
 
@@ -974,6 +1274,12 @@ pub struct AppSettings {
     pub accessibility: AccessibilityPreferences,
     #[serde(default, deserialize_with = "deserialize_developer_lossy")]
     pub developer: DeveloperPreferences,
+    #[serde(default, deserialize_with = "deserialize_shortcuts_lossy")]
+    pub shortcuts: ShortcutPreferences,
+    #[serde(default, deserialize_with = "deserialize_notifications_lossy")]
+    pub notifications: NotificationPreferences,
+    #[serde(default, deserialize_with = "deserialize_tasks_lossy")]
+    pub tasks: TaskPreferences,
     #[serde(default, deserialize_with = "deserialize_module_settings_lossy")]
     pub module_settings: HashMap<String, serde_json::Value>,
 }
@@ -994,6 +1300,9 @@ impl Default for AppSettings {
             locale_format: LocaleFormatPreferences::default(),
             accessibility: AccessibilityPreferences::default(),
             developer: DeveloperPreferences::default(),
+            shortcuts: ShortcutPreferences::default(),
+            notifications: NotificationPreferences::default(),
+            tasks: TaskPreferences::default(),
             module_settings: HashMap::new(),
         }
     }

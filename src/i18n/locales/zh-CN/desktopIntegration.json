@@ -1,0 +1,418 @@
+{
+  "commands": {
+    "notImplemented": "所属业务模块将在后续任务交付",
+    "notFound": "未注册该命令",
+    "desktopOnly": "仅在桌面原生运行时可用",
+    "categories": {
+      "app": "应用控制",
+      "navigation": "页面导航",
+      "appearance": "外观主题",
+      "workspace": "工作区布局",
+      "notifications": "通知中心",
+      "tasks": "后台任务",
+      "developer": "开发者",
+      "module": "业务模块"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "显示并聚焦主窗口",
+        "description": "从系统托盘或最小化状态恢复并聚焦桌面主窗口。"
+      },
+      "openCommandPalette": {
+        "title": "打开命令面板",
+        "description": "快速检索并触发已注册的应用命令与模块入口。"
+      },
+      "openSettings": {
+        "title": "打开全局设置中心",
+        "description": "直接跳转至全局设置与系统偏好页面。"
+      },
+      "toggleAlwaysOnTop": {
+        "title": "切换主窗口置顶",
+        "description": "将主窗口固定或取消固定在其他常规窗口上方。"
+      },
+      "hideToTray": {
+        "title": "隐藏主窗口到系统托盘",
+        "description": "关闭/隐藏主窗口界面并保持托盘图标驻留。"
+      },
+      "requestExit": {
+        "title": "退出应用程序",
+        "description": "安全取消进行中的示例任务并退出桌面客户端。"
+      },
+      "toggleTheme": {
+        "title": "切换亮色 / 暗色主题",
+        "description": "在当前工作区快速切换亮色与暗色主题模式。"
+      },
+      "toggleSidebar": {
+        "title": "展开 / 折叠左侧导航栏",
+        "description": "切换左侧模块导航栏的展开与紧凑图标轨道状态。"
+      },
+      "toggleInspector": {
+        "title": "显示 / 隐藏右侧检查器",
+        "description": "开关右侧结构化详情检查器面板。"
+      },
+      "toggleBottomPanel": {
+        "title": "显示 / 隐藏底部面板",
+        "description": "开关底部输出日志与运行诊断抽屉。"
+      },
+      "resetLayout": {
+        "title": "重置工作区面板布局",
+        "description": "将侧边栏、检查器与底部面板恢复默认尺寸。",
+        "confirmTitle": "确认重置工作区布局？",
+        "confirmDescription": "侧边栏、检查器与底部面板的宽高与开关状态将恢复默认值。"
+      },
+      "navOverview": {
+        "title": "前往工作台概览",
+        "description": "切换至应用首页与工具快捷工作台。"
+      },
+      "navAbout": {
+        "title": "前往关于应用",
+        "description": "查看应用版本、Tauri 运行时及多显示器环境详情。"
+      },
+      "navDevtools": {
+        "title": "前往开发者工具箱",
+        "description": "打开设计系统、窗口管理、IPC 与桌面集成验证面板。"
+      },
+      "openNotifications": {
+        "title": "打开通知中心",
+        "description": "查看历史提醒、未读通知与勿扰模式控制。"
+      },
+      "toggleDnd": {
+        "title": "切换勿扰模式",
+        "description": "开启或关闭非关键通知的弹窗与系统原生提醒。"
+      },
+      "openTasks": {
+        "title": "打开后台任务中心",
+        "description": "查看当前后台任务进度、服务状态与控制操作。"
+      },
+      "launcherOverlay": {
+        "title": "打开全局搜索浮窗",
+        "description": "桌面快速启动器浮窗（规划于 TASK-020 交付）。"
+      },
+      "clipboardOverlay": {
+        "title": "打开剪贴板历史浮窗",
+        "description": "独立剪贴板快捷面板（规划于 TASK-019 交付）。"
+      },
+      "captureRegion": {
+        "title": "区域截图",
+        "description": "屏幕区域选取与标注（规划于 TASK-021 交付）。"
+      },
+      "markAllRead": {
+        "title": "全部通知标为已读",
+        "description": "将通知中心内所有未读记录标记为已读。"
+      }
+    }
+  },
+  "palette": {
+    "title": "命令面板",
+    "searchPlaceholder": "输入命令名称、页面路由或关键词...",
+    "empty": "未找到匹配的命令。",
+    "navigationHint": "↑↓ 选择 · Enter 执行 · Esc 关闭",
+    "resultCount": "共 {{count}} 项命令"
+  },
+  "tray": {
+    "unavailable": "当前未启用系统托盘图标"
+  },
+  "shortcuts": {
+    "statusBarWarning": "{{count}} 项热键异常",
+    "scopes": {
+      "all": "全部作用域",
+      "global": "全局热键",
+      "application": "应用内",
+      "context": "上下文"
+    },
+    "status": {
+      "registered": "已注册生效",
+      "failed": "注册失败",
+      "disabled": "已停用",
+      "reserved": "预留规划",
+      "reasonPrefix": "系统状态：{{reason}}"
+    },
+    "validation": {
+      "incomplete": "请按下修饰键 + 常规按键（或功能键 F1-F24）。",
+      "reserved": "该组合为 Windows 系统保留快捷键，禁止绑定。",
+      "modifierRequired": "必须包含 Ctrl、Alt、Shift 或 Win 修饰键。",
+      "unsupportedKey": "当前按键不支持绑定为快捷键。",
+      "notFound": "未找到对应的快捷键配置项。",
+      "conflict": "与当前已启用的其他快捷键冲突。",
+      "osRegistrationFailed": "系统全局热键注册失败（可能已被其他程序占用），已自动回滚至原绑定。"
+    },
+    "recorder": {
+      "listening": "请按下快捷键...",
+      "unassigned": "未绑定",
+      "escToCancel": "Esc 取消",
+      "clickToRecord": "点击录入",
+      "clear": "清空快捷键",
+      "reset": "恢复默认"
+    },
+    "settings": {
+      "bannerTitle": "统一快捷键与命令系统",
+      "bannerDesc": "全局热键直接向 Windows 注册，若被其他程序占用将如实反馈并自动回滚；未实现业务模块的快捷键保持预留禁用状态。",
+      "sectionTitle": "快捷键绑定列表",
+      "sectionDesc": "按全局、应用内与上下文作用域管理热键绑定，输入框与编辑器编辑热键自动受到保护。",
+      "searchPlaceholder": "筛选快捷键或按键组合...",
+      "resetAll": "恢复全部默认快捷键",
+      "resetAllConfirmTitle": "确认恢复全部默认快捷键？",
+      "resetAllConfirmDesc": "将清除所有自定义快捷键并重新向系统同步默认全局热键注册状态。"
+    },
+    "conflictDialog": {
+      "title": "检测到快捷键冲突",
+      "description": "快捷键 \"{{accelerator}}\" 已被 \"{{conflictName}}\" 占用。是否停用原占用项并改为绑定到当前命令？",
+      "replaceAction": "替换原绑定并生效"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "唤醒并聚焦主窗口",
+        "description": "从系统后台或托盘状态快速显示并置前应用主窗口。"
+      },
+      "globalPalette": {
+        "title": "全局唤起命令面板",
+        "description": "可选的系统级全局命令面板热键（默认关闭以免干扰外部程序）。"
+      },
+      "launcher": {
+        "title": "全局搜索浮窗",
+        "description": "预留给 TASK-020 全局搜索与启动器模块。"
+      },
+      "clipboard": {
+        "title": "剪贴板历史浮窗",
+        "description": "预留给 TASK-019 剪贴板管理模块。"
+      },
+      "captureRegion": {
+        "title": "区域截图",
+        "description": "预留给 TASK-021 截图录屏模块。"
+      },
+      "captureScreen": {
+        "title": "全屏截图",
+        "description": "预留给 TASK-021 截图录屏模块。"
+      },
+      "recordStart": {
+        "title": "开始录屏",
+        "description": "预留给 TASK-021 截图录屏模块。"
+      },
+      "recordStop": {
+        "title": "停止录屏",
+        "description": "预留给 TASK-021 截图录屏模块。"
+      },
+      "openSettings": {
+        "title": "打开全局设置中心",
+        "description": "快速导航至全局设置管理页面。"
+      },
+      "commandPalette": {
+        "title": "打开命令面板",
+        "description": "在应用内部唤起快速命令检索面板。"
+      },
+      "quickSearch": {
+        "title": "快捷搜索 / 命令入口",
+        "description": "与侧边栏顶部搜索框同步打开命令面板。"
+      },
+      "toggleSidebar": {
+        "title": "折叠 / 展开左侧导航栏",
+        "description": "快速切换左侧模块导航栏的显示宽度。"
+      },
+      "toggleInspector": {
+        "title": "显示 / 隐藏右侧检查器",
+        "description": "切换右侧属性与详情检查器面板。"
+      },
+      "toggleBottomPanel": {
+        "title": "显示 / 隐藏底部面板",
+        "description": "切换底部输出日志与运行诊断面板。"
+      },
+      "toggleTheme": {
+        "title": "切换亮暗主题",
+        "description": "在亮色与暗色视觉主题间即时切换。"
+      },
+      "openNotifications": {
+        "title": "打开通知中心",
+        "description": "打开右侧通知记录抽屉。"
+      },
+      "openTasks": {
+        "title": "打开后台任务中心",
+        "description": "打开后台任务队列与服务状态抽屉。"
+      },
+      "moduleSearch": {
+        "title": "模块内表格筛选搜索",
+        "description": "预留给 TASK-015+ 业务数据表格上下文搜索。"
+      },
+      "moduleRefresh": {
+        "title": "刷新当前模块数据",
+        "description": "预留给 TASK-015+ 业务工作区数据刷新。"
+      },
+      "closeTab": {
+        "title": "关闭当前工作区标签页",
+        "description": "预留给 TASK-018+ 多标签工作区关闭操作。"
+      }
+    }
+  },
+  "notifications": {
+    "bell": {
+      "tooltip": "通知中心（{{count}} 条未读）",
+      "dndTooltip": "勿扰模式已开启（{{count}} 条未读）"
+    },
+    "center": {
+      "title": "通知中心",
+      "description": "统一管理应用内提醒、消息去重计数、敏感字段脱敏与勿扰路由策略。",
+      "filterAll": "全部",
+      "filterUnread": "未读",
+      "emptyTitle": "暂无通知记录",
+      "emptyDescription": "后台任务完成、单实例唤醒与系统通知记录将汇聚展示于此。"
+    },
+    "dnd": {
+      "activeBadge": "勿扰已开启",
+      "quickToggle": "开启勿扰",
+      "modes": {
+        "off": "关闭",
+        "on": "始终开启",
+        "scheduled": "定时勿扰"
+      }
+    },
+    "actions": {
+      "markAllRead": "全部已读",
+      "clearAll": "清空全部",
+      "markRead": "标为已读",
+      "markUnread": "标为未读",
+      "open": "查看详情"
+    },
+    "levels": {
+      "all": "全部级别",
+      "info": "信息",
+      "success": "成功",
+      "warning": "警告",
+      "error": "错误"
+    },
+    "settings": {
+      "capabilityTitle": "通知通道与系统能力检测",
+      "capabilitySupported": "当前桌面环境支持 Windows 原生通知与统一应用内通知中心。",
+      "capabilityFallback": "当前环境不支持 Windows 原生系统通知，将自动降级为应用内 Toast 与通知中心。",
+      "channelsTitle": "通知通道与勿扰策略",
+      "channelsDesc": "管理应用内通知历史、Windows 原生 Toast 以及定时免打扰时段。",
+      "inAppTitle": "记录到应用内通知中心",
+      "inAppDesc": "保留可筛选、可回溯的历史通知记录并支持按保留天数自动清理。",
+      "nativeTitle": "发送 Windows 原生通知",
+      "nativeDesc": "在受支持的 Windows 桌面上调用原生通知中心提示关键状态。",
+      "soundTitle": "通知提示音偏好",
+      "soundDesc": "触发原生通知时允许使用系统默认提示音。",
+      "dndTitle": "勿扰模式 (DND)",
+      "dndDesc": "开启后静默非关键弹窗与原生提醒，但仍保留通知中心历史归档。",
+      "dndScheduleTitle": "定时勿扰时段",
+      "dndScheduleDesc": "在每日指定起止小时范围内自动进入勿扰状态。",
+      "retentionTitle": "通知保留天数",
+      "retentionDesc": "自动清理超过指定保留天数的历史通知记录。",
+      "retentionDaysOption": "{{days}} 天",
+      "testTitle": "验证通知分发链路",
+      "testDesc": "依据当前通道、勿扰与脱敏规则发送一条测试通知。",
+      "sendTest": "发送测试通知",
+      "openCenter": "打开通知中心"
+    },
+    "testSample": {
+      "title": "测试通知",
+      "message": "应用内通知、防抖去重与历史持久化链路运行正常。"
+    }
+  },
+  "tasks": {
+    "center": {
+      "title": "后台任务与服务中心",
+      "description": "统一展示可取消/暂停的有限后台任务与常驻模块服务状态。",
+      "filterAll": "全部",
+      "filterActive": "进行中",
+      "tasksHeading": "后台任务列表",
+      "emptyTitle": "暂无后台任务",
+      "emptyDescription": "后续批量扫描、网络测试与验证任务的真实进度与控制入口将显示于此。"
+    },
+    "services": {
+      "heading": "长生命周期模块服务",
+      "empty": "当前暂无运行中的常驻业务服务（FRP 隧道、剪贴板监听与监控采集将于 TASK-016+ 接入）。"
+    },
+    "serviceStatus": {
+      "stopped": "已停止",
+      "starting": "启动中",
+      "running": "运行中",
+      "degraded": "降级运行",
+      "error": "异常"
+    },
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "pausing": "暂停中",
+      "paused": "已暂停",
+      "cancelling": "取消中",
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "failed": "已失败",
+      "interrupted": "已中断",
+      "indeterminate": "执行中"
+    },
+    "actions": {
+      "pause": "暂停",
+      "resume": "继续",
+      "cancel": "取消",
+      "retry": "重试",
+      "clearCompleted": "清理已结束",
+      "openCenter": "打开任务中心"
+    },
+    "devSample": {
+      "badge": "开发验证任务",
+      "standardTitle": "示例进度任务",
+      "indeterminateTitle": "示例不确定进度任务",
+      "failTitle": "示例失败回滚任务",
+      "browserDescription": "在浏览器预览环境中演示状态机转换的验证任务。"
+    },
+    "notifications": {
+      "completedTitle": "任务已完成：{{title}}",
+      "completedBody": "后台执行已顺利完成。",
+      "failedTitle": "任务失败：{{title}}",
+      "failedBody": "后台任务执行过程中发生异常并中止。"
+    },
+    "settings": {
+      "sectionTitle": "后台任务通知与历史上限",
+      "sectionDesc": "配置任务终态提醒开关与任务中心历史记录保留数量。",
+      "notifyOnCompleteTitle": "任务完成时通知",
+      "notifyOnCompleteDesc": "仅在任务达到已完成状态时发送一条汇总提醒（不在每个进度点刷屏）。",
+      "notifyOnFailureTitle": "任务失败时通知",
+      "notifyOnFailureDesc": "后台任务异常失败时发送告警提示。",
+      "maxHistoryTitle": "最大保留任务记录数",
+      "maxHistoryDesc": "限制任务中心列表中保留的已结束任务上限。"
+    }
+  },
+  "lifecycle": {
+    "singleInstanceTitle": "已聚焦主窗口",
+    "singleInstanceBody": "检测到已有 Desktop Tools 实例正在运行，已为您唤起主窗口。",
+    "exitCommandConfirmTitle": "确认退出 Desktop Tools？",
+    "exitCommandConfirmDescription": "将通知并等待活动中的示例任务安全停止后关闭应用。",
+    "exitDialog": {
+      "title": "关闭主窗口",
+      "description": "请选择将主窗口最小化到 Windows 系统托盘，还是彻底退出应用。",
+      "activeTasksTitle": "仍有后台任务正在运行",
+      "activeTasksDescription": "当前共有 {{count}} 个后台任务仍在运行中。建议最小化到托盘继续执行，或强制取消后退出。",
+      "rememberChoice": "记住我的选择，后续关闭主窗口时不再询问",
+      "minimizeToTray": "最小化到托盘",
+      "exitApp": "直接退出",
+      "forceExit": "取消任务并退出"
+    }
+  },
+  "devtools": {
+    "title": "桌面公共交互系统验证台",
+    "description": "实时联调全局快捷键、命令面板、系统托盘、开机自启、单实例唤醒、通知去重脱敏与后台任务状态机。",
+    "shortcutsTitle": "命令与快捷键验证",
+    "openPalette": "打开命令面板",
+    "recorderTestLabel": "快捷键录入组件沙盒测试",
+    "noGlobalStatusInBrowser": "全局操作系统热键状态仅在 Tauri 桌面原生运行时（pnpm tauri:dev）可用。",
+    "lifecycleTitle": "托盘、自启与单实例状态",
+    "desktopRuntime": "Tauri 桌面原生",
+    "browserRuntime": "浏览器预览",
+    "trayState": "系统托盘状态",
+    "autostartState": "系统自启状态",
+    "active": "运行中",
+    "inactive": "未启用",
+    "enabled": "已开启",
+    "disabled": "已关闭",
+    "autostartToggle": "开机自启开关",
+    "hideToTray": "最小化到托盘",
+    "testClosePrompt": "触发关闭确认",
+    "singleInstanceInfo": "单实例锁：{{active}} · 启动参数数：{{count}}",
+    "notificationsTitle": "通知中心与勿扰测试",
+    "capabilitySummary": "原生通知支持：{{supported}} · 权限状态：{{state}}",
+    "tasksTitle": "后台任务状态机测试",
+    "startStandardTask": "启动确定进度示例",
+    "startIndeterminateTask": "启动不确定进度示例",
+    "startFailingTask": "启动失败测试示例"
+  }
+}

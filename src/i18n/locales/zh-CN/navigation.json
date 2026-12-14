@@ -152,7 +152,8 @@
     "tabs": {
       "windows": "窗口管理预览",
       "designSystem": "设计系统与组件",
-      "ipc": "IPC 通信诊断"
+      "ipc": "IPC 通信诊断",
+      "desktopIntegration": "快捷键、托盘与任务"
     }
   },
   "windowPreview": {

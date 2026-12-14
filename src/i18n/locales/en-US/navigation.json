@@ -152,7 +152,8 @@
     "tabs": {
       "windows": "Window Management",
       "designSystem": "Design System & UI",
-      "ipc": "IPC Diagnostics"
+      "ipc": "IPC Diagnostics",
+      "desktopIntegration": "Shortcuts, Tray & Tasks"
     }
   },
   "windowPreview": {

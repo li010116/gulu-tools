@@ -27,6 +27,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     errors: async () => ({ default: zhCNErrors }),
     theme: () => import('./locales/zh-CN/theme.json'),
     designSystem: () => import('./locales/zh-CN/designSystem.json'),
+    desktopIntegration: () => import('./locales/zh-CN/desktopIntegration.json'),
   },
   'zh-TW': {
     common: () => import('./locales/zh-TW/common.json'),
@@ -36,6 +37,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     errors: () => import('./locales/zh-TW/errors.json'),
     theme: () => import('./locales/zh-TW/theme.json'),
     designSystem: () => import('./locales/zh-TW/designSystem.json'),
+    desktopIntegration: () => import('./locales/zh-TW/desktopIntegration.json'),
   },
   'en-US': {
     common: async () => ({ default: enUSCommon }),
@@ -45,6 +47,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     errors: async () => ({ default: enUSErrors }),
     theme: () => import('./locales/en-US/theme.json'),
     designSystem: () => import('./locales/en-US/designSystem.json'),
+    desktopIntegration: () => import('./locales/en-US/desktopIntegration.json'),
   },
 };
 

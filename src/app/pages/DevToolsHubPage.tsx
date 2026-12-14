@@ -1,4 +1,4 @@
-import { AppWindow, FlaskConical, Palette, Terminal } from 'lucide-react';
+import { AppWindow, FlaskConical, Keyboard, Palette, Terminal } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/desktop';
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import { IpcVerifyPage } from './IpcVerifyPage';
 import { DesignSystemPreviewPage } from './design-system/DesignSystemPreviewPage';
+import { DesktopIntegrationSection } from './devtools/DesktopIntegrationSection';
 import { WindowManagerPreviewSection } from './devtools/WindowManagerPreviewSection';
 
 /**
@@ -40,6 +41,10 @@ export function DevToolsHubPage(): ReactElement {
               <Terminal className="size-3.5" />
               {t('navigation:devtoolsPage.tabs.ipc')}
             </TabsTab>
+            <TabsTab value="desktopIntegration">
+              <Keyboard className="size-3.5" />
+              {t('navigation:devtoolsPage.tabs.desktopIntegration')}
+            </TabsTab>
           </TabsList>
 
           <TabsPanel value="windows">
@@ -52,6 +57,10 @@ export function DevToolsHubPage(): ReactElement {
 
           <TabsPanel value="ipc">
             <IpcVerifyPage />
+          </TabsPanel>
+
+          <TabsPanel value="desktopIntegration">
+            <DesktopIntegrationSection />
           </TabsPanel>
         </Tabs>
       </div>

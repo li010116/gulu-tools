@@ -16,6 +16,9 @@ import {
   DEFAULT_DEVELOPER_PREFS,
   DEFAULT_GENERAL_PREFS,
   DEFAULT_LOCALE_FORMAT_PREFS,
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_SHORTCUT_PREFS,
+  DEFAULT_TASK_PREFS,
   stripSensitiveKeysClient,
   useDensityStore,
   useEffectsStore,
@@ -45,6 +48,9 @@ export interface ClientExportBundle {
     readonly localeFormat: unknown;
     readonly accessibility: unknown;
     readonly developer: unknown;
+    readonly shortcuts?: unknown;
+    readonly notifications?: unknown;
+    readonly tasks?: unknown;
     readonly moduleSettings: Record<string, unknown>;
   };
 }
@@ -114,6 +120,9 @@ export function buildClientExportBundleJson(): {
       localeFormat: settings.localeFormat,
       accessibility: settings.accessibility,
       developer: settings.developer,
+      shortcuts: settings.shortcuts,
+      notifications: settings.notifications,
+      tasks: settings.tasks,
       moduleSettings: cleanModuleSettings,
     },
   };
@@ -281,6 +290,27 @@ export async function applyImportBundleJson(
     await settingsStore.updateDeveloper({
       ...DEFAULT_DEVELOPER_PREFS,
       ...(s.developer as Record<string, unknown>),
+    });
+  }
+  if (wants('shortcuts') && s.shortcuts && typeof s.shortcuts === 'object') {
+    const bindings = (s.shortcuts as { bindings?: unknown }).bindings;
+    await settingsStore.updateShortcuts({
+      bindings:
+        bindings && typeof bindings === 'object'
+          ? (bindings as typeof DEFAULT_SHORTCUT_PREFS.bindings)
+          : DEFAULT_SHORTCUT_PREFS.bindings,
+    });
+  }
+  if (wants('notifications') && s.notifications && typeof s.notifications === 'object') {
+    await settingsStore.updateNotifications({
+      ...DEFAULT_NOTIFICATION_PREFS,
+      ...(s.notifications as Record<string, unknown>),
+    });
+  }
+  if (wants('tasks') && s.tasks && typeof s.tasks === 'object') {
+    await settingsStore.updateTasks({
+      ...DEFAULT_TASK_PREFS,
+      ...(s.tasks as Record<string, unknown>),
     });
   }
 }

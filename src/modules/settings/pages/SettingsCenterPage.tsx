@@ -26,9 +26,12 @@ import {
 } from '../sections/AppearanceAndLocalePanels';
 import {
   GeneralSettingsPanel,
-  ShortcutsNotificationsPanel,
   WindowWorkspaceSettingsPanel,
 } from '../sections/GeneralAndWorkspacePanels';
+import {
+  NotificationsSettingsPanel,
+  ShortcutsSettingsPanel,
+} from '../sections/ShortcutsAndNotificationsPanels';
 import {
   AboutSettingsPanel,
   AdvancedSettingsPanel,
@@ -227,10 +230,10 @@ export function SettingsCenterPage(): ReactElement {
               <DataStoragePanel highlightedId={highlightedId} />
             ) : null}
             {activeCategory === 'shortcuts' ? (
-              <ShortcutsNotificationsPanel mode="shortcuts" />
+              <ShortcutsSettingsPanel highlightedId={highlightedId} />
             ) : null}
             {activeCategory === 'notifications' ? (
-              <ShortcutsNotificationsPanel mode="notifications" />
+              <NotificationsSettingsPanel highlightedId={highlightedId} />
             ) : null}
             {activeCategory === 'modules' ? <ModuleSettingsPanel /> : null}
             {activeCategory === 'advanced' ? (

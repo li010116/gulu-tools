@@ -32,6 +32,9 @@ export {
   DEFAULT_DEVELOPER_PREFS,
   DEFAULT_GENERAL_PREFS,
   DEFAULT_LOCALE_FORMAT_PREFS,
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_SHORTCUT_PREFS,
+  DEFAULT_TASK_PREFS,
   SETTINGS_BROADCAST_CHANNEL,
   SETTINGS_MIRROR_STORAGE_KEY,
   sanitizeEditorFontSizeClient,
@@ -48,3 +51,15 @@ export {
   type ThemeBroadcastMessage,
 } from './useThemeStore';
 export { useWindowStore } from './useWindowStore';
+export {
+  useShortcutStore,
+  type EffectiveShortcutBinding,
+  type ShortcutUpdateOutcome,
+} from './useShortcutStore';
+export {
+  registerNotificationToastBridge,
+  useNotificationStore,
+  type ToastBridge,
+} from './useNotificationStore';
+export { useTaskStore } from './useTaskStore';
+export { useLifecycleStore } from './useLifecycleStore';

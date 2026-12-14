@@ -1,23 +1,188 @@
-use tauri::{Emitter, Manager, WindowEvent};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 use crate::core::density::DensityManagerState;
 use crate::core::effects::EffectsManagerState;
-use crate::core::events::EVENT_WINDOW_STATE_CHANGED;
+use crate::core::error::AppResult;
+use crate::core::events::{
+    EVENT_EXIT_CONFIRMATION, EVENT_HIDDEN_TO_TRAY, EVENT_SINGLE_INSTANCE,
+    EVENT_WINDOW_STATE_CHANGED,
+};
 use crate::core::locale::{apply_native_chrome_locale_to_window, LocaleManagerState};
 use crate::core::logging::{log_event, LogLevel};
 use crate::core::settings::SettingsManagerState;
+use crate::core::shortcuts::{
+    build_global_shortcut_plugin, unregister_all_global_shortcuts, wake_main_window,
+    ShortcutManagerState,
+};
+use crate::core::tasks::TaskManagerState;
 use crate::core::theme::{
     apply_native_theme_to_window, broadcast_theme_state, ResolvedTheme, ThemeManagerState,
 };
+use crate::core::tray::{destroy_system_tray, ensure_system_tray, TrayManagerState};
 use crate::core::window::{
-    emit_window_closed, emit_window_focused, LayoutManagerState, WindowManagerState,
-    MAIN_WINDOW_LABEL,
+    emit_window_closed, emit_window_focused, is_valid_identifier, LayoutManagerState,
+    WindowManagerState, MAIN_WINDOW_LABEL,
 };
 use crate::platform::windows::display::{clamp_bounds_to_monitors, collect_monitor_infos};
 use crate::platform::windows::locale::detect_windows_user_locale;
 use crate::platform::windows::material::apply_native_window_backdrop;
 use crate::platform::windows::theme::detect_windows_system_theme;
 use crate::platform::windows::window::{apply_clamped_window_bounds, read_window_logical_bounds};
+use crate::storage::settings::load_settings;
+
+#[derive(Debug, Default)]
+pub struct LifecycleState {
+    exiting: AtomicBool,
+    launch_args: Mutex<Vec<String>>,
+}
+
+impl LifecycleState {
+    pub fn is_exiting(&self) -> bool {
+        self.exiting.load(Ordering::SeqCst)
+    }
+
+    pub fn mark_exiting(&self) {
+        self.exiting.store(true, Ordering::SeqCst);
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SingleInstancePayload {
+    pub args: Vec<String>,
+    pub wake_main: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExitConfirmationPayload {
+    pub close_behavior: String,
+    pub tray_active: bool,
+    pub active_task_count: usize,
+    pub can_hide_to_tray: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LifecycleStatusDto {
+    pub single_instance_active: bool,
+    pub launch_args: Vec<String>,
+    pub tray_active: bool,
+    pub active_task_count: usize,
+}
+
+/// Strictly validates external launch arguments from CLI or single-instance forwarding.
+/// Rejects arbitrary URLs, shell arguments, or unrecognized tokens.
+pub fn sanitize_launch_args<I, S>(raw_args: I) -> Vec<String>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut sanitized = Vec::new();
+    for raw in raw_args {
+        let arg = raw.as_ref().trim();
+        match arg {
+            "--autostart" | "--minimized" | "--tray" => {
+                if !sanitized.iter().any(|existing| existing == arg) {
+                    sanitized.push(arg.to_string());
+                }
+            }
+            _ if arg.starts_with("--module=") => {
+                let module_id = arg.trim_start_matches("--module=").trim();
+                if is_valid_identifier(module_id) {
+                    sanitized.push(format!("--module={module_id}"));
+                }
+            }
+            _ => {}
+        }
+    }
+    sanitized
+}
+
+pub fn request_clean_exit(app: &AppHandle, force: bool) {
+    let active_tasks = app
+        .try_state::<TaskManagerState>()
+        .map(|s| s.active_count())
+        .unwrap_or(0);
+
+    if !force && active_tasks > 0 {
+        let close_behavior = app
+            .try_state::<SettingsManagerState>()
+            .and_then(|s| s.general_snapshot().ok())
+            .map(|g| g.close_behavior)
+            .unwrap_or_else(|| "ask".to_string());
+        let tray_active = app
+            .try_state::<TrayManagerState>()
+            .map(|s| s.is_active())
+            .unwrap_or(false);
+        wake_main_window(app);
+        let _ = app.emit(
+            EVENT_EXIT_CONFIRMATION,
+            ExitConfirmationPayload {
+                close_behavior,
+                tray_active,
+                active_task_count: active_tasks,
+                can_hide_to_tray: tray_active,
+            },
+        );
+        return;
+    }
+
+    if let Some(lifecycle) = app.try_state::<LifecycleState>() {
+        lifecycle.mark_exiting();
+    }
+
+    if let Some(tasks) = app.try_state::<TaskManagerState>() {
+        tasks.cancel_all_for_exit();
+    }
+
+    unregister_all_global_shortcuts(app);
+    destroy_system_tray(app);
+
+    let all_windows: Vec<_> = app.webview_windows().into_values().collect();
+    for win in all_windows {
+        let _ = win.close();
+    }
+
+    log_event(
+        LogLevel::Info,
+        "core::lifecycle",
+        "Desktop Tools shutting down cleanly",
+    );
+    app.exit(0);
+}
+
+#[tauri::command]
+pub fn app_request_exit(app: AppHandle, force: bool) -> AppResult<()> {
+    request_clean_exit(&app, force);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn app_get_lifecycle_status(
+    app: AppHandle,
+    lifecycle: State<'_, LifecycleState>,
+    tray_state: State<'_, TrayManagerState>,
+    task_state: State<'_, TaskManagerState>,
+) -> AppResult<LifecycleStatusDto> {
+    let args = lifecycle
+        .launch_args
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default();
+    let tray_status = tray_state.snapshot()?;
+    let _ = app;
+    Ok(LifecycleStatusDto {
+        single_instance_active: true,
+        launch_args: args,
+        tray_active: tray_status.active,
+        active_task_count: task_state.active_count(),
+    })
+}
 
 pub fn run() {
     log_event(
@@ -26,9 +191,35 @@ pub fn run() {
         "Starting Desktop Tools application",
     );
 
+    let initial_launch_args = sanitize_launch_args(std::env::args().skip(1));
+
     let builder = tauri::Builder::default()
-        .setup(|app| {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            let safe_args = sanitize_launch_args(argv.iter().skip(1));
+            let silent = safe_args
+                .iter()
+                .any(|a| a == "--tray" || a == "--minimized");
+            if !silent {
+                wake_main_window(app);
+            }
+            let _ = app.emit(
+                EVENT_SINGLE_INSTANCE,
+                SingleInstancePayload {
+                    args: safe_args,
+                    wake_main: !silent,
+                },
+            );
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--autostart"]),
+        ))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(build_global_shortcut_plugin())
+        .setup(move |app| {
             let config_dir = app.path().app_config_dir().ok();
+            let loaded_settings = config_dir.as_deref().map(load_settings).unwrap_or_default();
+
             let initial_system_theme = detect_windows_system_theme().unwrap_or_else(|| {
                 app.get_webview_window(MAIN_WINDOW_LABEL)
                     .and_then(|win| win.theme().ok())
@@ -45,41 +236,15 @@ pub fn run() {
             let window_state = WindowManagerState::initialize(config_dir.clone());
             let layout_state = LayoutManagerState::initialize(config_dir.clone());
             let settings_state = SettingsManagerState::initialize(config_dir);
+            let shortcut_state = ShortcutManagerState::new();
+            let tray_state = TrayManagerState::default();
+            let task_state = TaskManagerState::default();
+            let lifecycle_state = LifecycleState {
+                exiting: AtomicBool::new(false),
+                launch_args: Mutex::new(initial_launch_args.clone()),
+            };
 
-            if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-                let placement = window_state.saved_main_placement();
-                let general_prefs = settings_state.general_snapshot().unwrap_or_default();
-                if general_prefs.restore_window_bounds {
-                    if let Some(saved_bounds) = placement.main_bounds {
-                        let monitors = collect_monitor_infos(&main_window);
-                        let clamped = clamp_bounds_to_monitors(saved_bounds, &monitors, 800, 600);
-                        apply_clamped_window_bounds(&main_window, clamped);
-                    }
-                }
-                if placement.main_always_on_top {
-                    let _ = main_window.set_always_on_top(true);
-                }
-                if general_prefs.restore_window_maximized && placement.main_maximized {
-                    let _ = main_window.maximize();
-                }
-
-                if let Ok(theme_snap) = theme_state.snapshot(None) {
-                    apply_native_theme_to_window(&main_window, theme_snap.mode);
-                    let effective = apply_native_window_backdrop(
-                        &main_window,
-                        placement.native_backdrop,
-                        theme_snap.mode,
-                        theme_snap.system_theme,
-                    );
-                    window_state.set_native_backdrop_pref(MAIN_WINDOW_LABEL, effective);
-                }
-                if let Ok(locale_snap) = locale_state.snapshot(None) {
-                    apply_native_chrome_locale_to_window(&main_window, locale_snap.resolved_locale);
-                }
-
-                let _ = main_window.show();
-                let _ = main_window.set_focus();
-            }
+            let general_prefs = settings_state.general_snapshot().unwrap_or_default();
 
             app.manage(theme_state);
             app.manage(locale_state);
@@ -88,6 +253,74 @@ pub fn run() {
             app.manage(window_state);
             app.manage(layout_state);
             app.manage(settings_state);
+            app.manage(shortcut_state);
+            app.manage(tray_state);
+            app.manage(task_state);
+            app.manage(lifecycle_state);
+
+            let tray_status = ensure_system_tray(app.handle(), general_prefs.tray_enabled);
+            if let Some(shortcuts) = app.try_state::<ShortcutManagerState>() {
+                shortcuts.sync_from_settings(app.handle(), &loaded_settings);
+            }
+
+            if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
+                if let Some(win_mgr) = app.try_state::<WindowManagerState>() {
+                    let placement = win_mgr.saved_main_placement();
+                    if general_prefs.restore_window_bounds {
+                        if let Some(saved_bounds) = placement.main_bounds {
+                            let monitors = collect_monitor_infos(&main_window);
+                            let clamped =
+                                clamp_bounds_to_monitors(saved_bounds, &monitors, 800, 600);
+                            apply_clamped_window_bounds(&main_window, clamped);
+                        }
+                    }
+                    if placement.main_always_on_top {
+                        let _ = main_window.set_always_on_top(true);
+                    }
+                    if general_prefs.restore_window_maximized && placement.main_maximized {
+                        let _ = main_window.maximize();
+                    }
+
+                    if let Some(theme_mgr) = app.try_state::<ThemeManagerState>() {
+                        if let Ok(theme_snap) = theme_mgr.snapshot(None) {
+                            apply_native_theme_to_window(&main_window, theme_snap.mode);
+                            let effective = apply_native_window_backdrop(
+                                &main_window,
+                                placement.native_backdrop,
+                                theme_snap.mode,
+                                theme_snap.system_theme,
+                            );
+                            win_mgr.set_native_backdrop_pref(MAIN_WINDOW_LABEL, effective);
+                        }
+                    }
+                }
+
+                if let Some(locale_mgr) = app.try_state::<LocaleManagerState>() {
+                    if let Ok(locale_snap) = locale_mgr.snapshot(None) {
+                        apply_native_chrome_locale_to_window(
+                            &main_window,
+                            locale_snap.resolved_locale,
+                        );
+                    }
+                }
+
+                let is_autostart = initial_launch_args.iter().any(|a| a == "--autostart");
+                let force_tray = initial_launch_args.iter().any(|a| a == "--tray");
+                let force_min = initial_launch_args.iter().any(|a| a == "--minimized");
+
+                if (force_tray || (is_autostart && general_prefs.start_in_tray))
+                    && tray_status.active
+                {
+                    let _ = main_window.hide();
+                } else if force_min || (is_autostart && general_prefs.start_minimized) {
+                    let _ = main_window.show();
+                    let _ = main_window.minimize();
+                } else {
+                    let _ = main_window.show();
+                    let _ = main_window.set_focus();
+                }
+            }
+
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -177,18 +410,56 @@ pub fn run() {
                         }
                     }
                 }
-                WindowEvent::CloseRequested { .. } => {
+                WindowEvent::CloseRequested { api, .. } => {
                     if label == MAIN_WINDOW_LABEL {
-                        // Cleanly close secondary windows when main application window exits
-                        let other_windows: Vec<_> = app_handle
-                            .webview_windows()
-                            .into_iter()
-                            .filter(|(other_label, _)| other_label != MAIN_WINDOW_LABEL)
-                            .map(|(_, win)| win)
-                            .collect();
-                        for win in other_windows {
-                            let _ = win.close();
+                        let already_exiting = app_handle
+                            .try_state::<LifecycleState>()
+                            .map(|s| s.is_exiting())
+                            .unwrap_or(false);
+                        if already_exiting {
+                            return;
                         }
+
+                        let close_behavior = app_handle
+                            .try_state::<SettingsManagerState>()
+                            .and_then(|s| s.general_snapshot().ok())
+                            .map(|g| g.close_behavior)
+                            .unwrap_or_else(|| "ask".to_string());
+                        let tray_active = app_handle
+                            .try_state::<TrayManagerState>()
+                            .map(|s| s.is_active())
+                            .unwrap_or(false);
+                        let active_task_count = app_handle
+                            .try_state::<TaskManagerState>()
+                            .map(|s| s.active_count())
+                            .unwrap_or(0);
+
+                        if close_behavior == "minimize-to-tray" && tray_active {
+                            api.prevent_close();
+                            if let Some(win) = app_handle.get_webview_window(MAIN_WINDOW_LABEL) {
+                                let _ = win.hide();
+                                let _ = app_handle.emit(EVENT_HIDDEN_TO_TRAY, true);
+                            }
+                            return;
+                        }
+
+                        if close_behavior == "exit" && active_task_count == 0 {
+                            api.prevent_close();
+                            request_clean_exit(app_handle, true);
+                            return;
+                        }
+
+                        // Ask user via ExitConfirmationDialog (when "ask", active tasks > 0, or tray unavailable)
+                        api.prevent_close();
+                        let _ = app_handle.emit(
+                            EVENT_EXIT_CONFIRMATION,
+                            ExitConfirmationPayload {
+                                close_behavior,
+                                tray_active,
+                                active_task_count,
+                                can_hide_to_tray: tray_active,
+                            },
+                        );
                     }
                 }
                 WindowEvent::Destroyed => {
@@ -243,6 +514,9 @@ pub fn run() {
             crate::core::settings::settings_update_locale_format,
             crate::core::settings::settings_update_accessibility,
             crate::core::settings::settings_update_developer,
+            crate::core::settings::settings_update_shortcuts,
+            crate::core::settings::settings_update_notifications,
+            crate::core::settings::settings_update_tasks,
             crate::core::settings::settings_update_module_config,
             crate::core::settings::settings_reset_category,
             crate::core::settings::settings_get_storage_info,
@@ -253,6 +527,24 @@ pub fn run() {
             crate::core::settings::settings_preview_import_bundle,
             crate::core::settings::settings_pick_import_file_with_dialog,
             crate::core::settings::settings_apply_import_bundle,
+            crate::core::shortcuts::shortcut_list_global,
+            crate::core::shortcuts::shortcut_update_global,
+            crate::core::tray::tray_get_status,
+            crate::core::tray::tray_set_enabled,
+            crate::core::tray::tray_hide_main_window,
+            crate::core::notifications::notification_get_capabilities,
+            crate::core::notifications::notification_send_native,
+            crate::core::tasks::task_list,
+            crate::core::tasks::task_create_dev_sample,
+            crate::core::tasks::task_cancel,
+            crate::core::tasks::task_pause,
+            crate::core::tasks::task_resume,
+            crate::core::tasks::task_retry,
+            crate::core::tasks::task_clear_completed,
+            crate::platform::windows::autostart::autostart_get_status,
+            crate::platform::windows::autostart::autostart_set_enabled,
+            app_request_exit,
+            app_get_lifecycle_status,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {
@@ -262,5 +554,24 @@ pub fn run() {
             &format!("Application runtime terminated with error: {err}"),
         );
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_external_launch_args_strictly() {
+        let out = sanitize_launch_args([
+            "--autostart",
+            "--module=process",
+            "--module=../evil",
+            "--exec=cmd.exe",
+            "https://evil.invalid",
+            "--minimized",
+            "--autostart",
+        ]);
+        assert_eq!(out, vec!["--autostart", "--module=process", "--minimized"]);
     }
 }

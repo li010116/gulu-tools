@@ -40,5 +40,13 @@
     "futureSchemaDowngraded": "导入文件来自更高版本 Schema，未识别字段已安全跳过。",
     "corruptedFallback": "部分损坏的配置项已回退至安全默认值。",
     "readFallback": "读取配置文件失败，已保留安全默认配置。"
+  },
+  "shortcuts": {
+    "invalidFormat": "快捷键格式无效，请至少包含修饰键或功能键。",
+    "reservedSystem": "该组合属于 Windows 系统保留快捷键，禁止注册。",
+    "osRegistrationConflict": "系统全局热键注册失败，可能已被其他正在运行的程序占用。",
+    "osRegistrationConflictReverted": "系统全局热键注册失败（可能已被其他程序占用），已自动回滚至原有效绑定。",
+    "unknownId": "未知的全局快捷键标识符。",
+    "internalConflict": "与工具箱内其他已启用的全局快捷键冲突。"
   }
 }

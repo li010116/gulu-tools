@@ -1,5 +1,9 @@
 export { InspectorPanel, type InspectorPanelProps } from './inspector/InspectorPanel';
 export {
+  ExitConfirmationDialog,
+  type ExitConfirmationDialogProps,
+} from './lifecycle/ExitConfirmationDialog';
+export {
   AppSidebar,
   type AppSidebarProps,
   type SidebarNavGroup,

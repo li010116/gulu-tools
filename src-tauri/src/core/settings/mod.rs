@@ -23,11 +23,13 @@ use crate::platform::windows::dialog::{
 use crate::platform::windows::material::apply_native_window_backdrop;
 use crate::storage::settings::{
     build_sanitized_export_bundle, load_settings, load_settings_with_migration,
-    parse_and_validate_import_bundle, sanitize_accent_color, sanitize_editor_font_size,
-    sanitize_start_route, sanitize_ui_font_scale, save_settings, settings_file_path,
-    strip_sensitive_keys_from_value, update_settings, AccessibilityPreferences, AppSettings,
-    AppearancePreferences, DeveloperPreferences, GeneralPreferences, ImportPreviewResult,
-    LocaleFormatPreferences, SettingsMigrationInfo,
+    parse_and_validate_import_bundle, sanitize_accent_color, sanitize_close_behavior,
+    sanitize_dnd_mode, sanitize_editor_font_size, sanitize_max_task_history,
+    sanitize_retention_days, sanitize_start_route, sanitize_ui_font_scale, save_settings,
+    settings_file_path, strip_sensitive_keys_from_value, update_settings, AccessibilityPreferences,
+    AppSettings, AppearancePreferences, DeveloperPreferences, GeneralPreferences,
+    ImportPreviewResult, LocaleFormatPreferences, NotificationPreferences, SettingsMigrationInfo,
+    ShortcutBindingPref, ShortcutPreferences, TaskPreferences,
 };
 
 const MAX_IMPORT_BUNDLE_BYTES: u64 = 2 * 1024 * 1024;
@@ -41,6 +43,9 @@ pub struct SettingsStateDto {
     pub locale_format: LocaleFormatPreferences,
     pub accessibility: AccessibilityPreferences,
     pub developer: DeveloperPreferences,
+    pub shortcuts: ShortcutPreferences,
+    pub notifications: NotificationPreferences,
+    pub tasks: TaskPreferences,
     pub module_settings: HashMap<String, serde_json::Value>,
     pub migration: SettingsMigrationInfo,
     pub revision: u64,
@@ -57,6 +62,12 @@ pub struct UpdateGeneralSettingsRequest {
     pub record_recent_modules: Option<bool>,
     pub restore_window_bounds: Option<bool>,
     pub restore_window_maximized: Option<bool>,
+    pub launch_on_boot: Option<bool>,
+    pub start_minimized: Option<bool>,
+    pub start_in_tray: Option<bool>,
+    pub close_behavior: Option<String>,
+    pub tray_enabled: Option<bool>,
+    pub background_prompt_shown: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -92,6 +103,34 @@ pub struct UpdateAccessibilitySettingsRequest {
 pub struct UpdateDeveloperSettingsRequest {
     pub developer_mode_enabled: Option<bool>,
     pub diagnostic_log_level: Option<DiagnosticLogLevel>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateShortcutSettingsRequest {
+    pub bindings: HashMap<String, ShortcutBindingPref>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateNotificationSettingsRequest {
+    pub in_app_enabled: Option<bool>,
+    pub windows_native_enabled: Option<bool>,
+    pub sound_enabled: Option<bool>,
+    pub dnd_mode: Option<String>,
+    pub dnd_start_hour: Option<u8>,
+    pub dnd_end_hour: Option<u8>,
+    pub retention_days: Option<u16>,
+    pub task_completion_notify: Option<bool>,
+    pub module_overrides: Option<HashMap<String, bool>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateTaskSettingsRequest {
+    pub notify_on_complete: Option<bool>,
+    pub notify_on_failure: Option<bool>,
+    pub max_history: Option<u16>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -166,6 +205,9 @@ struct SettingsInner {
     locale_format: LocaleFormatPreferences,
     accessibility: AccessibilityPreferences,
     developer: DeveloperPreferences,
+    shortcuts: ShortcutPreferences,
+    notifications: NotificationPreferences,
+    tasks: TaskPreferences,
     module_settings: HashMap<String, serde_json::Value>,
     migration: SettingsMigrationInfo,
     revision: u64,
@@ -194,6 +236,9 @@ impl SettingsManagerState {
                 locale_format: settings.locale_format,
                 accessibility: settings.accessibility,
                 developer: settings.developer,
+                shortcuts: settings.shortcuts,
+                notifications: settings.notifications,
+                tasks: settings.tasks,
                 module_settings: settings.module_settings,
                 migration,
                 revision: 1,
@@ -210,6 +255,9 @@ impl SettingsManagerState {
             locale_format: inner.locale_format.clone(),
             accessibility: inner.accessibility.clone(),
             developer: inner.developer.clone(),
+            shortcuts: inner.shortcuts.clone(),
+            notifications: inner.notifications.clone(),
+            tasks: inner.tasks.clone(),
             module_settings: inner.module_settings.clone(),
             migration: inner.migration.clone(),
             revision: inner.revision,
@@ -248,6 +296,9 @@ impl SettingsManagerState {
         guard.locale_format = settings.locale_format.clone();
         guard.accessibility = settings.accessibility.clone();
         guard.developer = settings.developer.clone();
+        guard.shortcuts = settings.shortcuts.clone();
+        guard.notifications = settings.notifications.clone();
+        guard.tasks = settings.tasks.clone();
         guard.module_settings = settings.module_settings.clone();
         guard.revision = guard.revision.saturating_add(1);
         set_runtime_log_level(guard.developer.diagnostic_log_level);
@@ -281,6 +332,24 @@ impl SettingsManagerState {
         }
         if let Some(v) = req.restore_window_maximized {
             next.restore_window_maximized = v;
+        }
+        if let Some(v) = req.launch_on_boot {
+            next.launch_on_boot = v;
+        }
+        if let Some(v) = req.start_minimized {
+            next.start_minimized = v;
+        }
+        if let Some(v) = req.start_in_tray {
+            next.start_in_tray = v;
+        }
+        if let Some(cb) = req.close_behavior {
+            next.close_behavior = sanitize_close_behavior(&cb);
+        }
+        if let Some(v) = req.tray_enabled {
+            next.tray_enabled = v;
+        }
+        if let Some(v) = req.background_prompt_shown {
+            next.background_prompt_shown = v;
         }
 
         let changed = guard.general != next;
@@ -452,6 +521,130 @@ impl SettingsManagerState {
         Ok((Self::build_dto(&guard, origin_window), changed))
     }
 
+    pub fn update_shortcuts(
+        &self,
+        req: UpdateShortcutSettingsRequest,
+        origin_window: Option<String>,
+    ) -> AppResult<(SettingsStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let mut bindings = HashMap::new();
+        for (k, v) in req.bindings {
+            let trimmed_id = k.trim();
+            if trimmed_id.is_empty() || trimmed_id.len() > 80 {
+                continue;
+            }
+            let accel = v
+                .accelerator
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty() && s.len() <= 64);
+            bindings.insert(
+                trimmed_id.to_string(),
+                ShortcutBindingPref {
+                    accelerator: accel,
+                    enabled: v.enabled,
+                },
+            );
+        }
+        let next = ShortcutPreferences { bindings };
+        let changed = guard.shortcuts != next;
+        if changed {
+            guard.shortcuts = next.clone();
+            guard.revision = guard.revision.saturating_add(1);
+            if let Some(ref config_dir) = guard.config_dir {
+                update_settings(config_dir, |s| s.shortcuts = next)?;
+            }
+        }
+        Ok((Self::build_dto(&guard, origin_window), changed))
+    }
+
+    pub fn update_notifications(
+        &self,
+        req: UpdateNotificationSettingsRequest,
+        origin_window: Option<String>,
+    ) -> AppResult<(SettingsStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let mut next = guard.notifications.clone();
+        if let Some(v) = req.in_app_enabled {
+            next.in_app_enabled = v;
+        }
+        if let Some(v) = req.windows_native_enabled {
+            next.windows_native_enabled = v;
+        }
+        if let Some(v) = req.sound_enabled {
+            next.sound_enabled = v;
+        }
+        if let Some(mode) = req.dnd_mode {
+            next.dnd_mode = sanitize_dnd_mode(&mode);
+        }
+        if let Some(h) = req.dnd_start_hour {
+            next.dnd_start_hour = h.min(23);
+        }
+        if let Some(h) = req.dnd_end_hour {
+            next.dnd_end_hour = h.min(23);
+        }
+        if let Some(days) = req.retention_days {
+            next.retention_days = sanitize_retention_days(days);
+        }
+        if let Some(v) = req.task_completion_notify {
+            next.task_completion_notify = v;
+        }
+        if let Some(overrides) = req.module_overrides {
+            let mut sanitized = HashMap::new();
+            for (k, v) in overrides {
+                let trimmed = k.trim();
+                if !trimmed.is_empty() && trimmed.len() <= 40 {
+                    sanitized.insert(trimmed.to_string(), v);
+                }
+            }
+            next.module_overrides = sanitized;
+        }
+        let changed = guard.notifications != next;
+        if changed {
+            guard.notifications = next.clone();
+            guard.revision = guard.revision.saturating_add(1);
+            if let Some(ref config_dir) = guard.config_dir {
+                update_settings(config_dir, |s| s.notifications = next)?;
+            }
+        }
+        Ok((Self::build_dto(&guard, origin_window), changed))
+    }
+
+    pub fn update_tasks(
+        &self,
+        req: UpdateTaskSettingsRequest,
+        origin_window: Option<String>,
+    ) -> AppResult<(SettingsStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let mut next = guard.tasks.clone();
+        if let Some(v) = req.notify_on_complete {
+            next.notify_on_complete = v;
+        }
+        if let Some(v) = req.notify_on_failure {
+            next.notify_on_failure = v;
+        }
+        if let Some(max_hist) = req.max_history {
+            next.max_history = sanitize_max_task_history(max_hist);
+        }
+        let changed = guard.tasks != next;
+        if changed {
+            guard.tasks = next.clone();
+            guard.revision = guard.revision.saturating_add(1);
+            if let Some(ref config_dir) = guard.config_dir {
+                update_settings(config_dir, |s| s.tasks = next)?;
+            }
+        }
+        Ok((Self::build_dto(&guard, origin_window), changed))
+    }
+
     pub fn update_module_config(
         &self,
         module_id: &str,
@@ -551,6 +744,15 @@ fn sync_all_runtime_managers(
             let _ = app.emit(EVENT_LAYOUT_CHANGED, dto);
         }
     }
+
+    if let Some(shortcut_mgr) = app.try_state::<crate::core::shortcuts::ShortcutManagerState>() {
+        shortcut_mgr.sync_from_settings(app, settings);
+        if let Ok(statuses) = shortcut_mgr.list_statuses() {
+            let _ = app.emit(crate::core::events::EVENT_SHORTCUTS_CHANGED, statuses);
+        }
+    }
+
+    crate::core::tray::ensure_system_tray(app, settings.general.tray_enabled);
 
     let settings_mgr = app
         .try_state::<SettingsManagerState>()
@@ -679,6 +881,51 @@ pub fn settings_update_developer(
 }
 
 #[tauri::command]
+pub fn settings_update_shortcuts(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, SettingsManagerState>,
+    patch: UpdateShortcutSettingsRequest,
+) -> AppResult<SettingsStateDto> {
+    let origin = Some(window.label().to_string());
+    let (dto, changed) = state.update_shortcuts(patch, origin)?;
+    if changed {
+        broadcast_settings_state(&app, &dto);
+    }
+    Ok(dto)
+}
+
+#[tauri::command]
+pub fn settings_update_notifications(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, SettingsManagerState>,
+    patch: UpdateNotificationSettingsRequest,
+) -> AppResult<SettingsStateDto> {
+    let origin = Some(window.label().to_string());
+    let (dto, changed) = state.update_notifications(patch, origin)?;
+    if changed {
+        broadcast_settings_state(&app, &dto);
+    }
+    Ok(dto)
+}
+
+#[tauri::command]
+pub fn settings_update_tasks(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, SettingsManagerState>,
+    patch: UpdateTaskSettingsRequest,
+) -> AppResult<SettingsStateDto> {
+    let origin = Some(window.label().to_string());
+    let (dto, changed) = state.update_tasks(patch, origin)?;
+    if changed {
+        broadcast_settings_state(&app, &dto);
+    }
+    Ok(dto)
+}
+
+#[tauri::command]
 pub fn settings_update_module_config(
     app: AppHandle,
     window: WebviewWindow,
@@ -726,6 +973,9 @@ pub fn settings_reset_category(
         }
         "accessibility" => s.accessibility = defaults.accessibility.clone(),
         "developer" => s.developer = defaults.developer.clone(),
+        "shortcuts" => s.shortcuts = defaults.shortcuts.clone(),
+        "notifications" => s.notifications = defaults.notifications.clone(),
+        "tasks" => s.tasks = defaults.tasks.clone(),
         "modules" => s.module_settings.clear(),
         "all" => {
             let preserved_bounds = s.window_placement.main_bounds;

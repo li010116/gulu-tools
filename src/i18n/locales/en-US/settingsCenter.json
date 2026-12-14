@@ -188,28 +188,43 @@
     "clearRecent": "Clear History",
     "clearRecentConfirmTitle": "Clear recent history?",
     "clearRecentConfirmDesc": "Removes recorded recent module visits and last workspace route. Your settings and pinned tools remain intact.",
-    "reservedStartupTitle": "Planned OS Integration Settings",
-    "reservedStartupDesc": "These behaviors require system tray and OS startup integration in TASK-013 and remain disabled until implemented.",
-    "reserved": {
+    "startup": {
+      "sectionTitle": "Startup, Tray & Window Close",
+      "sectionDesc": "Controls Windows startup registration, tray visibility, single-instance protection, and main window close behavior.",
+      "autostartMismatch": "OS mismatch",
+      "repairAutostart": "Sync OS state",
+      "trayActive": "Active",
+      "trayInactive": "Inactive",
+      "singleInstanceActive": "Active",
+      "singleInstanceDesktopOnly": "Desktop Only",
       "launchOnBoot": {
         "title": "Launch at Windows Startup",
-        "desc": "Will register user-scope startup entry once system lifecycle service lands."
+        "desc": "Registers a user-scope autostart entry in Windows without elevation."
       },
       "startMinimized": {
         "title": "Start Minimized",
-        "desc": "Will launch hidden into the notification area when tray support is added."
+        "desc": "Minimizes the main window when launched automatically."
       },
-      "closeToTray": {
-        "title": "Minimize to Tray on Close",
-        "desc": "Will keep background services running in the system tray."
+      "startInTray": {
+        "title": "Start in System Tray",
+        "desc": "Starts hidden in the notification area while keeping the tray menu available."
+      },
+      "trayEnabled": {
+        "title": "Show System Tray Icon",
+        "desc": "Displays the localized tray icon and quick action menu in the Windows notification area."
+      },
+      "closeBehavior": {
+        "title": "When Closing Main Window",
+        "desc": "Choose whether closing the main window minimizes to tray, exits directly, or prompts each time."
+      },
+      "closeModes": {
+        "ask": "Ask Every Time",
+        "minimizeToTray": "Minimize to Tray",
+        "exit": "Exit Application"
       },
       "singleInstance": {
         "title": "Single Instance Enforcement",
-        "desc": "Will focus the existing main window when launched a second time."
-      },
-      "trayResident": {
-        "title": "Show System Tray Icon",
-        "desc": "Will provide localized quick menu and window restore actions."
+        "desc": "Focuses the existing main window when launched a second time."
       }
     }
   },

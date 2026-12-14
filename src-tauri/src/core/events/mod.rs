@@ -10,6 +10,15 @@ pub const EVENT_WINDOW_CREATED: &str = "app:window-created";
 pub const EVENT_WINDOW_CLOSED: &str = "app:window-closed";
 pub const EVENT_WINDOW_FOCUSED: &str = "app:window-focused";
 pub const EVENT_WINDOW_STATE_CHANGED: &str = "app:window-state-changed";
+pub const EVENT_SHORTCUT_TRIGGERED: &str = "app:shortcut-triggered";
+pub const EVENT_SHORTCUTS_CHANGED: &str = "app:shortcuts-changed";
+pub const EVENT_TRAY_CHANGED: &str = "app:tray-changed";
+pub const EVENT_SINGLE_INSTANCE: &str = "app:single-instance-activated";
+pub const EVENT_EXIT_CONFIRMATION: &str = "app:exit-confirmation-requested";
+pub const EVENT_HIDDEN_TO_TRAY: &str = "app:window-hidden-to-tray";
+pub const EVENT_TASK_UPDATED: &str = "app:task-updated";
+pub const EVENT_SERVICE_UPDATED: &str = "app:service-updated";
+pub const EVENT_COMMAND_TRIGGERED: &str = "app:command-triggered";
 
 /// Typed event payload envelope aligned with frontend event protocol.
 #[derive(Debug, Clone, Serialize)]

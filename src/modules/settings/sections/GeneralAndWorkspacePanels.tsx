@@ -1,10 +1,8 @@
-import { AlertCircle, Bell, Keyboard, PinOff, RotateCcw, Trash2 } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { AlertTriangle, CheckCircle2, PinOff, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { findModuleById, MODULE_NAVIGATION_ITEMS } from '@/app/navigation';
-import { ShortcutLabel } from '@/components/desktop';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DangerDialog } from '@/components/ui/confirm-dialog';
@@ -17,8 +15,14 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { translateDynamicKey } from '@/i18n';
-import { isTauriRuntime, type NativeWindowBackdrop } from '@/shared/ipc';
-import { DEFAULT_GENERAL_PREFS, useLayoutStore, useSettingsStore, useWindowStore } from '@/stores';
+import { isTauriRuntime, type CloseBehaviorMode, type NativeWindowBackdrop } from '@/shared/ipc';
+import {
+  DEFAULT_GENERAL_PREFS,
+  useLayoutStore,
+  useLifecycleStore,
+  useSettingsStore,
+  useWindowStore,
+} from '@/stores';
 import { SettingRow, SettingSection } from '../components/SettingControlPrimitives';
 
 const BACKDROP_OPTIONS: readonly NativeWindowBackdrop[] = ['none', 'mica', 'mica-alt', 'acrylic'];
@@ -39,7 +43,16 @@ export function GeneralSettingsPanel({
   const togglePinnedModule = useLayoutStore((s) => s.togglePinnedModule);
   const clearRecentModules = useLayoutStore((s) => s.clearRecentModules);
 
+  const autostartStatus = useLifecycleStore((s) => s.autostartStatus);
+  const trayStatus = useLifecycleStore((s) => s.trayStatus);
+  const lifecycleStatus = useLifecycleStore((s) => s.lifecycleStatus);
+  const lifecycleBusy = useLifecycleStore((s) => s.busy);
+
   const [confirmClearRecent, setConfirmClearRecent] = useState(false);
+
+  useEffect(() => {
+    void useLifecycleStore.getState().refreshDesktopIntegration();
+  }, []);
 
   const startRouteOptions = MODULE_NAVIGATION_ITEMS.filter(
     (item) => item.id === 'overview' || item.isBusinessModule,
@@ -70,7 +83,16 @@ export function GeneralSettingsPanel({
             value={general.defaultStartRoute}
           >
             <SelectTrigger className="w-52" size="sm">
-              <SelectValue />
+              <SelectValue>
+                {(() => {
+                  const activeOpt = startRouteOptions.find(
+                    (opt) => opt.path === general.defaultStartRoute,
+                  );
+                  return activeOpt
+                    ? translateDynamicKey(activeOpt.labelKey)
+                    : general.defaultStartRoute;
+                })()}
+              </SelectValue>
             </SelectTrigger>
             <SelectPopup>
               {startRouteOptions.map((item) => (
@@ -210,28 +232,157 @@ export function GeneralSettingsPanel({
       </SettingSection>
 
       <SettingSection
-        description={t('settingsCenter:general.reservedStartupDesc')}
-        title={t('settingsCenter:general.reservedStartupTitle')}
+        description={t('settingsCenter:general.startup.sectionDesc')}
+        title={t('settingsCenter:general.startup.sectionTitle')}
       >
-        {(
-          [
-            'launchOnBoot',
-            'startMinimized',
-            'closeToTray',
-            'singleInstance',
-            'trayResident',
-          ] as const
-        ).map((key) => (
-          <SettingRow
-            availability="reserved-future"
-            description={t(`settingsCenter:general.reserved.${key}.desc`)}
-            key={key}
-            reservedTask="TASK-013"
-            title={t(`settingsCenter:general.reserved.${key}.title`)}
+        <SettingRow
+          description={t('settingsCenter:general.startup.launchOnBoot.desc')}
+          highlighted={highlightedId === 'setting-general-launchOnBoot'}
+          id="setting-general-launchOnBoot"
+          modified={general.launchOnBoot !== DEFAULT_GENERAL_PREFS.launchOnBoot}
+          title={t('settingsCenter:general.startup.launchOnBoot.title')}
+          onReset={() => void useLifecycleStore.getState().setAutostartEnabled(false)}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {autostartStatus.mismatch ? (
+              <>
+                <Badge size="sm" variant="warning">
+                  <AlertTriangle aria-hidden="true" className="size-3" />
+                  {t('settingsCenter:general.startup.autostartMismatch')}
+                </Badge>
+                <Button
+                  disabled={lifecycleBusy}
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    void useLifecycleStore
+                      .getState()
+                      .setAutostartEnabled(autostartStatus.userPreference)
+                  }
+                >
+                  {t('settingsCenter:general.startup.repairAutostart')}
+                </Button>
+              </>
+            ) : null}
+            <Switch
+              checked={
+                isTauriRuntime() && autostartStatus.supported
+                  ? autostartStatus.osEnabled
+                  : general.launchOnBoot
+              }
+              disabled={lifecycleBusy}
+              onCheckedChange={(checked) =>
+                void useLifecycleStore.getState().setAutostartEnabled(checked)
+              }
+            />
+          </div>
+        </SettingRow>
+
+        <SettingRow
+          description={t('settingsCenter:general.startup.startMinimized.desc')}
+          modified={general.startMinimized !== DEFAULT_GENERAL_PREFS.startMinimized}
+          title={t('settingsCenter:general.startup.startMinimized.title')}
+          onReset={() =>
+            void updateGeneral({ startMinimized: DEFAULT_GENERAL_PREFS.startMinimized })
+          }
+        >
+          <Switch
+            checked={general.startMinimized}
+            onCheckedChange={(checked) => void updateGeneral({ startMinimized: checked })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          description={t('settingsCenter:general.startup.startInTray.desc')}
+          modified={general.startInTray !== DEFAULT_GENERAL_PREFS.startInTray}
+          title={t('settingsCenter:general.startup.startInTray.title')}
+          onReset={() => void updateGeneral({ startInTray: DEFAULT_GENERAL_PREFS.startInTray })}
+        >
+          <Switch
+            checked={general.startInTray}
+            disabled={!general.trayEnabled}
+            onCheckedChange={(checked) => void updateGeneral({ startInTray: checked })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          description={t('settingsCenter:general.startup.trayEnabled.desc')}
+          highlighted={highlightedId === 'setting-general-trayEnabled'}
+          id="setting-general-trayEnabled"
+          modified={general.trayEnabled !== DEFAULT_GENERAL_PREFS.trayEnabled}
+          title={t('settingsCenter:general.startup.trayEnabled.title')}
+          onReset={() =>
+            void useLifecycleStore.getState().setTrayEnabled(DEFAULT_GENERAL_PREFS.trayEnabled)
+          }
+        >
+          <div className="flex items-center gap-2">
+            {isTauriRuntime() ? (
+              <Badge size="sm" variant={trayStatus.active ? 'success' : 'secondary'}>
+                {trayStatus.active
+                  ? t('settingsCenter:general.startup.trayActive')
+                  : t('settingsCenter:general.startup.trayInactive')}
+              </Badge>
+            ) : null}
+            <Switch
+              checked={general.trayEnabled}
+              disabled={lifecycleBusy}
+              onCheckedChange={(checked) =>
+                void useLifecycleStore.getState().setTrayEnabled(checked)
+              }
+            />
+          </div>
+        </SettingRow>
+
+        <SettingRow
+          description={t('settingsCenter:general.startup.closeBehavior.desc')}
+          highlighted={highlightedId === 'setting-general-closeBehavior'}
+          id="setting-general-closeBehavior"
+          modified={general.closeBehavior !== DEFAULT_GENERAL_PREFS.closeBehavior}
+          title={t('settingsCenter:general.startup.closeBehavior.title')}
+          onReset={() => void updateGeneral({ closeBehavior: DEFAULT_GENERAL_PREFS.closeBehavior })}
+        >
+          <Select
+            value={general.closeBehavior}
+            onValueChange={(val) => {
+              if (val) void updateGeneral({ closeBehavior: val as CloseBehaviorMode });
+            }}
           >
-            <Switch checked={false} disabled />
-          </SettingRow>
-        ))}
+            <SelectTrigger className="w-52" size="sm">
+              <SelectValue>
+                {general.closeBehavior === 'minimize-to-tray'
+                  ? t('settingsCenter:general.startup.closeModes.minimizeToTray')
+                  : general.closeBehavior === 'exit'
+                    ? t('settingsCenter:general.startup.closeModes.exit')
+                    : t('settingsCenter:general.startup.closeModes.ask')}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value="ask">
+                {t('settingsCenter:general.startup.closeModes.ask')}
+              </SelectItem>
+              <SelectItem disabled={!general.trayEnabled} value="minimize-to-tray">
+                {t('settingsCenter:general.startup.closeModes.minimizeToTray')}
+              </SelectItem>
+              <SelectItem value="exit">
+                {t('settingsCenter:general.startup.closeModes.exit')}
+              </SelectItem>
+            </SelectPopup>
+          </Select>
+        </SettingRow>
+
+        <SettingRow
+          description={t('settingsCenter:general.startup.singleInstance.desc')}
+          title={t('settingsCenter:general.startup.singleInstance.title')}
+        >
+          <Badge size="sm" variant={lifecycleStatus.singleInstanceActive ? 'success' : 'outline'}>
+            {lifecycleStatus.singleInstanceActive ? (
+              <CheckCircle2 aria-hidden="true" className="size-3" />
+            ) : null}
+            {lifecycleStatus.singleInstanceActive
+              ? t('settingsCenter:general.startup.singleInstanceActive')
+              : t('settingsCenter:general.startup.singleInstanceDesktopOnly')}
+          </Badge>
+        </SettingRow>
       </SettingSection>
 
       <DangerDialog
@@ -383,98 +534,6 @@ export function WindowWorkspaceSettingsPanel({
             <RotateCcw className="size-3.5" />
             {t('navigation:workbench.resetLayout')}
           </Button>
-        </SettingRow>
-      </SettingSection>
-    </div>
-  );
-}
-
-export function ShortcutsNotificationsPanel({
-  mode,
-}: {
-  readonly mode: 'shortcuts' | 'notifications';
-}): ReactElement {
-  const { t } = useTranslation('settingsCenter');
-
-  if (mode === 'shortcuts') {
-    return (
-      <div className="space-y-(--dt-space-section)">
-        <Alert variant="info">
-          <Keyboard aria-hidden="true" />
-          <AlertTitle>{t('shortcuts.protocolTitle')}</AlertTitle>
-          <AlertDescription>{t('shortcuts.protocolDesc')}</AlertDescription>
-        </Alert>
-
-        <SettingSection title={t('shortcuts.activeBuiltInTitle')}>
-          <SettingRow
-            description={t('shortcuts.openSettingsDesc')}
-            title={t('shortcuts.openSettingsTitle')}
-          >
-            <div className="flex items-center gap-2">
-              <Badge size="sm" variant="success">
-                {t('common.active')}
-              </Badge>
-              <ShortcutLabel keys="Ctrl+," />
-            </div>
-          </SettingRow>
-          <SettingRow
-            description={t('shortcuts.systemMenuDesc')}
-            title={t('shortcuts.systemMenuTitle')}
-          >
-            <div className="flex items-center gap-2">
-              <Badge size="sm" variant="success">
-                {t('common.active')}
-              </Badge>
-              <ShortcutLabel keys="Alt+Space" />
-            </div>
-          </SettingRow>
-          <SettingRow
-            availability="reserved-future"
-            description={t('shortcuts.globalLauncherDesc')}
-            reservedTask="TASK-013 / TASK-017"
-            title={t('shortcuts.globalLauncherTitle')}
-          >
-            <ShortcutLabel keys="Ctrl+K" />
-          </SettingRow>
-        </SettingSection>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-(--dt-space-section)">
-      <Alert variant="info">
-        <Bell aria-hidden="true" />
-        <AlertTitle>{t('notifications.protocolTitle')}</AlertTitle>
-        <AlertDescription>{t('notifications.protocolDesc')}</AlertDescription>
-      </Alert>
-
-      <SettingSection
-        description={t('notifications.safetyRuleDesc')}
-        title={t('notifications.safetyRuleTitle')}
-      >
-        {(['inAppToast', 'windowsNative', 'sound', 'dndMode', 'moduleSubscriptions'] as const).map(
-          (key) => (
-            <SettingRow
-              availability="reserved-future"
-              description={t(`notifications.items.${key}.desc`)}
-              key={key}
-              reservedTask="TASK-013"
-              title={t(`notifications.items.${key}.title`)}
-            >
-              <Switch checked={false} disabled />
-            </SettingRow>
-          ),
-        )}
-
-        <SettingRow
-          description={t('notifications.criticalSafetyDesc')}
-          title={t('notifications.criticalSafetyTitle')}
-        >
-          <Badge size="sm" variant="warning">
-            <AlertCircle className="size-3" />
-            {t('notifications.alwaysEnforced')}
-          </Badge>
         </SettingRow>
       </SettingSection>
     </div>

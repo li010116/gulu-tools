@@ -1,0 +1,418 @@
+{
+  "commands": {
+    "notImplemented": "Planned for an upcoming module task",
+    "notFound": "Command is not registered",
+    "desktopOnly": "Available only in desktop runtime",
+    "categories": {
+      "app": "Application",
+      "navigation": "Navigation",
+      "appearance": "Appearance",
+      "workspace": "Workspace",
+      "notifications": "Notifications",
+      "tasks": "Tasks",
+      "developer": "Developer",
+      "module": "Modules"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "Show & Focus Main Window",
+        "description": "Restores the main desktop window from tray or minimized state."
+      },
+      "openCommandPalette": {
+        "title": "Open Command Palette",
+        "description": "Search and trigger registered application commands."
+      },
+      "openSettings": {
+        "title": "Open Settings Center",
+        "description": "Navigate directly to application preferences."
+      },
+      "toggleAlwaysOnTop": {
+        "title": "Toggle Always on Top",
+        "description": "Pins or unpins the main window above other windows."
+      },
+      "hideToTray": {
+        "title": "Hide Main Window to Tray",
+        "description": "Hides the main window while keeping the system tray active."
+      },
+      "requestExit": {
+        "title": "Exit Application",
+        "description": "Stops background sample tasks cleanly and exits the app."
+      },
+      "toggleTheme": {
+        "title": "Toggle Light / Dark Theme",
+        "description": "Switches the active theme between light and dark mode."
+      },
+      "toggleSidebar": {
+        "title": "Toggle Navigation Sidebar",
+        "description": "Expands or collapses the left module sidebar."
+      },
+      "toggleInspector": {
+        "title": "Toggle Right Inspector",
+        "description": "Shows or hides the right detail inspector panel."
+      },
+      "toggleBottomPanel": {
+        "title": "Toggle Bottom Panel",
+        "description": "Shows or hides the bottom workspace output panel."
+      },
+      "resetLayout": {
+        "title": "Reset Workspace Layout",
+        "description": "Restores default panel sizes and visibility.",
+        "confirmTitle": "Reset workspace layout?",
+        "confirmDescription": "Sidebar, inspector, and bottom panel dimensions will revert to defaults."
+      },
+      "navOverview": {
+        "title": "Go to Workbench Overview",
+        "description": "Opens the Overview start workspace."
+      },
+      "navAbout": {
+        "title": "Go to About Application",
+        "description": "Displays version, runtime, and monitor details."
+      },
+      "navDevtools": {
+        "title": "Go to Developer Workbench",
+        "description": "Opens component, design system, and desktop integration diagnostics."
+      },
+      "openNotifications": {
+        "title": "Open Notification Center",
+        "description": "Views recent in-app alerts, unread items, and DND controls."
+      },
+      "toggleDnd": {
+        "title": "Toggle Do Not Disturb",
+        "description": "Toggles manual Do Not Disturb mode for non-critical notifications."
+      },
+      "openTasks": {
+        "title": "Open Background Task Center",
+        "description": "Inspects active background tasks, services, and progress."
+      },
+      "launcherOverlay": {
+        "title": "Quick Search Overlay",
+        "description": "Global quick launcher overlay (scheduled for TASK-020)."
+      },
+      "clipboardOverlay": {
+        "title": "Clipboard History Overlay",
+        "description": "Floating clipboard picker (scheduled for TASK-019)."
+      },
+      "captureRegion": {
+        "title": "Region Screenshot",
+        "description": "Interactive screen region capture (scheduled for TASK-021)."
+      },
+      "markAllRead": {
+        "title": "Mark All Notifications Read",
+        "description": "Marks all unread items in Notification Center as read."
+      }
+    }
+  },
+  "palette": {
+    "title": "Command Palette",
+    "searchPlaceholder": "Type a command, route, or keyword...",
+    "empty": "No matching commands found.",
+    "navigationHint": "↑↓ Navigate · Enter Execute · Esc Close",
+    "resultCount": "{{count}} commands"
+  },
+  "tray": {
+    "unavailable": "System tray icon is currently disabled"
+  },
+  "shortcuts": {
+    "statusBarWarning": "{{count}} shortcut issue",
+    "scopes": {
+      "all": "All Scopes",
+      "global": "Global",
+      "application": "In-App",
+      "context": "Context"
+    },
+    "status": {
+      "registered": "Registered",
+      "failed": "Registration Failed",
+      "disabled": "Disabled",
+      "reserved": "Reserved",
+      "reasonPrefix": "OS status: {{reason}}"
+    },
+    "validation": {
+      "incomplete": "Press a modifier + key combination (or function key).",
+      "reserved": "This shortcut is reserved by Windows and cannot be bound.",
+      "modifierRequired": "Must include Ctrl, Alt, Shift, or Win modifier.",
+      "unsupportedKey": "This key is not supported for shortcut bindings.",
+      "notFound": "Shortcut entry not found.",
+      "conflict": "Conflicts with another active shortcut.",
+      "osRegistrationFailed": "System hotkey registration failed (possibly occupied by another program); reverted to previous binding."
+    },
+    "recorder": {
+      "listening": "Press keys...",
+      "unassigned": "Unassigned",
+      "escToCancel": "Esc to cancel",
+      "clickToRecord": "Click to record",
+      "clear": "Clear shortcut",
+      "reset": "Reset to default"
+    },
+    "settings": {
+      "bannerTitle": "Unified Shortcut & Command System",
+      "bannerDesc": "Global shortcuts interact with Windows OS hooks directly and roll back automatically if occupied. Future module shortcuts remain disabled until implemented.",
+      "sectionTitle": "Shortcut Bindings",
+      "sectionDesc": "Configure global, application, and context shortcuts cleanly without overriding text editing.",
+      "searchPlaceholder": "Filter shortcuts...",
+      "resetAll": "Reset All Shortcuts",
+      "resetAllConfirmTitle": "Reset all shortcut bindings?",
+      "resetAllConfirmDesc": "Restores default global and in-app keybindings and re-syncs OS registrations."
+    },
+    "conflictDialog": {
+      "title": "Shortcut Conflict Detected",
+      "description": "\"{{accelerator}}\" is already assigned to \"{{conflictName}}\". Replace that binding and assign it here?",
+      "replaceAction": "Disable Conflict & Assign"
+    },
+    "items": {
+      "showMainWindow": {
+        "title": "Wake Main Window",
+        "description": "Global hotkey to restore and focus the main desktop window."
+      },
+      "globalPalette": {
+        "title": "Global Command Palette",
+        "description": "Optional global hotkey to open the Command Palette from anywhere."
+      },
+      "launcher": {
+        "title": "Global Search Overlay",
+        "description": "Reserved for TASK-020 quick search window."
+      },
+      "clipboard": {
+        "title": "Clipboard Floating Panel",
+        "description": "Reserved for TASK-019 clipboard manager."
+      },
+      "captureRegion": {
+        "title": "Capture Screen Region",
+        "description": "Reserved for TASK-021 screenshot tool."
+      },
+      "captureScreen": {
+        "title": "Capture Full Screen",
+        "description": "Reserved for TASK-021 screenshot tool."
+      },
+      "recordStart": {
+        "title": "Start Screen Recording",
+        "description": "Reserved for TASK-021 recorder."
+      },
+      "recordStop": {
+        "title": "Stop Screen Recording",
+        "description": "Reserved for TASK-021 recorder."
+      },
+      "openSettings": {
+        "title": "Open Settings Center",
+        "description": "Opens the unified application Settings Center."
+      },
+      "commandPalette": {
+        "title": "Open Command Palette",
+        "description": "Opens the quick command launcher inside the app."
+      },
+      "quickSearch": {
+        "title": "Quick Search / Command Palette",
+        "description": "Opens the command search bar from anywhere in the shell."
+      },
+      "toggleSidebar": {
+        "title": "Toggle Left Sidebar",
+        "description": "Expands or collapses the primary module navigation sidebar."
+      },
+      "toggleInspector": {
+        "title": "Toggle Right Inspector",
+        "description": "Shows or hides the right context inspector panel."
+      },
+      "toggleBottomPanel": {
+        "title": "Toggle Bottom Panel",
+        "description": "Shows or hides the bottom workspace output panel."
+      },
+      "toggleTheme": {
+        "title": "Toggle Light / Dark Theme",
+        "description": "Switches theme cleanly inside the current workspace."
+      },
+      "openNotifications": {
+        "title": "Open Notification Center",
+        "description": "Opens the notification history drawer."
+      },
+      "openTasks": {
+        "title": "Open Task Center",
+        "description": "Opens the background tasks and services drawer."
+      },
+      "moduleSearch": {
+        "title": "Filter Active Module Table",
+        "description": "Reserved context shortcut for TASK-015+ data views."
+      },
+      "moduleRefresh": {
+        "title": "Refresh Active Module Data",
+        "description": "Reserved context shortcut for TASK-015+ modules."
+      },
+      "closeTab": {
+        "title": "Close Active Workspace Tab",
+        "description": "Reserved context shortcut for TASK-018+ multi-tab workspaces."
+      }
+    }
+  },
+  "notifications": {
+    "bell": {
+      "tooltip": "Notifications ({{count}} unread)",
+      "dndTooltip": "Do Not Disturb active ({{count}} unread)"
+    },
+    "center": {
+      "title": "Notification Center",
+      "description": "Centralized alert history with deduplication, sensitive field masking, and DND routing.",
+      "filterAll": "All",
+      "filterUnread": "Unread",
+      "emptyTitle": "No notifications",
+      "emptyDescription": "Task completions, desktop lifecycle events, and system alerts appear here."
+    },
+    "dnd": {
+      "activeBadge": "DND Active",
+      "quickToggle": "Enable DND",
+      "modes": {
+        "off": "Off",
+        "on": "Always On",
+        "scheduled": "Scheduled"
+      }
+    },
+    "actions": {
+      "markAllRead": "Mark All Read",
+      "clearAll": "Clear All",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "open": "Open"
+    },
+    "levels": {
+      "all": "All Levels",
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    },
+    "settings": {
+      "capabilityTitle": "Notification Routing & System Capability",
+      "capabilitySupported": "Windows native toast notifications and in-app notification center are available.",
+      "capabilityFallback": "Native Windows toast channel unavailable in current environment; notifications fall back to the in-app Toast & Center.",
+      "channelsTitle": "Delivery Channels & Do Not Disturb",
+      "channelsDesc": "Control how alerts appear across toasts, Notification Center history, and Windows native notifications.",
+      "inAppTitle": "In-App Notification Center History",
+      "inAppDesc": "Records notifications inside the bell drawer with read state and retention pruning.",
+      "nativeTitle": "Windows Native Toast Notifications",
+      "nativeDesc": "Sends system notifications via Windows Notification Center when supported.",
+      "soundTitle": "Notification Sound Hint",
+      "soundDesc": "Allows system default alert sound when native notifications are triggered.",
+      "dndTitle": "Do Not Disturb Mode",
+      "dndDesc": "Suppresses transient popups and native toasts while preserving in-app history.",
+      "dndScheduleTitle": "Quiet Hours Schedule",
+      "dndScheduleDesc": "Automatically activates Do Not Disturb during this daily hour range.",
+      "retentionTitle": "History Retention",
+      "retentionDesc": "Automatically prunes archived notifications older than the selected days.",
+      "retentionDaysOption": "{{days}} days",
+      "testTitle": "Verify Notification Pipeline",
+      "testDesc": "Dispatches a sample notification through current DND and channel preferences.",
+      "sendTest": "Send Test Notification",
+      "openCenter": "Open Notification Center"
+    },
+    "testSample": {
+      "title": "Test Notification",
+      "message": "Notification delivery, DND routing, and history persistence are active."
+    }
+  },
+  "tasks": {
+    "center": {
+      "title": "Background Task & Service Center",
+      "description": "Tracks finite cooperative background tasks and long-running module services.",
+      "filterAll": "All",
+      "filterActive": "Active",
+      "tasksHeading": "Background Tasks",
+      "emptyTitle": "No background tasks",
+      "emptyDescription": "Active transfers, scans, and verification jobs will display real progress and controls here."
+    },
+    "services": {
+      "heading": "Long-Running Module Services",
+      "empty": "No background services registered yet. FRP tunnels, clipboard watchers, and monitors register here in TASK-016+."
+    },
+    "serviceStatus": {
+      "stopped": "Stopped",
+      "starting": "Starting",
+      "running": "Running",
+      "degraded": "Degraded",
+      "error": "Error"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "pausing": "Pausing",
+      "paused": "Paused",
+      "cancelling": "Cancelling",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "failed": "Failed",
+      "interrupted": "Interrupted",
+      "indeterminate": "In progress"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "clearCompleted": "Clear Finished",
+      "openCenter": "Open Task Center"
+    },
+    "devSample": {
+      "badge": "Dev Sample",
+      "standardTitle": "Sample Determinate Task",
+      "indeterminateTitle": "Sample Indeterminate Task",
+      "failTitle": "Sample Failure Task",
+      "browserDescription": "Interactive task state machine sample running in browser preview."
+    },
+    "notifications": {
+      "completedTitle": "Task Completed: {{title}}",
+      "completedBody": "Background operation finished cleanly.",
+      "failedTitle": "Task Failed: {{title}}",
+      "failedBody": "Background operation terminated with an error."
+    },
+    "settings": {
+      "sectionTitle": "Background Task Notifications & History",
+      "sectionDesc": "Configure terminal-state task alerts and maximum retained task records.",
+      "notifyOnCompleteTitle": "Notify on Task Completion",
+      "notifyOnCompleteDesc": "Sends a single completion alert when a background task finishes.",
+      "notifyOnFailureTitle": "Notify on Task Failure",
+      "notifyOnFailureDesc": "Alerts immediately when a background task exits with an error.",
+      "maxHistoryTitle": "Maximum Retained Task Records",
+      "maxHistoryDesc": "Caps finished task records kept in the Task Center list."
+    }
+  },
+  "lifecycle": {
+    "singleInstanceTitle": "Application Focused",
+    "singleInstanceBody": "An existing Desktop Tools instance was already running and has been brought to focus.",
+    "exitCommandConfirmTitle": "Exit Desktop Tools?",
+    "exitCommandConfirmDescription": "Active background sample jobs will be stopped cleanly before closing.",
+    "exitDialog": {
+      "title": "Close Main Window",
+      "description": "Choose whether to minimize to the Windows system tray or exit the application.",
+      "activeTasksTitle": "Active Background Tasks Running",
+      "activeTasksDescription": "{{count}} background task(s) are currently running. Minimize to tray to let them continue, or force exit to cancel them.",
+      "rememberChoice": "Remember my choice for future close actions",
+      "minimizeToTray": "Minimize to Tray",
+      "exitApp": "Exit Application",
+      "forceExit": "Cancel Tasks & Exit"
+    }
+  },
+  "devtools": {
+    "title": "Desktop Integration Workbench",
+    "description": "Interactive diagnostics for global shortcuts, command palette, tray/autostart lifecycle, notifications, and background task state machine.",
+    "shortcutsTitle": "Commands & Shortcuts",
+    "openPalette": "Open Command Palette",
+    "recorderTestLabel": "Hotkey Recorder Sandbox",
+    "noGlobalStatusInBrowser": "Global OS shortcut status is only available in desktop runtime (pnpm tauri:dev).",
+    "lifecycleTitle": "Tray, Autostart & Single Instance",
+    "desktopRuntime": "Tauri Desktop",
+    "browserRuntime": "Browser Preview",
+    "trayState": "System Tray",
+    "autostartState": "OS Autostart",
+    "active": "Active",
+    "inactive": "Inactive",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "autostartToggle": "Autostart",
+    "hideToTray": "Hide to Tray",
+    "testClosePrompt": "Test Close Flow",
+    "singleInstanceInfo": "Single Instance: {{active}} · Launch Args Count: {{count}}",
+    "notificationsTitle": "Notifications & DND",
+    "capabilitySummary": "Native supported: {{supported}} · Permission: {{state}}",
+    "tasksTitle": "Background Task State Machine",
+    "startStandardTask": "Run Determinate Sample",
+    "startIndeterminateTask": "Run Indeterminate Sample",
+    "startFailingTask": "Run Failing Sample"
+  }
+}
