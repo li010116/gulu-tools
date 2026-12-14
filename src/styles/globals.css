@@ -142,6 +142,11 @@
     font-family: var(--dt-font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  html[data-enhanced-focus='true'] :focus-visible {
+    outline: 3px solid var(--dt-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 .dt-tabular {

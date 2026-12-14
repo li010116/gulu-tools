@@ -28,5 +28,17 @@
     "description": "目前檢視出現未預期錯誤，已攔截以避免應用程式白屏。可嘗試重試或重新載入應用程式。",
     "retry": "重試渲染",
     "reload": "重新載入"
+  },
+  "settings": {
+    "invalidModuleId": "無效的模組識別碼。",
+    "protectedStorageDir": "受保護的組態目錄與使用者資料目錄不允許自動清空。",
+    "invalidBundleJson": "設定檔不是有效的 JSON 格式。",
+    "invalidBundleStructure": "無法識別的設定檔結構。",
+    "invalidBundleFormat": "不支援的設定檔格式識別碼。",
+    "missingSettingsSection": "匯入檔案缺少 settings 組態物件。",
+    "bundleTooLarge": "設定檔大小超過 2 MiB 安全限制。",
+    "futureSchemaDowngraded": "匯入檔案來自較新版本 Schema，未識別欄位已安全忽略。",
+    "corruptedFallback": "部分損毀的設定項目已回退至安全預設值。",
+    "readFallback": "讀取設定檔失敗，已保留安全預設組態。"
   }
 }

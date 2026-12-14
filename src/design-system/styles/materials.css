@@ -50,6 +50,29 @@
   border: var(--dt-border-width) solid var(--dt-border-subtle);
 }
 
+/* Native Windows 11 DWM backdrop integration (requires transparent WebView window) */
+html[data-native-backdrop='mica'] body,
+html[data-native-backdrop='mica-alt'] body,
+html[data-native-backdrop='acrylic'] body {
+  background-color: transparent;
+}
+
+html[data-native-backdrop='mica'] .dt-shell-root,
+html[data-native-backdrop='mica-alt'] .dt-shell-root,
+html[data-native-backdrop='acrylic'] .dt-shell-root {
+  background-color: color-mix(in oklch, var(--dt-surface-canvas) 62%, transparent);
+}
+
+html[data-contrast='high'][data-native-backdrop] body,
+html[data-forced-colors='true'][data-native-backdrop] body {
+  background-color: var(--dt-surface-canvas);
+}
+
+html[data-contrast='high'][data-native-backdrop] .dt-shell-root,
+html[data-forced-colors='true'][data-native-backdrop] .dt-shell-root {
+  background-color: var(--dt-surface-canvas);
+}
+
 .dt-material-frosted {
   background-color: color-mix(in oklch, var(--dt-glass-bg) 88%, var(--dt-surface-elevated));
   border: var(--dt-border-width) solid var(--dt-glass-border);

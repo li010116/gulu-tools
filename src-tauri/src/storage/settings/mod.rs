@@ -1,13 +1,18 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::core::error::{AppError, AppResult, ErrorCode};
-use crate::core::logging::{log_event, LogLevel};
+use crate::core::logging::{is_sensitive_key, log_event, DiagnosticLogLevel, LogLevel};
+use crate::platform::windows::display::WindowLogicalBounds;
+use crate::platform::windows::material::NativeWindowBackdrop;
 
 const SETTINGS_FILE_NAME: &str = "settings.json";
 const SETTINGS_TMP_FILE_NAME: &str = "settings.json.tmp";
+pub const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 2;
+pub const SETTINGS_BUNDLE_FORMAT: &str = "desktop-tools.settings-bundle";
 
 /// User-selected theme preference persisted on disk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -240,10 +245,711 @@ where
     })
 }
 
-/// Persisted lightweight application settings stored in `<app_config_dir>/settings.json`.
+/// Versioned main & utility window bounds persisted across sessions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowPlacementSettings {
+    #[serde(default = "default_layout_version")]
+    pub version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub main_bounds: Option<WindowLogicalBounds>,
+    #[serde(default)]
+    pub main_maximized: bool,
+    #[serde(default)]
+    pub main_always_on_top: bool,
+    #[serde(default)]
+    pub native_backdrop: NativeWindowBackdrop,
+    #[serde(default)]
+    pub utility_bounds: HashMap<String, WindowLogicalBounds>,
+}
+
+impl Default for WindowPlacementSettings {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            main_bounds: None,
+            main_maximized: false,
+            main_always_on_top: false,
+            native_backdrop: NativeWindowBackdrop::None,
+            utility_bounds: HashMap::new(),
+        }
+    }
+}
+
+fn default_layout_version() -> u32 {
+    1
+}
+
+fn default_sidebar_width() -> u32 {
+    236
+}
+
+fn default_inspector_width() -> u32 {
+    320
+}
+
+fn default_bottom_panel_height() -> u32 {
+    210
+}
+
+fn default_bottom_panel_tab() -> String {
+    "output".to_string()
+}
+
+/// Persisted global App Shell layout preferences + isolated per-module layout snapshots.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppLayoutPreferences {
+    #[serde(default = "default_layout_version")]
+    pub version: u32,
+    #[serde(default = "default_true")]
+    pub sidebar_expanded: bool,
+    #[serde(default = "default_sidebar_width")]
+    pub sidebar_width: u32,
+    #[serde(default)]
+    pub inspector_open: bool,
+    #[serde(default = "default_inspector_width")]
+    pub inspector_width: u32,
+    #[serde(default)]
+    pub bottom_panel_open: bool,
+    #[serde(default = "default_bottom_panel_height")]
+    pub bottom_panel_height: u32,
+    #[serde(default = "default_bottom_panel_tab")]
+    pub bottom_panel_tab: String,
+    #[serde(default)]
+    pub module_layouts: HashMap<String, serde_json::Value>,
+}
+
+impl Default for AppLayoutPreferences {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            sidebar_expanded: true,
+            sidebar_width: default_sidebar_width(),
+            inspector_open: false,
+            inspector_width: default_inspector_width(),
+            bottom_panel_open: false,
+            bottom_panel_height: default_bottom_panel_height(),
+            bottom_panel_tab: default_bottom_panel_tab(),
+            module_layouts: HashMap::new(),
+        }
+    }
+}
+
+fn parse_native_backdrop_lossy(value: Option<&serde_json::Value>) -> NativeWindowBackdrop {
+    match value.and_then(|v| v.as_str()) {
+        Some("mica") => NativeWindowBackdrop::Mica,
+        Some("mica-alt") => NativeWindowBackdrop::MicaAlt,
+        Some("acrylic") => NativeWindowBackdrop::Acrylic,
+        _ => NativeWindowBackdrop::None,
+    }
+}
+
+fn deserialize_window_placement_lossy<'de, D>(
+    deserializer: D,
+) -> Result<WindowPlacementSettings, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(WindowPlacementSettings::default());
+    };
+    let defaults = WindowPlacementSettings::default();
+    let main_bounds = obj
+        .get("mainBounds")
+        .and_then(|v| serde_json::from_value::<WindowLogicalBounds>(v.clone()).ok());
+    let utility_bounds = obj
+        .get("utilityBounds")
+        .and_then(|v| {
+            serde_json::from_value::<HashMap<String, WindowLogicalBounds>>(v.clone()).ok()
+        })
+        .unwrap_or_default();
+
+    Ok(WindowPlacementSettings {
+        version: obj
+            .get("version")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(defaults.version),
+        main_bounds,
+        main_maximized: obj
+            .get("mainMaximized")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.main_maximized),
+        main_always_on_top: obj
+            .get("mainAlwaysOnTop")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.main_always_on_top),
+        native_backdrop: obj
+            .get("nativeBackdrop")
+            .map(|v| parse_native_backdrop_lossy(Some(v)))
+            .unwrap_or(defaults.native_backdrop),
+        utility_bounds,
+    })
+}
+
+fn deserialize_layout_lossy<'de, D>(deserializer: D) -> Result<AppLayoutPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(AppLayoutPreferences::default());
+    };
+    let defaults = AppLayoutPreferences::default();
+
+    let clamp_u32 = |key: &str, min: u32, max: u32, fallback: u32| -> u32 {
+        obj.get(key)
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+            .map(|v| v.clamp(min, max))
+            .unwrap_or(fallback)
+    };
+
+    let module_layouts = obj
+        .get("moduleLayouts")
+        .and_then(|v| serde_json::from_value::<HashMap<String, serde_json::Value>>(v.clone()).ok())
+        .unwrap_or_default();
+
+    Ok(AppLayoutPreferences {
+        version: clamp_u32("version", 1, 100, defaults.version),
+        sidebar_expanded: obj
+            .get("sidebarExpanded")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.sidebar_expanded),
+        sidebar_width: clamp_u32("sidebarWidth", 180, 420, defaults.sidebar_width),
+        inspector_open: obj
+            .get("inspectorOpen")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.inspector_open),
+        inspector_width: clamp_u32("inspectorWidth", 240, 560, defaults.inspector_width),
+        bottom_panel_open: obj
+            .get("bottomPanelOpen")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.bottom_panel_open),
+        bottom_panel_height: clamp_u32("bottomPanelHeight", 140, 480, defaults.bottom_panel_height),
+        bottom_panel_tab: obj
+            .get("bottomPanelTab")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_string)
+            .unwrap_or(defaults.bottom_panel_tab),
+        module_layouts,
+    })
+}
+
+fn default_schema_version() -> u32 {
+    CURRENT_SETTINGS_SCHEMA_VERSION
+}
+
+fn default_start_route() -> String {
+    "/overview".to_string()
+}
+
+pub fn sanitize_start_route(raw: &str) -> String {
+    match raw.trim() {
+        "/overview" | "/process" | "/monitor" | "/frp" | "/api" | "/clipboard" | "/launcher"
+        | "/capture" => raw.trim().to_string(),
+        _ => default_start_route(),
+    }
+}
+
+fn default_accent_color() -> String {
+    "cobalt".to_string()
+}
+
+pub fn sanitize_accent_color(raw: &str) -> String {
+    let trimmed = raw.trim();
+    match trimmed {
+        "cobalt" | "teal" | "indigo" | "emerald" | "amber" | "rose" => trimmed.to_string(),
+        _ if trimmed.len() == 7
+            && trimmed.starts_with('#')
+            && trimmed[1..].bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            trimmed.to_ascii_uppercase()
+        }
+        _ => default_accent_color(),
+    }
+}
+
+fn default_ui_font_preset() -> String {
+    "system".to_string()
+}
+
+fn sanitize_ui_font_preset(raw: &str) -> String {
+    match raw.trim() {
+        "system" | "segoe" | "yahei" => raw.trim().to_string(),
+        _ => default_ui_font_preset(),
+    }
+}
+
+fn default_ui_font_scale() -> u16 {
+    100
+}
+
+pub fn sanitize_ui_font_scale(raw: u16) -> u16 {
+    match raw {
+        90 | 100 | 110 | 120 => raw,
+        v if v < 95 => 90,
+        v if v < 105 => 100,
+        v if v < 115 => 110,
+        _ => 120,
+    }
+}
+
+fn default_mono_font_preset() -> String {
+    "cascadia".to_string()
+}
+
+fn sanitize_mono_font_preset(raw: &str) -> String {
+    match raw.trim() {
+        "cascadia" | "jetbrains" | "consolas" | "system" => raw.trim().to_string(),
+        _ => default_mono_font_preset(),
+    }
+}
+
+fn default_editor_font_size() -> u16 {
+    13
+}
+
+pub fn sanitize_editor_font_size(raw: u16) -> u16 {
+    raw.clamp(11, 20)
+}
+
+fn default_locale_token() -> String {
+    "locale".to_string()
+}
+
+fn sanitize_date_format(raw: &str) -> String {
+    match raw.trim() {
+        "locale" | "iso" | "short" | "medium" | "long" => raw.trim().to_string(),
+        _ => default_locale_token(),
+    }
+}
+
+fn sanitize_time_format(raw: &str) -> String {
+    match raw.trim() {
+        "locale" | "12h" | "24h" => raw.trim().to_string(),
+        _ => default_locale_token(),
+    }
+}
+
+fn default_file_size_standard() -> String {
+    "binary".to_string()
+}
+
+fn sanitize_file_size_standard(raw: &str) -> String {
+    match raw.trim() {
+        "binary" | "decimal" => raw.trim().to_string(),
+        _ => default_file_size_standard(),
+    }
+}
+
+fn default_network_rate_unit() -> String {
+    "bit".to_string()
+}
+
+fn sanitize_network_rate_unit(raw: &str) -> String {
+    match raw.trim() {
+        "bit" | "byte" => raw.trim().to_string(),
+        _ => default_network_rate_unit(),
+    }
+}
+
+fn default_system_str() -> String {
+    "system".to_string()
+}
+
+fn sanitize_contrast_pref(raw: &str) -> String {
+    match raw.trim() {
+        "system" | "normal" | "high" => raw.trim().to_string(),
+        _ => default_system_str(),
+    }
+}
+
+fn sanitize_reduced_motion_pref(raw: &str) -> String {
+    match raw.trim() {
+        "system" | "reduce" | "no-preference" => raw.trim().to_string(),
+        _ => default_system_str(),
+    }
+}
+
+/// General startup & workspace behavior preferences.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GeneralPreferences {
+    #[serde(default = "default_start_route")]
+    pub default_start_route: String,
+    #[serde(default)]
+    pub restore_last_workspace: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_visited_route: Option<String>,
+    #[serde(default = "default_true")]
+    pub record_recent_modules: bool,
+    #[serde(default = "default_true")]
+    pub restore_window_bounds: bool,
+    #[serde(default = "default_true")]
+    pub restore_window_maximized: bool,
+}
+
+impl Default for GeneralPreferences {
+    fn default() -> Self {
+        Self {
+            default_start_route: default_start_route(),
+            restore_last_workspace: false,
+            last_visited_route: None,
+            record_recent_modules: true,
+            restore_window_bounds: true,
+            restore_window_maximized: true,
+        }
+    }
+}
+
+/// Appearance preferences beyond Light/Dark & Density (accent color + typography).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppearancePreferences {
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+    #[serde(default = "default_ui_font_preset")]
+    pub ui_font_preset: String,
+    #[serde(default = "default_ui_font_scale")]
+    pub ui_font_scale: u16,
+    #[serde(default = "default_mono_font_preset")]
+    pub mono_font_preset: String,
+    #[serde(default = "default_editor_font_size")]
+    pub editor_font_size: u16,
+}
+
+impl Default for AppearancePreferences {
+    fn default() -> Self {
+        Self {
+            accent_color: default_accent_color(),
+            ui_font_preset: default_ui_font_preset(),
+            ui_font_scale: default_ui_font_scale(),
+            mono_font_preset: default_mono_font_preset(),
+            editor_font_size: default_editor_font_size(),
+        }
+    }
+}
+
+/// Regional formatting preferences applied via `src/i18n/formatters`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocaleFormatPreferences {
+    #[serde(default = "default_locale_token")]
+    pub date_format: String,
+    #[serde(default = "default_locale_token")]
+    pub time_format: String,
+    #[serde(default = "default_file_size_standard")]
+    pub file_size_standard: String,
+    #[serde(default = "default_network_rate_unit")]
+    pub network_rate_unit: String,
+    #[serde(default = "default_true")]
+    pub number_grouping: bool,
+}
+
+impl Default for LocaleFormatPreferences {
+    fn default() -> Self {
+        Self {
+            date_format: default_locale_token(),
+            time_format: default_locale_token(),
+            file_size_standard: default_file_size_standard(),
+            network_rate_unit: default_network_rate_unit(),
+            number_grouping: true,
+        }
+    }
+}
+
+/// Accessibility preferences coordinating with OS High Contrast & Reduced Motion.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccessibilityPreferences {
+    #[serde(default = "default_system_str")]
+    pub contrast_preference: String,
+    #[serde(default = "default_system_str")]
+    pub reduced_motion_preference: String,
+    #[serde(default)]
+    pub enhanced_focus_ring: bool,
+}
+
+impl Default for AccessibilityPreferences {
+    fn default() -> Self {
+        Self {
+            contrast_preference: default_system_str(),
+            reduced_motion_preference: default_system_str(),
+            enhanced_focus_ring: false,
+        }
+    }
+}
+
+/// Developer & diagnostics preferences (never grants extra OS/shell privileges).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeveloperPreferences {
+    #[serde(default)]
+    pub developer_mode_enabled: bool,
+    #[serde(default)]
+    pub diagnostic_log_level: DiagnosticLogLevel,
+}
+
+impl Default for DeveloperPreferences {
+    fn default() -> Self {
+        Self {
+            developer_mode_enabled: false,
+            diagnostic_log_level: DiagnosticLogLevel::Info,
+        }
+    }
+}
+
+fn deserialize_general_lossy<'de, D>(deserializer: D) -> Result<GeneralPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(GeneralPreferences::default());
+    };
+    let defaults = GeneralPreferences::default();
+    Ok(GeneralPreferences {
+        default_start_route: obj
+            .get("defaultStartRoute")
+            .and_then(|v| v.as_str())
+            .map(sanitize_start_route)
+            .unwrap_or(defaults.default_start_route),
+        restore_last_workspace: obj
+            .get("restoreLastWorkspace")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.restore_last_workspace),
+        last_visited_route: obj
+            .get("lastVisitedRoute")
+            .and_then(|v| v.as_str())
+            .map(sanitize_start_route),
+        record_recent_modules: obj
+            .get("recordRecentModules")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.record_recent_modules),
+        restore_window_bounds: obj
+            .get("restoreWindowBounds")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.restore_window_bounds),
+        restore_window_maximized: obj
+            .get("restoreWindowMaximized")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.restore_window_maximized),
+    })
+}
+
+fn deserialize_appearance_lossy<'de, D>(deserializer: D) -> Result<AppearancePreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(AppearancePreferences::default());
+    };
+    let defaults = AppearancePreferences::default();
+    Ok(AppearancePreferences {
+        accent_color: obj
+            .get("accentColor")
+            .and_then(|v| v.as_str())
+            .map(sanitize_accent_color)
+            .unwrap_or(defaults.accent_color),
+        ui_font_preset: obj
+            .get("uiFontPreset")
+            .and_then(|v| v.as_str())
+            .map(sanitize_ui_font_preset)
+            .unwrap_or(defaults.ui_font_preset),
+        ui_font_scale: obj
+            .get("uiFontScale")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u16::try_from(n).ok())
+            .map(sanitize_ui_font_scale)
+            .unwrap_or(defaults.ui_font_scale),
+        mono_font_preset: obj
+            .get("monoFontPreset")
+            .and_then(|v| v.as_str())
+            .map(sanitize_mono_font_preset)
+            .unwrap_or(defaults.mono_font_preset),
+        editor_font_size: obj
+            .get("editorFontSize")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u16::try_from(n).ok())
+            .map(sanitize_editor_font_size)
+            .unwrap_or(defaults.editor_font_size),
+    })
+}
+
+fn deserialize_locale_format_lossy<'de, D>(
+    deserializer: D,
+) -> Result<LocaleFormatPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(LocaleFormatPreferences::default());
+    };
+    let defaults = LocaleFormatPreferences::default();
+    Ok(LocaleFormatPreferences {
+        date_format: obj
+            .get("dateFormat")
+            .and_then(|v| v.as_str())
+            .map(sanitize_date_format)
+            .unwrap_or(defaults.date_format),
+        time_format: obj
+            .get("timeFormat")
+            .and_then(|v| v.as_str())
+            .map(sanitize_time_format)
+            .unwrap_or(defaults.time_format),
+        file_size_standard: obj
+            .get("fileSizeStandard")
+            .and_then(|v| v.as_str())
+            .map(sanitize_file_size_standard)
+            .unwrap_or(defaults.file_size_standard),
+        network_rate_unit: obj
+            .get("networkRateUnit")
+            .and_then(|v| v.as_str())
+            .map(sanitize_network_rate_unit)
+            .unwrap_or(defaults.network_rate_unit),
+        number_grouping: obj
+            .get("numberGrouping")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.number_grouping),
+    })
+}
+
+fn deserialize_accessibility_lossy<'de, D>(
+    deserializer: D,
+) -> Result<AccessibilityPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(AccessibilityPreferences::default());
+    };
+    let defaults = AccessibilityPreferences::default();
+    Ok(AccessibilityPreferences {
+        contrast_preference: obj
+            .get("contrastPreference")
+            .and_then(|v| v.as_str())
+            .map(sanitize_contrast_pref)
+            .unwrap_or(defaults.contrast_preference),
+        reduced_motion_preference: obj
+            .get("reducedMotionPreference")
+            .and_then(|v| v.as_str())
+            .map(sanitize_reduced_motion_pref)
+            .unwrap_or(defaults.reduced_motion_preference),
+        enhanced_focus_ring: obj
+            .get("enhancedFocusRing")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.enhanced_focus_ring),
+    })
+}
+
+fn deserialize_developer_lossy<'de, D>(deserializer: D) -> Result<DeveloperPreferences, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(DeveloperPreferences::default());
+    };
+    let defaults = DeveloperPreferences::default();
+    let diagnostic_log_level = match obj.get("diagnosticLogLevel").and_then(|v| v.as_str()) {
+        Some("debug") => DiagnosticLogLevel::Debug,
+        Some("warn") => DiagnosticLogLevel::Warn,
+        Some("error") => DiagnosticLogLevel::Error,
+        _ => defaults.diagnostic_log_level,
+    };
+    Ok(DeveloperPreferences {
+        developer_mode_enabled: obj
+            .get("developerModeEnabled")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(defaults.developer_mode_enabled),
+        diagnostic_log_level,
+    })
+}
+
+fn deserialize_module_settings_lossy<'de, D>(
+    deserializer: D,
+) -> Result<HashMap<String, serde_json::Value>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    let Some(obj) = value.and_then(|v| v.as_object().cloned()) else {
+        return Ok(HashMap::new());
+    };
+    let mut sanitized = HashMap::new();
+    let mut dropped = Vec::new();
+    for (k, v) in obj {
+        if !k.trim().is_empty() && !is_sensitive_key(&k) {
+            sanitized.insert(
+                k.clone(),
+                strip_sensitive_keys_from_value(&v, &mut dropped, &k),
+            );
+        }
+    }
+    Ok(sanitized)
+}
+
+/// Recursively strips sensitive keys before storing module settings or exporting bundles.
+pub fn strip_sensitive_keys_from_value(
+    value: &serde_json::Value,
+    excluded: &mut Vec<String>,
+    prefix: &str,
+) -> serde_json::Value {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut next = serde_json::Map::new();
+            for (k, v) in map {
+                let path = if prefix.is_empty() {
+                    k.clone()
+                } else {
+                    format!("{prefix}.{k}")
+                };
+                if is_sensitive_key(k) {
+                    excluded.push(path);
+                } else {
+                    next.insert(
+                        k.clone(),
+                        strip_sensitive_keys_from_value(v, excluded, &path),
+                    );
+                }
+            }
+            serde_json::Value::Object(next)
+        }
+        serde_json::Value::Array(arr) => serde_json::Value::Array(
+            arr.iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    strip_sensitive_keys_from_value(item, excluded, &format!("{prefix}[{i}]"))
+                })
+                .collect(),
+        ),
+        _ => value.clone(),
+    }
+}
+
+/// Metadata tracking schema migrations performed when reading disk or importing bundles.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SettingsMigrationInfo {
+    pub schema_version: u32,
+    pub migrated: bool,
+    pub from_version: u32,
+    pub warnings: Vec<String>,
+}
+
+/// Persisted lightweight application settings stored in `<app_config_dir>/settings.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AppSettings {
+    #[serde(default = "default_schema_version")]
+    pub schema_version: u32,
     #[serde(default, deserialize_with = "deserialize_theme_mode_lossy")]
     pub theme_mode: ThemeMode,
     #[serde(default, deserialize_with = "deserialize_language_mode_lossy")]
@@ -254,19 +960,270 @@ pub struct AppSettings {
     pub formatting_locale: Option<String>,
     #[serde(default, deserialize_with = "deserialize_effects_lossy")]
     pub effects: EffectsPreferences,
+    #[serde(default, deserialize_with = "deserialize_window_placement_lossy")]
+    pub window_placement: WindowPlacementSettings,
+    #[serde(default, deserialize_with = "deserialize_layout_lossy")]
+    pub layout: AppLayoutPreferences,
+    #[serde(default, deserialize_with = "deserialize_general_lossy")]
+    pub general: GeneralPreferences,
+    #[serde(default, deserialize_with = "deserialize_appearance_lossy")]
+    pub appearance: AppearancePreferences,
+    #[serde(default, deserialize_with = "deserialize_locale_format_lossy")]
+    pub locale_format: LocaleFormatPreferences,
+    #[serde(default, deserialize_with = "deserialize_accessibility_lossy")]
+    pub accessibility: AccessibilityPreferences,
+    #[serde(default, deserialize_with = "deserialize_developer_lossy")]
+    pub developer: DeveloperPreferences,
+    #[serde(default, deserialize_with = "deserialize_module_settings_lossy")]
+    pub module_settings: HashMap<String, serde_json::Value>,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+            theme_mode: ThemeMode::default(),
+            language_mode: LanguageMode::default(),
+            density_mode: DensityMode::default(),
+            formatting_locale: None,
+            effects: EffectsPreferences::default(),
+            window_placement: WindowPlacementSettings::default(),
+            layout: AppLayoutPreferences::default(),
+            general: GeneralPreferences::default(),
+            appearance: AppearancePreferences::default(),
+            locale_format: LocaleFormatPreferences::default(),
+            accessibility: AccessibilityPreferences::default(),
+            developer: DeveloperPreferences::default(),
+            module_settings: HashMap::new(),
+        }
+    }
+}
+
+/// Safe versioned bundle used for Settings Export / Import (excludes credentials & volatile routes).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedSettingsBundle {
+    pub format: String,
+    pub schema_version: u32,
+    pub app_version: String,
+    pub exported_at_ms: u64,
+    #[serde(default)]
+    pub excluded_fields: Vec<String>,
+    pub settings: AppSettings,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportPreviewResult {
+    pub valid: bool,
+    pub format_version: u32,
+    pub app_version: String,
+    pub migrated_from_version: Option<u32>,
+    pub categories: Vec<String>,
+    pub excluded_fields: Vec<String>,
+    pub warnings: Vec<String>,
+}
+
+pub fn migrate_settings_json(raw: serde_json::Value) -> (AppSettings, SettingsMigrationInfo) {
+    let raw_version = raw
+        .get("schemaVersion")
+        .and_then(|v| v.as_u64())
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(1);
+
+    let mut warnings = Vec::new();
+    let migrated = raw_version < CURRENT_SETTINGS_SCHEMA_VERSION;
+    if raw_version > CURRENT_SETTINGS_SCHEMA_VERSION {
+        warnings.push("errors:settings.futureSchemaDowngraded".to_string());
+    }
+
+    let mut parsed = serde_json::from_value::<AppSettings>(raw).unwrap_or_else(|_| {
+        warnings.push("errors:settings.corruptedFallback".to_string());
+        AppSettings::default()
+    });
+    parsed.schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
+
+    let info = SettingsMigrationInfo {
+        schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+        migrated,
+        from_version: raw_version,
+        warnings,
+    };
+    (parsed, info)
+}
+
+pub fn build_sanitized_export_bundle(
+    settings: &AppSettings,
+    app_version: &str,
+    exported_at_ms: u64,
+) -> ExportedSettingsBundle {
+    let mut cloned = settings.clone();
+    let mut excluded_fields = Vec::new();
+
+    if cloned.general.last_visited_route.take().is_some() {
+        excluded_fields.push("general.lastVisitedRoute".to_string());
+    }
+    if !cloned.window_placement.utility_bounds.is_empty() {
+        cloned.window_placement.utility_bounds.clear();
+        excluded_fields.push("windowPlacement.utilityBounds".to_string());
+    }
+    cloned.window_placement.main_bounds = None;
+    excluded_fields.push("windowPlacement.mainBounds".to_string());
+
+    let mut clean_modules = HashMap::new();
+    for (module_id, value) in &cloned.module_settings {
+        if is_sensitive_key(module_id) {
+            excluded_fields.push(format!("moduleSettings.{module_id}"));
+            continue;
+        }
+        clean_modules.insert(
+            module_id.clone(),
+            strip_sensitive_keys_from_value(
+                value,
+                &mut excluded_fields,
+                &format!("moduleSettings.{module_id}"),
+            ),
+        );
+    }
+    cloned.module_settings = clean_modules;
+    cloned.schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
+
+    ExportedSettingsBundle {
+        format: SETTINGS_BUNDLE_FORMAT.to_string(),
+        schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+        app_version: app_version.to_string(),
+        exported_at_ms,
+        excluded_fields,
+        settings: cloned,
+    }
+}
+
+pub fn parse_and_validate_import_bundle(
+    raw_json: &str,
+) -> AppResult<(AppSettings, ImportPreviewResult)> {
+    let value: serde_json::Value = serde_json::from_str(raw_json)
+        .map_err(|_| AppError::invalid_argument("errors:settings.invalidBundleJson"))?;
+
+    let Some(obj) = value.as_object() else {
+        return Err(AppError::invalid_argument(
+            "errors:settings.invalidBundleStructure",
+        ));
+    };
+
+    let format_tag = obj
+        .get("format")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AppError::invalid_argument("errors:settings.invalidBundleFormat"))?;
+
+    if format_tag != SETTINGS_BUNDLE_FORMAT {
+        return Err(AppError::invalid_argument(
+            "errors:settings.invalidBundleFormat",
+        ));
+    }
+
+    let settings_val = obj
+        .get("settings")
+        .cloned()
+        .ok_or_else(|| AppError::invalid_argument("errors:settings.missingSettingsSection"))?;
+
+    if !settings_val.is_object() {
+        return Err(AppError::invalid_argument(
+            "errors:settings.invalidBundleStructure",
+        ));
+    }
+
+    let app_version = obj
+        .get("appVersion")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown")
+        .to_string();
+
+    let (mut migrated_settings, migration) = migrate_settings_json(settings_val.clone());
+
+    let mut excluded_fields = Vec::new();
+    // Never allow imported bundle to inject privileged/volatile paths or sensitive keys
+    if migrated_settings
+        .general
+        .last_visited_route
+        .take()
+        .is_some()
+    {
+        excluded_fields.push("general.lastVisitedRoute".to_string());
+    }
+    migrated_settings.window_placement.main_bounds = None;
+    migrated_settings.window_placement.utility_bounds.clear();
+
+    let mut clean_modules = HashMap::new();
+    for (k, v) in &migrated_settings.module_settings {
+        clean_modules.insert(
+            k.clone(),
+            strip_sensitive_keys_from_value(
+                v,
+                &mut excluded_fields,
+                &format!("moduleSettings.{k}"),
+            ),
+        );
+    }
+    migrated_settings.module_settings = clean_modules;
+
+    let mut categories = Vec::new();
+    if let Some(s_obj) = settings_val.as_object() {
+        for key in [
+            "general",
+            "themeMode",
+            "densityMode",
+            "appearance",
+            "languageMode",
+            "localeFormat",
+            "effects",
+            "windowPlacement",
+            "layout",
+            "accessibility",
+            "developer",
+            "moduleSettings",
+        ] {
+            if s_obj.contains_key(key) {
+                categories.push(key.to_string());
+            }
+        }
+    }
+
+    let preview = ImportPreviewResult {
+        valid: true,
+        format_version: migration.from_version,
+        app_version,
+        migrated_from_version: if migration.migrated {
+            Some(migration.from_version)
+        } else {
+            None
+        },
+        categories,
+        excluded_fields,
+        warnings: migration.warnings,
+    };
+
+    Ok((migrated_settings, preview))
 }
 
 pub fn settings_file_path(config_dir: &Path) -> PathBuf {
     config_dir.join(SETTINGS_FILE_NAME)
 }
 
-/// Loads persisted settings from disk, falling back to safe defaults if missing or corrupted.
-pub fn load_settings(config_dir: &Path) -> AppSettings {
+/// Loads persisted settings with explicit schema migration metadata.
+pub fn load_settings_with_migration(config_dir: &Path) -> (AppSettings, SettingsMigrationInfo) {
     let path = settings_file_path(config_dir);
     let raw = match fs::read_to_string(&path) {
         Ok(content) => content,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-            return AppSettings::default();
+            return (
+                AppSettings::default(),
+                SettingsMigrationInfo {
+                    schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    migrated: false,
+                    from_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    warnings: Vec::new(),
+                },
+            );
         }
         Err(err) => {
             log_event(
@@ -274,21 +1231,42 @@ pub fn load_settings(config_dir: &Path) -> AppSettings {
                 "storage::settings",
                 &format!("Failed to read settings file, falling back to defaults: {err}"),
             );
-            return AppSettings::default();
+            return (
+                AppSettings::default(),
+                SettingsMigrationInfo {
+                    schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    migrated: false,
+                    from_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    warnings: vec!["errors:settings.readFallback".to_string()],
+                },
+            );
         }
     };
 
-    match serde_json::from_str::<AppSettings>(&raw) {
-        Ok(settings) => settings,
+    match serde_json::from_str::<serde_json::Value>(&raw) {
+        Ok(value) => migrate_settings_json(value),
         Err(err) => {
             log_event(
                 LogLevel::Warn,
                 "storage::settings",
                 &format!("Corrupted settings file detected, falling back to defaults: {err}"),
             );
-            AppSettings::default()
+            (
+                AppSettings::default(),
+                SettingsMigrationInfo {
+                    schema_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    migrated: false,
+                    from_version: CURRENT_SETTINGS_SCHEMA_VERSION,
+                    warnings: vec!["errors:settings.corruptedFallback".to_string()],
+                },
+            )
         }
     }
+}
+
+/// Loads persisted settings from disk, falling back to safe defaults if missing or corrupted.
+pub fn load_settings(config_dir: &Path) -> AppSettings {
+    load_settings_with_migration(config_dir).0
 }
 
 /// Persists settings atomically via write-to-temp + rename to avoid half-written files.
@@ -435,6 +1413,81 @@ mod tests {
         assert_eq!(loaded.effects.material_quality, MaterialQualityMode::High);
         assert!(!loaded.effects.dynamic_material_lighting);
 
+        let fifth = update_settings(&dir, |s| {
+            s.layout.sidebar_expanded = false;
+            s.layout.sidebar_width = 280;
+            s.layout.inspector_open = true;
+            s.window_placement.main_maximized = true;
+            s.window_placement.native_backdrop = NativeWindowBackdrop::Mica;
+        });
+        assert!(fifth.is_ok());
+
+        let loaded2 = load_settings(&dir);
+        assert!(!loaded2.layout.sidebar_expanded);
+        assert_eq!(loaded2.layout.sidebar_width, 280);
+        assert!(loaded2.layout.inspector_open);
+        assert!(loaded2.window_placement.main_maximized);
+        assert_eq!(
+            loaded2.window_placement.native_backdrop,
+            NativeWindowBackdrop::Mica
+        );
+
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrates_legacy_v1_settings_without_data_loss() {
+        let dir = unique_temp_dir("migrate-v1");
+        let _ = fs::create_dir_all(&dir);
+        let write_ok = fs::write(
+            settings_file_path(&dir),
+            r#"{"themeMode":"dark","languageMode":"zh-CN","densityMode":"compact"}"#,
+        );
+        assert!(write_ok.is_ok());
+
+        let (loaded, migration) = load_settings_with_migration(&dir);
+        assert_eq!(loaded.schema_version, CURRENT_SETTINGS_SCHEMA_VERSION);
+        assert!(migration.migrated);
+        assert_eq!(migration.from_version, 1);
+        assert_eq!(loaded.theme_mode, ThemeMode::Dark);
+        assert_eq!(loaded.language_mode, LanguageMode::ZhCn);
+        assert_eq!(loaded.density_mode, DensityMode::Compact);
+        assert_eq!(loaded.appearance.accent_color, "cobalt");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sanitizes_export_bundle_and_rejects_malformed_imports() {
+        let mut settings = AppSettings::default();
+        settings.general.last_visited_route = Some("/process".to_string());
+        settings.appearance.accent_color = sanitize_accent_color("#1d70b8");
+        assert_eq!(settings.appearance.accent_color, "#1D70B8");
+        assert_eq!(sanitize_accent_color("not-a-color"), "cobalt");
+        assert_eq!(sanitize_start_route("https://evil.test"), "/overview");
+
+        settings.module_settings.insert(
+            "api".to_string(),
+            serde_json::json!({
+                "timeoutMs": 5000,
+                "apiKey": "secret-123",
+                "nested": { "token": "abc", "retryCount": 2 }
+            }),
+        );
+
+        let bundle = build_sanitized_export_bundle(&settings, "0.1.0", 1_700_000_000_000);
+        assert!(bundle.settings.general.last_visited_route.is_none());
+        assert!(bundle.excluded_fields.iter().any(|f| f.contains("apiKey")));
+        assert!(bundle.excluded_fields.iter().any(|f| f.contains("token")));
+
+        let json_str = serde_json::to_string(&bundle).unwrap_or_default();
+        let preview = parse_and_validate_import_bundle(&json_str);
+        assert!(preview.is_ok());
+
+        let bad_format = parse_and_validate_import_bundle(r#"{"format":"other","settings":{}}"#);
+        assert!(bad_format.is_err());
+
+        let bad_json = parse_and_validate_import_bundle("{not json");
+        assert!(bad_json.is_err());
     }
 }

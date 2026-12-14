@@ -8,13 +8,13 @@
 
 :root,
 [data-density='standard'] {
-  /* Typography */
-  --dt-font-size-body: 0.84375rem; /* 13.5px */
-  --dt-font-size-secondary: 0.8125rem; /* 13px */
-  --dt-font-size-table: 0.8125rem; /* 13px */
-  --dt-font-size-caption: 0.75rem; /* 12px */
-  --dt-font-size-label: 0.75rem; /* 12px */
-  --dt-font-size-mono: 0.78125rem; /* 12.5px */
+  /* Typography (multiplied cleanly by independent user text scale without altering hit-target heights) */
+  --dt-font-size-body: calc(0.84375rem * var(--dt-user-font-scale, 1)); /* 13.5px */
+  --dt-font-size-secondary: calc(0.8125rem * var(--dt-user-font-scale, 1)); /* 13px */
+  --dt-font-size-table: calc(0.8125rem * var(--dt-user-font-scale, 1)); /* 13px */
+  --dt-font-size-caption: calc(0.75rem * var(--dt-user-font-scale, 1)); /* 12px */
+  --dt-font-size-label: calc(0.75rem * var(--dt-user-font-scale, 1)); /* 12px */
+  --dt-font-size-mono: calc(0.78125rem * var(--dt-user-font-scale, 1)); /* 12.5px */
   --dt-line-height-body: 1.5;
   --dt-line-height-tight: 1.32;
 
@@ -86,12 +86,12 @@
 
 [data-density='compact'] {
   /* Typography — tight yet crisp for CJK & Latin dense data tables */
-  --dt-font-size-body: 0.78125rem; /* 12.5px */
-  --dt-font-size-secondary: 0.75rem; /* 12px */
-  --dt-font-size-table: 0.75rem; /* 12px */
-  --dt-font-size-caption: 0.71875rem; /* 11.5px */
-  --dt-font-size-label: 0.6875rem; /* 11px */
-  --dt-font-size-mono: 0.71875rem; /* 11.5px */
+  --dt-font-size-body: calc(0.78125rem * var(--dt-user-font-scale, 1)); /* 12.5px */
+  --dt-font-size-secondary: calc(0.75rem * var(--dt-user-font-scale, 1)); /* 12px */
+  --dt-font-size-table: calc(0.75rem * var(--dt-user-font-scale, 1)); /* 12px */
+  --dt-font-size-caption: calc(0.71875rem * var(--dt-user-font-scale, 1)); /* 11.5px */
+  --dt-font-size-label: calc(0.6875rem * var(--dt-user-font-scale, 1)); /* 11px */
+  --dt-font-size-mono: calc(0.71875rem * var(--dt-user-font-scale, 1)); /* 11.5px */
   --dt-line-height-body: 1.4;
   --dt-line-height-tight: 1.25;
 
@@ -163,12 +163,12 @@
 
 [data-density='comfortable'] {
   /* Typography — relaxed visual breathing room for large monitors */
-  --dt-font-size-body: 0.90625rem; /* 14.5px */
-  --dt-font-size-secondary: 0.875rem; /* 14px */
-  --dt-font-size-table: 0.875rem; /* 14px */
-  --dt-font-size-caption: 0.8125rem; /* 13px */
-  --dt-font-size-label: 0.78125rem; /* 12.5px */
-  --dt-font-size-mono: 0.84375rem; /* 13.5px */
+  --dt-font-size-body: calc(0.90625rem * var(--dt-user-font-scale, 1)); /* 14.5px */
+  --dt-font-size-secondary: calc(0.875rem * var(--dt-user-font-scale, 1)); /* 14px */
+  --dt-font-size-table: calc(0.875rem * var(--dt-user-font-scale, 1)); /* 14px */
+  --dt-font-size-caption: calc(0.8125rem * var(--dt-user-font-scale, 1)); /* 13px */
+  --dt-font-size-label: calc(0.78125rem * var(--dt-user-font-scale, 1)); /* 12.5px */
+  --dt-font-size-mono: calc(0.84375rem * var(--dt-user-font-scale, 1)); /* 13.5px */
   --dt-line-height-body: 1.58;
   --dt-line-height-tight: 1.38;
 

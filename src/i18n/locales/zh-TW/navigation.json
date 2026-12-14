@@ -1,13 +1,209 @@
 {
+  "aria": {
+    "primaryNav": "主導覽",
+    "activeRoute": "目前路由"
+  },
+  "groups": {
+    "workbench": "工作臺",
+    "system": "系統工具",
+    "network": "網路與開發工具",
+    "efficiency": "桌面效率工具",
+    "application": "應用程式管理"
+  },
   "routes": {
-    "overview": "基礎檢查",
+    "overview": "工作臺總覽",
+    "process": "連接埠與程序管理",
+    "monitor": "系統與網路監控",
+    "frp": "FRP 管理",
+    "api": "API 偵錯",
+    "clipboard": "剪貼簿管理",
+    "launcher": "全域搜尋",
+    "capture": "截圖與錄影",
+    "settings": "全域設定",
+    "about": "關於應用程式",
+    "devtools": "元件與視窗實驗室",
     "ipc": "IPC 通訊",
     "designSystem": "設計系統",
     "themeWindow": "主題同步驗證",
     "localeWindow": "語言同步驗證"
   },
-  "aria": {
-    "primaryNav": "主導覽",
-    "activeRoute": "目前路由"
+  "descriptions": {
+    "overview": "桌面工具箱統一工作臺入口，管理常用工具、釘選模組與工作區版面配置控制。",
+    "process": "檢視本機監聽連接埠、作用中 TCP/UDP 連線、程序樹與安全程序管理操作。",
+    "monitor": "即時監測 CPU、記憶體、磁碟及各網路介面傳送/接收速率與連線品質。",
+    "frp": "管理 frpc / frps 設定檔、通道啟停狀態與即時代理日誌輸出。",
+    "api": "建構 HTTP 與 WebSocket 請求、管理環境變數並檢視結構化回應詳情。",
+    "clipboard": "可搜尋的本機剪貼簿歷史記錄、釘選片段管理與獨立浮動快捷面板。",
+    "launcher": "快速命令面板與本機檔案、模組動作直達檢索入口。",
+    "capture": "區域/視窗截圖、畫筆標註以及本機螢幕錄影控制浮窗。",
+    "settings": "統一外觀主題、多語言區域設定、介面密度、動態效果模式與玻璃材質設定。",
+    "about": "檢視應用程式執行階段版本、作業系統架構與多顯示器視窗環境資訊。",
+    "devtools": "彙整視窗管理預覽、Design System、材質實驗室、動態效果、圖示與 IPC 診斷。"
+  },
+  "titlebar": {
+    "commandEntry": "快速搜尋模組或命令...",
+    "commandEntryHint": "全域搜尋啟動器將於 TASK-017 接入（已保留 Ctrl+K 入口）"
+  },
+  "window": {
+    "pinTop": "視窗置頂",
+    "unpinTop": "取消置頂",
+    "fullscreen": "進入全螢幕",
+    "exitFullscreen": "結束全螢幕",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "還原",
+    "close": "關閉"
+  },
+  "sidebar": {
+    "navigationTitle": "功能模組",
+    "collapse": "收合側邊欄",
+    "expand": "展開側邊欄",
+    "openInWorkspace": "在主工作區開啟",
+    "openInNewWindow": "在獨立浮窗開啟",
+    "pinFavorite": "釘選至工作臺",
+    "unpinFavorite": "取消釘選"
+  },
+  "workspaceTabs": {
+    "scrollLeft": "向左捲動分頁",
+    "scrollRight": "向右捲動分頁",
+    "listLabel": "工作區分頁",
+    "unsaved": "有未儲存變更",
+    "closeTab": "關閉分頁 {{title}}",
+    "pin": "固定分頁",
+    "unpin": "取消固定",
+    "close": "關閉",
+    "closeOthers": "關閉其他分頁",
+    "closeRight": "關閉右側分頁",
+    "newTab": "新增工作區分頁"
+  },
+  "inspector": {
+    "title": "檢查器",
+    "close": "關閉檢查器面板",
+    "loading": "正在載入檢查器詳情...",
+    "errorTitle": "檢查器載入異常",
+    "errorFallback": "無法讀取目前選取項目詳情。",
+    "emptyTitle": "尚無選取物件",
+    "emptyDescription": "在業務模組中選取程序、請求、通道或剪貼簿項目後，將在此顯示結構化詳情。"
+  },
+  "bottomPanel": {
+    "title": "底部輸出與診斷",
+    "expand": "展開底部面板",
+    "collapse": "收合底部面板",
+    "close": "關閉底部面板",
+    "shellPlaceholder": "各業務模組的即時日誌、網路診斷與工作事件串流將於 TASK-012+ 接入此面板。",
+    "tabs": {
+      "output": "輸出日誌",
+      "diagnostics": "執行診斷"
+    }
+  },
+  "statusBar": {
+    "desktopMode": "桌面原生模式",
+    "browserMode": "瀏覽器預覽模式",
+    "tasksCount": "{{count}} 項背景工作",
+    "bottomPanel": "底部面板",
+    "inspector": "檢查器"
+  },
+  "workbench": {
+    "demoTabOne": "工作區總覽",
+    "demoTabTwo": "草稿工作階段",
+    "demoTabThree": "參考檢視",
+    "demoTabNew": "分頁",
+    "openDevtools": "開發實驗室",
+    "resetLayout": "重設版面配置",
+    "shellReadyBadge": "主框架就緒",
+    "pinnedTitle": "釘選工具",
+    "pinnedEmpty": "於側邊欄模組按右鍵或點擊下方釘選按鈕，即可將常用工具固定於此。",
+    "recentTitle": "最近存取",
+    "modulesDirectoryTitle": "工具箱功能目錄（7 大待交付模組）",
+    "openModule": "進入模組",
+    "openUtilityWindow": "獨立視窗",
+    "crossNavSampleProcess": "跨模組跳轉測試：連接埠 8080",
+    "crossNavSampleMonitor": "跨模組跳轉測試：網路監控",
+    "workspaceTabsDemoTitle": "多分頁工作區容器（框架預覽）",
+    "workspaceTabsDemoDesc": "目前作用中：{{activeTab}}（共 {{count}} 個分頁）。支援新增、關閉、固定、拖曳排序與右鍵選單操作。"
+  },
+  "modulePlaceholder": {
+    "plannedBadge": "後續任務交付",
+    "title": "{{module}} — 框架路由與容器已就緒",
+    "description": "目前已完成該模組的路由入口、側邊欄高亮度標示、獨立視窗建立與跨模組參數傳遞通道；真實系統能力與業務介面將於對應模組任務中實作。",
+    "incomingParamsTitle": "跨模組傳入路由參數"
+  },
+  "settingsPage": {
+    "foundationBadge": "全域設定底座已接入"
+  },
+  "aboutPage": {
+    "runtimeTitle": "應用程式與執行階段資訊",
+    "appName": "應用程式名稱",
+    "appVersion": "應用程式版本",
+    "tauriVersion": "Tauri 執行階段",
+    "osArch": "作業系統 / 架構",
+    "windowsBuild": "Windows 組建版本",
+    "environmentTitle": "視窗與多顯示器環境",
+    "monitorsCount": "已偵測顯示器",
+    "openWindowsCount": "受管視窗數量",
+    "nativeBackdrop": "原生視窗材質"
+  },
+  "devtoolsPage": {
+    "devBadge": "開發者偵錯模式",
+    "tabs": {
+      "windows": "視窗管理預覽",
+      "designSystem": "設計系統與元件",
+      "ipc": "IPC 通訊診斷"
+    }
+  },
+  "windowPreview": {
+    "title": "視窗管理與多顯示器預覽",
+    "refresh": "重新整理快照",
+    "runtimeDesktopDesc": "已連線 Rust 視窗管理員、Windows 原生 DWM 材質介面與多顯示器工作區邊界裁切。",
+    "runtimeBrowserDesc": "目前處於瀏覽器預覽模式：多視窗狀態使用本機模擬，請執行 pnpm tauri:dev 驗證原生 DWM 材質與視窗座標裁切。",
+    "openUtilitySample": "開啟獨立浮窗（連接埠程序）",
+    "openThemePreview": "開啟主題同步視窗",
+    "openLocalePreview": "開啟語言同步視窗",
+    "applyStandardBounds": "調整至標準視窗尺寸",
+    "testClampOffscreen": "測試越界座標安全歸位",
+    "nativeBackdropTitle": "Windows 原生視窗背景材質 (DWM)",
+    "nativeBackdropDesc": "直接對原生 WebView2 視窗套用 Mica、Mica Alt 或 Acrylic 材質，同時嚴格遵守 CSS 與 WebGL 材質邊界。",
+    "unsupported": "目前系統不支援",
+    "backdrops": {
+      "none": "純色不透明 (None)",
+      "mica": "Mica 雲母",
+      "mica-alt": "Mica Alt 深雲母",
+      "acrylic": "Acrylic 原生壓克力"
+    },
+    "windowsTableTitle": "目前受管視窗清單",
+    "columns": {
+      "label": "視窗識別碼",
+      "kind": "視窗類型",
+      "route": "目前路由",
+      "bounds": "邏輯座標與尺寸",
+      "state": "視窗狀態",
+      "actions": "操作"
+    },
+    "badges": {
+      "focused": "目前焦點",
+      "topmost": "已置頂",
+      "maximized": "已最大化",
+      "hidden": "已隱藏",
+      "primary": "主顯示器",
+      "current": "目前螢幕"
+    },
+    "actions": {
+      "focus": "聚焦視窗",
+      "show": "顯示視窗",
+      "hide": "隱藏視窗"
+    },
+    "monitorsTitle": "多顯示器拓撲與高 DPI 縮放",
+    "layoutStateTitle": "持久化主框架版面配置狀態",
+    "layoutFields": {
+      "revision": "版面配置修訂版號",
+      "sidebar": "左側導覽列",
+      "inspector": "右側檢查器",
+      "bottomPanel": "底部工作區面板"
+    }
+  },
+  "notFound": {
+    "title": "找不到對應工作區頁面",
+    "description": "目前應用程式未註冊路由 “{{path}}”。",
+    "backOverview": "返回工作臺總覽"
   }
 }

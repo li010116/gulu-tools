@@ -14,8 +14,10 @@ Desktop Tools 严格遵循 **单模块设计 → 单模块实现 → 单模块�
 - **TASK-008（已完成）**：静态图标与动态图标系统（按需引入 Lucide 静态图标、Motion 驱动 6 类交互触发与窗口/视口暂停守卫、`GlassIcon` 多层 SVG 玻璃与 `jiggicons-react` 免费 80 图标适配器、17 种统一语义状态映射、CC0 核验品牌图标、Windows 原生提取占位槽位、Rust `storage/settings` 持久化 `EffectsPreferences` 及 `IconSystemSection` 实时检索与演示专区）。
 - **TASK-009（已完成）**：Motion 动效系统（统一 Motion Token/Easing/Spring 与 CSS `--dt-duration-*`/`--dt-ease-*`、4 档 `MotionMode` 与严格 OS 无障碍减动效优先策略、Rust `EffectsPreferences` 扩充 `motionMode`/`pageTransitions`/`dataAnimations` 跨窗口同步、`useMotionPreference`/`useReducedMotion`/`useWindowVisibility`/`useAnimationEnabled`、统一 Base UI 浮层退场防阻塞及微交互、`PageTransition`/`ExpandableSection`/`AnimatedList`/`AnimatedNumber`/`GestureSurface` 与 `MotionSettingsSection`、GLSL Shader 适配器契约预留及 `MotionSystemSection` 全量演示）。
 - **TASK-010（当前已完成）**：GLSL Shader 与玻璃材质系统（8 项材质预设与 4 种 SDF 几何形状、原创 WebGL ES 1.00 液态玻璃折射/Fresnel/色散/指针光照着色器、单共享 WebGL Context 按需合成引擎与 `IntersectionObserver`/隐藏窗口暂停及 Context Lost 恢复、`GLSL → CSS Glass → Solid` 自动降级、`ShaderSurface`/`GlassSurface`/`GlassPanel`/`GlassToolbar`/`GlassButton`/`GlassPopover`/`GlassOverlay` 与 `MaterialSettingsSection`、Rust `EffectsPreferences` 材质持久化跨窗口同步及交互式 `Material Studio`）。
-- **TASK-011 ~ TASK-014（后续按序推进）**：
-  - 正式桌面应用主框架、标题栏、托盘与独立浮窗基础能力
+- **TASK-011（已完成）**：应用主框架与窗口管理（Windows 无边框自定义 `WindowTitleBar`/`WindowControls`、分组可折叠 `AppSidebar`、多标签 `WorkspaceTabs`、`react-resizable-panels` 持久化分栏、`InspectorPanel`/`BottomPanel`/`StatusBar`、全部一级业务模块路由与 `navigateToModule` 跨模块解耦通信、`UtilityWindowLayout` 独立浮窗容器、Rust `core::window` + `platform::windows::{display,material,window}` 多显示器/DPI 裁剪与 Windows 11/10 DWM `Mica`/`MicaAlt`/`Acrylic` 原生材质支持、主窗口防闪烁恢复显示、最小权限 Capabilities 与 `Window Management Preview`）。
+- **TASK-012（当前已完成）**：全局设置中心（Schema v2 统一配置模型与 v1→v2 无损迁移、强调色预设/自定义 Hex 与字体排版缩放 Token、Rust 诊断日志实时过滤与原生文件对话框安全导入导出、受管存储目录统计与安全缓存清理、`useSettingsStore` / `SettingsProvider` 跨窗口同步、完整 15 分类 `SettingsCenterPage` 含实时多语言检索与联动预览、业务模块设置注册协议及三语资源）。
+- **TASK-013 ~ TASK-014（后续按序推进）**：
+  - 系统托盘、全局快捷键与原生通知基础能力
   - 开发期 Component Lab（统一整合预览专区）
 
 ## 业务模块阶段（逐模块独立交付）

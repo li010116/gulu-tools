@@ -1,0 +1,458 @@
+import { Search, Settings } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import { useActiveBackgroundTasks } from '@/app/lifecycle';
+import {
+  NAV_GROUPS,
+  findModuleByPath,
+  getVisibleNavigationItems,
+  type ModuleStatusMap,
+} from '@/app/navigation';
+import {
+  AppSidebar,
+  BottomPanel,
+  InspectorPanel,
+  ShortcutLabel,
+  StatusBar,
+  WindowTitleBar,
+  type SidebarNavItem,
+} from '@/components/desktop';
+import { AppErrorBoundary } from '@/components/feedback';
+import { PageTransition } from '@/components/motion';
+import { DensityToggle, LanguageToggle, ThemeToggle } from '@/components/settings';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { invokeGetRuntimeInfo, isTauriRuntime, type RuntimeInfoDto } from '@/shared/ipc';
+import { startNativeWindowDrag } from '@/shared/window';
+import {
+  useDensityStore,
+  useLayoutStore,
+  useLocaleStore,
+  useSettingsStore,
+  useThemeStore,
+  useWindowStore,
+} from '@/stores';
+
+const EMPTY_MODULE_STATUS: ModuleStatusMap = {};
+
+export function AppShell(): ReactElement {
+  const { t } = useTranslation(['common', 'navigation', 'settings', 'theme']);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentWindow = useWindowStore((s) => s.currentWindow);
+  const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
+  const toggleMaximize = useWindowStore((s) => s.toggleMaximize);
+  const closeWindow = useWindowStore((s) => s.closeWindow);
+  const setAlwaysOnTop = useWindowStore((s) => s.setAlwaysOnTop);
+  const openWindow = useWindowStore((s) => s.openWindow);
+
+  const sidebarExpanded = useLayoutStore((s) => s.sidebarExpanded);
+  const sidebarWidth = useLayoutStore((s) => s.sidebarWidth);
+  const inspectorOpen = useLayoutStore((s) => s.inspectorOpen);
+  const inspectorWidth = useLayoutStore((s) => s.inspectorWidth);
+  const bottomPanelOpen = useLayoutStore((s) => s.bottomPanelOpen);
+  const bottomPanelHeight = useLayoutStore((s) => s.bottomPanelHeight);
+  const bottomPanelTab = useLayoutStore((s) => s.bottomPanelTab);
+  const pinnedModuleIds = useLayoutStore((s) => s.pinnedModuleIds);
+  const updateLayout = useLayoutStore((s) => s.updateLayout);
+  const recordModuleVisit = useLayoutStore((s) => s.recordModuleVisit);
+  const togglePinnedModule = useLayoutStore((s) => s.togglePinnedModule);
+
+  const themeMode = useThemeStore((s) => s.mode);
+  const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
+  const resolvedReducedMotion = useThemeStore((s) => s.resolvedReducedMotion);
+  const setThemeMode = useThemeStore((s) => s.setThemeMode);
+
+  const densityMode = useDensityStore((s) => s.mode);
+  const setDensityMode = useDensityStore((s) => s.setDensityMode);
+  const resetDensityMode = useDensityStore((s) => s.resetDensityMode);
+
+  const languageMode = useLocaleStore((s) => s.mode);
+  const resolvedLocale = useLocaleStore((s) => s.resolvedLocale);
+  const localeLoading = useLocaleStore((s) => s.loading);
+  const setLanguageMode = useLocaleStore((s) => s.setLanguageMode);
+
+  const developerModeEnabled = useSettingsStore((s) => s.developer.developerModeEnabled);
+  const recordRecentModules = useSettingsStore((s) => s.general.recordRecentModules);
+  const restoreLastWorkspace = useSettingsStore((s) => s.general.restoreLastWorkspace);
+  const updateGeneralSettings = useSettingsStore((s) => s.updateGeneral);
+
+  const activeTasks = useActiveBackgroundTasks();
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfoDto | null>(null);
+  const [bottomCollapsed, setBottomCollapsed] = useState(false);
+
+  const pendingSidebarWidthRef = useRef(sidebarWidth);
+  const pendingInspectorWidthRef = useRef(inspectorWidth);
+  const pendingBottomHeightRef = useRef(bottomPanelHeight);
+
+  useEffect(() => {
+    pendingSidebarWidthRef.current = sidebarWidth;
+    pendingInspectorWidthRef.current = inspectorWidth;
+    pendingBottomHeightRef.current = bottomPanelHeight;
+  }, [sidebarWidth, inspectorWidth, bottomPanelHeight]);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) {
+      return;
+    }
+    void invokeGetRuntimeInfo()
+      .then(setRuntimeInfo)
+      .catch(() => {
+        // Fallback to static package version when runtime metadata is unavailable.
+      });
+  }, []);
+
+  const visibleNavItems = useMemo(
+    () => getVisibleNavigationItems(developerModeEnabled),
+    [developerModeEnabled],
+  );
+  const activeModule = useMemo(
+    () => findModuleByPath(location.pathname) ?? visibleNavItems[0],
+    [location.pathname, visibleNavItems],
+  );
+
+  useEffect(() => {
+    if (activeModule?.isBusinessModule) {
+      if (recordRecentModules) {
+        recordModuleVisit(activeModule.id);
+      }
+      if (restoreLastWorkspace) {
+        void updateGeneralSettings({ lastVisitedRoute: activeModule.path });
+      }
+    }
+  }, [
+    activeModule,
+    recordModuleVisit,
+    recordRecentModules,
+    restoreLastWorkspace,
+    updateGeneralSettings,
+  ]);
+
+  // Real built-in Ctrl+, shortcut to open Settings Center
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key === ','
+      ) {
+        event.preventDefault();
+        navigate('/settings');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
+
+  const sidebarGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        id: group.id,
+        label: t(group.labelKey),
+      })),
+    [t],
+  );
+
+  const sidebarItems: readonly SidebarNavItem[] = useMemo(
+    () =>
+      visibleNavItems.map((item) => ({
+        id: item.id,
+        group: item.group,
+        path: item.path,
+        label: t(item.labelKey),
+        icon: item.icon,
+        supportsUtilityWindow: item.supportsUtilityWindow,
+        isBusinessModule: item.isBusinessModule,
+        status: EMPTY_MODULE_STATUS[item.id],
+      })),
+    [t, visibleNavItems],
+  );
+
+  const activeModuleLabel = activeModule ? t(activeModule.labelKey) : t('common:app.name');
+  const nativeBackdropActive = currentWindow.nativeBackdrop !== 'none';
+
+  const handleOpenModuleInWindow = (item: SidebarNavItem) => {
+    void openWindow({
+      kind: 'utility',
+      route: `/utility-window?target=${encodeURIComponent(item.path)}&title=${encodeURIComponent(item.label)}`,
+      title: `${t('common:app.name')} — ${item.label}`,
+      width: 960,
+      height: 660,
+    });
+  };
+
+  const bottomTabs = useMemo(
+    () => [
+      { id: 'output', label: t('navigation:bottomPanel.tabs.output') },
+      { id: 'diagnostics', label: t('navigation:bottomPanel.tabs.diagnostics') },
+    ],
+    [t],
+  );
+
+  return (
+    <div
+      className="dt-shell-root flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground"
+      data-shell="desktop-app"
+    >
+      {/* Windows Custom Title Bar */}
+      <WindowTitleBar
+        actionsSlot={
+          <div className="flex items-center gap-1">
+            <DensityToggle
+              mode={densityMode}
+              onResetDefault={() => void resetDensityMode()}
+              onSelectMode={(next) => void setDensityMode(next)}
+            />
+            <LanguageToggle
+              loading={localeLoading}
+              mode={languageMode}
+              onSelectMode={(next) => void setLanguageMode(next)}
+              resolvedLocale={resolvedLocale}
+            />
+            <ThemeToggle
+              mode={themeMode}
+              onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
+              reducedMotion={resolvedReducedMotion}
+              resolvedTheme={resolvedTheme}
+            />
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label={t('navigation:routes.settings')}
+                    onClick={() => navigate('/settings')}
+                    size="icon-sm"
+                    type="button"
+                    variant={location.pathname === '/settings' ? 'secondary' : 'ghost'}
+                  >
+                    <Settings className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>{t('navigation:routes.settings')}</TooltipPopup>
+            </Tooltip>
+          </div>
+        }
+        alwaysOnTop={currentWindow.alwaysOnTop}
+        appName={t('common:app.name')}
+        centerSlot={
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  className="h-6 w-full max-w-xs justify-between border-(--dt-border-default) bg-(--dt-surface-base)/70 px-2.5 text-(--dt-font-size-caption) font-normal text-muted-foreground"
+                  onClick={() => navigate('/launcher')}
+                  size="xs"
+                  type="button"
+                  variant="outline"
+                >
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Search className="size-3 shrink-0" />
+                    <span className="truncate">{t('navigation:titlebar.commandEntry')}</span>
+                  </span>
+                  <ShortcutLabel keys={['Ctrl', 'K']} />
+                </Button>
+              }
+            />
+            <TooltipPopup>{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
+          </Tooltip>
+        }
+        focused={currentWindow.focused}
+        maximized={currentWindow.maximized}
+        nativeBackdropActive={nativeBackdropActive}
+        onClose={() => void closeWindow()}
+        onMinimize={() => void minimizeWindow()}
+        onStartDrag={() => void startNativeWindowDrag()}
+        onToggleAlwaysOnTop={() => void setAlwaysOnTop(!currentWindow.alwaysOnTop)}
+        onToggleMaximize={() => void toggleMaximize()}
+        windowTitle={activeModuleLabel}
+      />
+
+      {/* Main Horizontal Workspace Split */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {!sidebarExpanded ? (
+          <div className="w-13 shrink-0">
+            <AppSidebar
+              activeItemId={activeModule?.id}
+              expanded={false}
+              groups={sidebarGroups}
+              items={sidebarItems}
+              nativeBackdropActive={nativeBackdropActive}
+              onOpenInWindow={handleOpenModuleInWindow}
+              onSelectItem={(item) => navigate(item.path)}
+              onToggleExpanded={() => void updateLayout({ sidebarExpanded: true })}
+              onTogglePin={togglePinnedModule}
+              pinnedIds={pinnedModuleIds}
+            />
+          </div>
+        ) : null}
+
+        <SplitPane
+          className="min-w-0 flex-1"
+          id="app-shell-horizontal"
+          onLayoutChanged={(_layout, meta) => {
+            if (!meta.isUserInteraction) {
+              return;
+            }
+            const patch: { sidebarWidth?: number; inspectorWidth?: number } = {};
+            if (sidebarExpanded && pendingSidebarWidthRef.current !== sidebarWidth) {
+              patch.sidebarWidth = pendingSidebarWidthRef.current;
+            }
+            if (inspectorOpen && pendingInspectorWidthRef.current !== inspectorWidth) {
+              patch.inspectorWidth = pendingInspectorWidthRef.current;
+            }
+            if (patch.sidebarWidth !== undefined || patch.inspectorWidth !== undefined) {
+              void updateLayout(patch);
+            }
+          }}
+          orientation="horizontal"
+        >
+          {sidebarExpanded ? (
+            <>
+              <ResizablePanel
+                defaultSize={sidebarWidth}
+                groupResizeBehavior="preserve-pixel-size"
+                id="sidebar"
+                maxSize={420}
+                minSize={180}
+                onResize={(sz) => {
+                  pendingSidebarWidthRef.current = Math.round(sz.inPixels);
+                }}
+              >
+                <AppSidebar
+                  activeItemId={activeModule?.id}
+                  expanded
+                  groups={sidebarGroups}
+                  items={sidebarItems}
+                  nativeBackdropActive={nativeBackdropActive}
+                  onOpenInWindow={handleOpenModuleInWindow}
+                  onSelectItem={(item) => navigate(item.path)}
+                  onToggleExpanded={() => void updateLayout({ sidebarExpanded: false })}
+                  onTogglePin={togglePinnedModule}
+                  pinnedIds={pinnedModuleIds}
+                />
+              </ResizablePanel>
+              <SplitPaneHandle />
+            </>
+          ) : null}
+
+          <ResizablePanel id="workspace-center" minSize={360}>
+            <SplitPane
+              className="size-full"
+              id="app-shell-vertical"
+              onLayoutChanged={(_layout, meta) => {
+                if (!meta.isUserInteraction) {
+                  return;
+                }
+                if (
+                  bottomPanelOpen &&
+                  !bottomCollapsed &&
+                  pendingBottomHeightRef.current !== bottomPanelHeight
+                ) {
+                  void updateLayout({ bottomPanelHeight: pendingBottomHeightRef.current });
+                }
+              }}
+              orientation="vertical"
+            >
+              <ResizablePanel id="workspace-main" minSize={200}>
+                <main className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+                  <AppErrorBoundary resetKey={location.pathname}>
+                    <PageTransition
+                      className="flex min-h-0 flex-1 flex-col"
+                      routeKey={location.pathname}
+                    >
+                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                        <Outlet />
+                      </div>
+                    </PageTransition>
+                  </AppErrorBoundary>
+                </main>
+              </ResizablePanel>
+
+              {bottomPanelOpen ? (
+                <>
+                  <SplitPaneHandle />
+                  <ResizablePanel
+                    defaultSize={bottomCollapsed ? 32 : bottomPanelHeight}
+                    groupResizeBehavior="preserve-pixel-size"
+                    id="bottom-panel"
+                    maxSize={480}
+                    minSize={bottomCollapsed ? 32 : 140}
+                    onResize={(sz) => {
+                      if (!bottomCollapsed) {
+                        pendingBottomHeightRef.current = Math.round(sz.inPixels);
+                      }
+                    }}
+                  >
+                    <BottomPanel
+                      activeTabId={bottomPanelTab}
+                      collapsed={bottomCollapsed}
+                      onClose={() => void updateLayout({ bottomPanelOpen: false })}
+                      onSelectTab={(tabId) => void updateLayout({ bottomPanelTab: tabId })}
+                      onToggleCollapsed={() => setBottomCollapsed((c) => !c)}
+                      tabs={bottomTabs}
+                    >
+                      <div className="space-y-1.5 text-(--dt-font-size-caption) text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">
+                            {bottomPanelTab === 'diagnostics'
+                              ? t('navigation:bottomPanel.tabs.diagnostics')
+                              : t('navigation:bottomPanel.tabs.output')}
+                          </Badge>
+                          <span>{t('navigation:bottomPanel.shellPlaceholder')}</span>
+                        </div>
+                      </div>
+                    </BottomPanel>
+                  </ResizablePanel>
+                </>
+              ) : null}
+            </SplitPane>
+          </ResizablePanel>
+
+          {inspectorOpen ? (
+            <>
+              <SplitPaneHandle />
+              <ResizablePanel
+                defaultSize={inspectorWidth}
+                groupResizeBehavior="preserve-pixel-size"
+                id="inspector"
+                maxSize={560}
+                minSize={240}
+                onResize={(sz) => {
+                  pendingInspectorWidthRef.current = Math.round(sz.inPixels);
+                }}
+              >
+                <InspectorPanel
+                  onClose={() => void updateLayout({ inspectorOpen: false })}
+                  selectedLabel={location.pathname}
+                  status="empty"
+                />
+              </ResizablePanel>
+            </>
+          ) : null}
+        </SplitPane>
+      </div>
+
+      {/* Desktop Status Bar */}
+      <StatusBar
+        activeModuleLabel={activeModuleLabel}
+        appVersion={runtimeInfo?.appVersion ?? '0.1.0'}
+        backgroundTaskCount={activeTasks.length}
+        bottomPanelOpen={bottomPanelOpen}
+        densityLabel={t(`settings:density.modes.${densityMode}`)}
+        inspectorOpen={inspectorOpen}
+        isDesktopRuntime={isTauriRuntime()}
+        localeCode={resolvedLocale}
+        nativeBackdrop={currentWindow.nativeBackdrop}
+        onToggleBottomPanel={() => void updateLayout({ bottomPanelOpen: !bottomPanelOpen })}
+        onToggleInspector={() => void updateLayout({ inspectorOpen: !inspectorOpen })}
+        themeLabel={t(`theme:modes.${themeMode}`)}
+      />
+    </div>
+  );
+}

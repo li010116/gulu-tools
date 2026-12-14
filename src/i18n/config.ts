@@ -13,6 +13,7 @@ export const I18N_NAMESPACES = [
   'common',
   'navigation',
   'settings',
+  'settingsCenter',
   'errors',
   'theme',
   'designSystem',

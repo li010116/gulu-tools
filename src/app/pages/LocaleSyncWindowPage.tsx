@@ -1,18 +1,14 @@
 import { CheckCircle2, Globe } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  DensityToggle,
-  LanguageSelector,
-  LanguageToggle,
-  ThemeToggle,
-} from '@/components/settings';
+import { LanguageSelector } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@/components/ui/card';
 import { DENSITY_SPECS } from '@/design-system/density';
 import { LOCALE_REGISTRY } from '@/i18n';
 import { formatFileSize, formatNetworkRate, formatRelativeTime } from '@/i18n/formatters';
-import { useDensityStore, useLocaleStore, useThemeStore } from '@/stores';
+import { UtilityWindowLayout } from '@/layouts/utility-window/UtilityWindowLayout';
+import { useDensityStore, useLocaleStore } from '@/stores';
 
 const SAMPLE_REF_MS = Date.UTC(2026, 11, 11, 6, 30, 0);
 
@@ -30,51 +26,20 @@ export function LocaleSyncWindowPage(): ReactElement {
   const revision = useLocaleStore((state) => state.revision);
   const setLanguageMode = useLocaleStore((state) => state.setLanguageMode);
 
-  const themeMode = useThemeStore((state) => state.mode);
-  const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
-  const reducedMotion = useThemeStore((state) => state.resolvedReducedMotion);
-  const setThemeMode = useThemeStore((state) => state.setThemeMode);
-
   const densityMode = useDensityStore((state) => state.mode);
   const densityRevision = useDensityStore((state) => state.revision);
-  const setDensityMode = useDensityStore((state) => state.setDensityMode);
-  const resetDensityMode = useDensityStore((state) => state.resetDensityMode);
 
   return (
-    <div className="min-h-screen bg-background p-(--dt-space-page) text-foreground">
+    <UtilityWindowLayout title={t('language.syncWindow.title')}>
       <div className="mx-auto max-w-lg space-y-(--dt-space-section)">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <Badge variant="info">
-              <Globe aria-hidden="true" />
-              {t('language.syncWindow.badge')}
-            </Badge>
-            <h1 className="font-heading text-(--dt-font-size-title) font-semibold">
-              {t('language.syncWindow.title')}
-            </h1>
-            <p className="text-(--dt-font-size-caption) text-muted-foreground">
-              {t('language.syncWindow.subtitle')}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <DensityToggle
-              mode={densityMode}
-              onSelectMode={(next) => void setDensityMode(next)}
-              onResetDefault={() => void resetDensityMode()}
-            />
-            <LanguageToggle
-              mode={mode}
-              resolvedLocale={resolvedLocale}
-              loading={loading}
-              onSelectMode={(next) => void setLanguageMode(next)}
-            />
-            <ThemeToggle
-              mode={themeMode}
-              resolvedTheme={resolvedTheme}
-              reducedMotion={reducedMotion}
-              onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
-            />
-          </div>
+        <div className="space-y-1">
+          <Badge variant="info">
+            <Globe aria-hidden="true" />
+            {t('language.syncWindow.badge')}
+          </Badge>
+          <p className="text-(--dt-font-size-caption) text-muted-foreground">
+            {t('language.syncWindow.subtitle')}
+          </p>
         </div>
 
         <Card>
@@ -128,6 +93,6 @@ export function LocaleSyncWindowPage(): ReactElement {
           </CardPanel>
         </Card>
       </div>
-    </div>
+    </UtilityWindowLayout>
   );
 }

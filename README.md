@@ -2,7 +2,7 @@
 
 本地优先的 Windows 桌面端开发者与运维效率工具箱，基于 **Tauri 2 + Rust + React + TypeScript + Vite + Tailwind CSS 4** 构建，采用模块化单体架构（Modular Monolith + Feature-based Architecture）。
 
-> 当前已完成 **TASK-001** ~ **TASK-010**，已建立模块化单体架构、Precision Desktop Craft Design System、全局主题系统、完整国际化及多语言系统、全局界面密度系统、基础公共 UI 组件体系、静/动态图标管理系统、全局 Motion 动效系统及 GLSL Shader 与玻璃材质系统（单共享 WebGL Context 液态玻璃折射、8 项材质预设、`GLSL → CSS Glass → Solid` 自动降级、`GlassSurface`/`GlassToolbar`/`GlassPanel`/`GlassPopover`、Rust 统一材质配置持久化与 `Material Studio`）。
+> 当前已完成 **TASK-001** ~ **TASK-012**，已建立模块化单体架构、Precision Desktop Craft Design System、全局主题系统、完整国际化及多语言系统、全局界面密度系统、基础公共 UI 组件体系、静/动态图标管理系统、全局 Motion 动效系统、GLSL Shader 与玻璃材质系统、桌面应用主框架与多窗口管理系统，以及全局设置中心（Schema v2 统一配置存储与无损迁移、品牌强调色与字体缩放、实时多语言设置检索定位、跨窗口同步、敏感信息自动剥离的导入导出、受管存储目录诊断清理及可扩展模块设置注册协议）。
 
 ## 环境要求
 

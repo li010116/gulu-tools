@@ -1,0 +1,437 @@
+{
+  "navAriaLabel": "Settings categories",
+  "search": {
+    "ariaLabel": "Search settings",
+    "placeholder": "Search settings, keys, keywords...",
+    "noResults": "No matching settings found."
+  },
+  "common": {
+    "modified": "Modified",
+    "resetItem": "Reset setting to default",
+    "resetCategory": "Reset section",
+    "restartRequired": "Restart",
+    "reservedFor": "Reserved ({{task}})",
+    "active": "Active"
+  },
+  "categories": {
+    "general": "General",
+    "appearance": "Appearance",
+    "locale": "Language & Region",
+    "effects": "Motion & Effects",
+    "window": "Window & Workspace",
+    "accessibility": "Accessibility",
+    "performance": "Performance",
+    "privacy": "Privacy & Security",
+    "storage": "Data & Storage",
+    "shortcuts": "Shortcuts",
+    "notifications": "Notifications",
+    "modules": "Modules",
+    "advanced": "Advanced",
+    "developer": "Developer",
+    "about": "About"
+  },
+  "categoryDescriptions": {
+    "general": "Startup landing view, session recovery, window bounds restoration, and history preferences.",
+    "appearance": "Theme mode, brand accent color, interface density, typography scale, and icon visuals.",
+    "locale": "Interface language, date/time format, file size standards, network rate units, and number grouping.",
+    "effects": "Animation intensity, glass materials, GLSL shaders, quality levels, and dependency fallbacks.",
+    "window": "Always-on-top, Windows DWM native backdrop materials, workspace sidebar/panel defaults, and layout reset.",
+    "accessibility": "System contrast & reduced-motion priority, enhanced keyboard focus ring, and assistive behavior.",
+    "performance": "Rendering performance presets, GPU effect throttling, and real runtime diagnostics.",
+    "privacy": "Local-first architecture boundaries, credential isolation, capability limits, and history cleanup.",
+    "storage": "Application directories, disk usage inspection, Explorer shortcuts, and safe cache/log cleanup.",
+    "shortcuts": "Active built-in shortcuts and future TASK-013 global hotkey registration protocol.",
+    "notifications": "Unified notification policy and upcoming TASK-013 Windows native notification settings.",
+    "modules": "Unified settings registration slots reserved for the 7 toolbox modules.",
+    "advanced": "Diagnostic log level, safe JSON settings export/import with migration preview, and full reset.",
+    "developer": "Opt-in access to Component Lab, Window Management Preview, and Material Studio without elevated OS privileges.",
+    "about": "Application runtime versions, Windows build info, display topology, and factual release status."
+  },
+  "sections": {
+    "generalStartup": "Startup & Window Restoration",
+    "generalHistory": "Pinned & Recent Tools",
+    "generalHistoryDesc": "Manage quick-launch pins and recorded module navigation history.",
+    "appearanceTheme": "Theme, Accent & Density",
+    "appearanceTypography": "Typography & Icons",
+    "windowBehavior": "Native Window & Workspace Panels",
+    "accessibilityControls": "Visual & Keyboard Accessibility",
+    "performanceControls": "Rendering & Resource Controls",
+    "privacyBoundaries": "Local-First & Security Boundaries",
+    "advancedDiagnostics": "Diagnostics, Backup & Reset"
+  },
+  "items": {
+    "general": {
+      "defaultStartRoute": {
+        "title": "Default Startup View",
+        "desc": "Initial route opened when launching the main desktop shell."
+      },
+      "restoreLastWorkspace": {
+        "title": "Restore Last Active Module",
+        "desc": "Reopen the most recently visited business tool module instead of the default landing page."
+      },
+      "recordRecentModules": {
+        "title": "Record Recently Used Tools",
+        "desc": "Keep a local list of recently visited modules on the Workbench overview."
+      },
+      "restoreWindowBounds": {
+        "title": "Restore Window Position & Size",
+        "desc": "Reapply main window coordinates on startup, clamped safely to connected monitors."
+      },
+      "restoreWindowMaximized": {
+        "title": "Restore Maximized State",
+        "desc": "Reopen maximized if the main window was maximized before exit."
+      }
+    },
+    "appearance": {
+      "accentColor": {
+        "title": "Accent Color",
+        "desc": "Updates brand buttons, active navigation highlights, switches, and focus rings uniformly."
+      },
+      "uiFontPreset": {
+        "title": "Interface Font",
+        "desc": "Primary sans-serif typeface stack across workspace panels and labels."
+      },
+      "uiFontScale": {
+        "title": "Text Scale",
+        "desc": "Scales readable body and table text independently without shrinking density hit targets."
+      },
+      "monoFontPreset": {
+        "title": "Monospace Font",
+        "desc": "Used for ports, PIDs, IP addresses, logs, JSON previews, and tabular metrics."
+      },
+      "editorFontSize": {
+        "title": "Default Editor Font Size",
+        "desc": "Baseline font size applied when module code or config editors mount."
+      }
+    },
+    "locale": {
+      "dateFormat": {
+        "title": "Date Format Preference",
+        "desc": "Choose locale-native formatting or ISO-8601 timestamps in regional previews and tool tables."
+      },
+      "timeFormat": {
+        "title": "Clock Format",
+        "desc": "Select locale default, 24-hour, or 12-hour time display."
+      },
+      "fileSizeStandard": {
+        "title": "File Size Unit Standard",
+        "desc": "Strictly distinguishes IEC binary units (KiB / MiB, 1024) from SI decimal units (KB / MB, 1000)."
+      },
+      "networkRateUnit": {
+        "title": "Network Rate Unit",
+        "desc": "Display bandwidth in bits per second (Mbps) or bytes per second (MB/s)."
+      },
+      "numberGrouping": {
+        "title": "Digit Grouping Separators",
+        "desc": "Format large numeric counts with locale thousand separators while keeping tabular alignment."
+      }
+    },
+    "window": {
+      "alwaysOnTop": {
+        "title": "Keep Main Window Always On Top",
+        "desc": "Pins the main application window above regular desktop windows."
+      },
+      "nativeBackdrop": {
+        "title": "Windows Native Backdrop (DWM)",
+        "desc": "Applies Windows 11/10 Mica, Mica Alt, or Acrylic backdrop when supported by your OS build."
+      },
+      "sidebarExpanded": {
+        "title": "Expand Left Navigation Sidebar",
+        "desc": "Show module labels alongside icons or collapse into a compact icon rail."
+      }
+    },
+    "accessibility": {
+      "contrast": {
+        "title": "Contrast Preference",
+        "desc": "Follow Windows high contrast / forced-colors or force high-contrast borders and typography."
+      },
+      "enhancedFocusRing": {
+        "title": "Enhanced Keyboard Focus Ring",
+        "desc": "Increases focus outline thickness (3px) and offset for clearer keyboard navigation."
+      }
+    },
+    "performance": {
+      "lowPerformanceMode": {
+        "title": "Low Resource Mode",
+        "desc": "Reduces decorative shaders, dynamic lighting, and background animations."
+      }
+    },
+    "storage": {
+      "directories": {
+        "title": "Managed Storage Directories",
+        "desc": "Inspect local configuration, application data, cache, and log directories with safe cleanup."
+      }
+    },
+    "advanced": {
+      "diagnosticLogLevel": {
+        "title": "Diagnostic Log Level",
+        "desc": "Controls runtime diagnostic logging verbosity in core::logging (sensitive fields remain redacted)."
+      },
+      "importExport": {
+        "title": "Export & Import Settings Bundle",
+        "desc": "Save sanitized preferences to JSON or import validated bundles with migration and conflict preview."
+      }
+    },
+    "developer": {
+      "developerModeEnabled": {
+        "title": "Show Developer Workbench Entry",
+        "desc": "Reveals Window Management Preview, Design System, Material Studio, and IPC diagnostics without elevating OS permissions."
+      }
+    }
+  },
+  "general": {
+    "pinnedToolsTitle": "Pinned Tools",
+    "pinnedSummary": "{{count}} pinned modules shown on Overview quick launch.",
+    "emptyList": "None",
+    "recentHistoryTitle": "Recent History",
+    "recentSummary": "{{count}} recently visited modules recorded locally.",
+    "clearRecent": "Clear History",
+    "clearRecentConfirmTitle": "Clear recent history?",
+    "clearRecentConfirmDesc": "Removes recorded recent module visits and last workspace route. Your settings and pinned tools remain intact.",
+    "reservedStartupTitle": "Planned OS Integration Settings",
+    "reservedStartupDesc": "These behaviors require system tray and OS startup integration in TASK-013 and remain disabled until implemented.",
+    "reserved": {
+      "launchOnBoot": {
+        "title": "Launch at Windows Startup",
+        "desc": "Will register user-scope startup entry once system lifecycle service lands."
+      },
+      "startMinimized": {
+        "title": "Start Minimized",
+        "desc": "Will launch hidden into the notification area when tray support is added."
+      },
+      "closeToTray": {
+        "title": "Minimize to Tray on Close",
+        "desc": "Will keep background services running in the system tray."
+      },
+      "singleInstance": {
+        "title": "Single Instance Enforcement",
+        "desc": "Will focus the existing main window when launched a second time."
+      },
+      "trayResident": {
+        "title": "Show System Tray Icon",
+        "desc": "Will provide localized quick menu and window restore actions."
+      }
+    }
+  },
+  "appearance": {
+    "accents": {
+      "cobalt": "Cobalt Steel (Default)",
+      "teal": "Signal Teal",
+      "indigo": "Royal Indigo",
+      "emerald": "Emerald",
+      "amber": "Amber",
+      "rose": "Crimson Rose"
+    },
+    "customHexLabel": "Custom accent hex color",
+    "applyHex": "Apply",
+    "uiFonts": {
+      "system": "System Default (Segoe UI Variable + YaHei)",
+      "segoe": "Segoe UI Variable",
+      "yahei": "Microsoft YaHei UI"
+    },
+    "monoFonts": {
+      "cascadia": "Cascadia Code / Mono",
+      "jetbrains": "JetBrains Mono",
+      "consolas": "Consolas",
+      "system": "System Monospace"
+    },
+    "animatedIconsTitle": "Animated Interaction Icons",
+    "animatedIconsDesc": "Enable purposeful micro-animations on action buttons and state changes.",
+    "glassIconsTitle": "Glass Module Icons",
+    "glassIconsDesc": "Enable layered glass SVG icons on module entry headers (falls back in high contrast).",
+    "livePreviewTitle": "Live Design Token Preview",
+    "previewToolbarLabel": "Local Service Toolbar",
+    "previewBadgeActive": "Token Synced",
+    "previewPrimaryBtn": "Primary Action",
+    "previewSecondaryBtn": "Secondary",
+    "previewInputLabel": "Sample endpoint filter",
+    "previewToggleLabel": "Enable live rule",
+    "previewTableColName": "Process",
+    "previewTableColEndpoint": "Endpoint",
+    "previewTableColStatus": "Status"
+  },
+  "locale": {
+    "dateFormats": {
+      "locale": "Follow Locale",
+      "iso": "ISO-8601 (UTC)",
+      "short": "Short Date",
+      "medium": "Medium Date",
+      "long": "Long Date"
+    },
+    "timeFormats": {
+      "locale": "Follow Locale",
+      "24h": "24-Hour Clock",
+      "12h": "12-Hour Clock"
+    },
+    "fileSizes": {
+      "binary": "Binary IEC (KiB / MiB · 1024)",
+      "decimal": "Decimal SI (KB / MB · 1000)"
+    },
+    "netRates": {
+      "bit": "Bit Bandwidth (Kbps / Mbps)",
+      "byte": "Byte Throughput (KB/s / MB/s)"
+    }
+  },
+  "effects": {
+    "activeTierTitle": "Active Material Rendering Tier",
+    "allCapabilitiesNominal": "Glass materials, GLSL shaders, and motion rules are operating with full token sync.",
+    "dependencies": {
+      "glassDisabled": "Glass materials are turned off — advanced GLSL shader effects are inactive.",
+      "lowPerformance": "Low resource mode is active — shader refraction and dynamic lighting are throttled.",
+      "degradationReason": "Degradation reason"
+    }
+  },
+  "window": {
+    "desktopOnlyMaterial": "Native Windows DWM backdrops only take effect inside the desktop runtime (pnpm tauri:dev).",
+    "inspectorDefaultTitle": "Show Right Inspector Panel",
+    "inspectorDefaultDesc": "Controls whether the right detail inspector panel is currently expanded.",
+    "bottomPanelDefaultTitle": "Show Bottom Workspace Panel",
+    "bottomPanelDefaultDesc": "Controls whether the bottom output and diagnostics drawer is open.",
+    "resetLayoutDesc": "Restores default sidebar, inspector, and bottom panel dimensions cleanly."
+  },
+  "accessibility": {
+    "osPriorityTitle": "OS Accessibility Priority",
+    "osPriorityDesc": "Windows Forced Colors, High Contrast, and Reduced Motion settings always take precedence over decorative shaders and transitions.",
+    "osFlagsTitle": "Detected System Accessibility Signals",
+    "osFlagsDesc": "Real-time media queries observed from Windows & WebView2.",
+    "contrastModes": {
+      "system": "Follow System",
+      "normal": "Standard Contrast",
+      "high": "High Contrast"
+    },
+    "reducedMotionTitle": "Reduced Motion Preference",
+    "reducedMotionDesc": "Coordinates with Windows animation settings to minimize movement.",
+    "motionModes": {
+      "system": "Follow System",
+      "reduce": "Reduce Motion",
+      "noPreference": "Allow Full Motion"
+    }
+  },
+  "performance": {
+    "presetTitle": "Rendering Performance Preset",
+    "presetDesc": "Synchronizes low-resource mode, shader execution, and material quality together.",
+    "presets": {
+      "balanced": "Balanced (Recommended)",
+      "high": "High Visual Fidelity",
+      "lowResource": "Low Resource Usage",
+      "custom": "Custom"
+    },
+    "pauseHiddenTitle": "Pause Non-Essential Animations When Hidden",
+    "pauseHiddenDesc": "Suspends continuous animations and WebGL ticks when the window is minimized or hidden.",
+    "runtimeFactsTitle": "Verified Runtime Resource Facts",
+    "runtimeFactsNote": "Only real runtime capabilities are displayed below; hardware CPU/GPU/memory telemetry lands in TASK-016.",
+    "activeRenderTier": "Material Tier",
+    "trackedWindows": "Tracked Windows",
+    "detectedMonitors": "Monitors Detected",
+    "systemTelemetryReserved": "Hardware Telemetry"
+  },
+  "privacy": {
+    "localFirstTitle": "Local-First Privacy Guarantee",
+    "localFirstDesc": "Desktop Tools runs offline by default with zero telemetry uploads, no mandatory account login, and no cloud sync.",
+    "credentialsTitle": "Sensitive Credential Separation",
+    "credentialsDesc": "FRP tokens, API keys, and passwords are excluded from settings.json and reserved for Windows Credential Storage.",
+    "capabilitiesTitle": "Tauri Capability Policy",
+    "capabilitiesDesc": "Strict least-privilege IPC whitelist with zero arbitrary shell execution.",
+    "clearHistoryTitle": "Clear Local Navigation History",
+    "clearHistoryDesc": "Currently tracks {{count}} recently visited modules locally."
+  },
+  "storage": {
+    "refresh": "Refresh",
+    "browserNoticeTitle": "Desktop Runtime Required for Filesystem Diagnostics",
+    "browserNoticeDesc": "Browser preview mode cannot inspect local AppData paths. Run pnpm tauri:dev to inspect directories and clear caches.",
+    "settingsFile": "Authoritative Settings File",
+    "dirs": {
+      "config": "Configuration Directory",
+      "data": "Application Data Directory",
+      "cache": "Cache Directory",
+      "logs": "Diagnostic Logs Directory"
+    },
+    "copyPath": "Copy",
+    "copiedPath": "Directory path copied to clipboard.",
+    "openDir": "Open Folder",
+    "openDirFailed": "Unable to open directory in Explorer.",
+    "clean": "Clean",
+    "cleanConfirmTitle": "Clean regenerable files?",
+    "cleanConfirmDesc": "Deletes temporary files inside {{target}}. User settings, business data, and locked active files are never removed.",
+    "cleanupDone": "Removed {{count}} items ({{size}} freed).",
+    "cleanupFailed": "Failed to clean directory."
+  },
+  "shortcuts": {
+    "protocolTitle": "Shortcut Registration Protocol",
+    "protocolDesc": "Global OS hotkeys and custom shortcut recording will activate in TASK-013. Only verified active bindings are marked Active.",
+    "activeBuiltInTitle": "Registered Shortcuts",
+    "openSettingsTitle": "Open Settings Center",
+    "openSettingsDesc": "Navigates directly to Settings Center inside the active workspace.",
+    "systemMenuTitle": "Native Window System Menu",
+    "systemMenuDesc": "Triggers custom titlebar system menu actions.",
+    "globalLauncherTitle": "Global Command Launcher",
+    "globalLauncherDesc": "System-wide hotkey registration reserved for TASK-013 / TASK-017."
+  },
+  "notifications": {
+    "protocolTitle": "Notification Preferences Protocol",
+    "protocolDesc": "In-app toast queue and Windows Toast dispatch controls activate in TASK-013.",
+    "safetyRuleTitle": "Channel & Safety Preferences",
+    "safetyRuleDesc": "Notification channels cannot suppress mandatory security or destructive confirmation prompts.",
+    "items": {
+      "inAppToast": {
+        "title": "In-App Toast Notifications",
+        "desc": "Controls non-critical status toasts from modules."
+      },
+      "windowsNative": {
+        "title": "Windows Native Notifications",
+        "desc": "Dispatches OS toast alerts when the app is minimized."
+      },
+      "sound": {
+        "title": "Notification Sound",
+        "desc": "Plays system alert tone for completion or warning events."
+      },
+      "dndMode": {
+        "title": "Do Not Disturb",
+        "desc": "Temporarily mutes non-urgent module alerts."
+      },
+      "moduleSubscriptions": {
+        "title": "Per-Module Event Alerts",
+        "desc": "Allow FRP, Monitor, API, and Capture modules to register notification channels."
+      }
+    },
+    "criticalSafetyTitle": "Critical Security & Danger Prompts",
+    "criticalSafetyDesc": "Process termination, config deletion, and factory confirmation remain mandatory.",
+    "alwaysEnforced": "Always Enforced"
+  },
+  "modules": {
+    "registryTitle": "Extensible Module Settings Registry",
+    "registryDesc": "All 7 upcoming business modules register typed settings descriptors under isolated moduleSettings namespaces."
+  },
+  "advanced": {
+    "exportDialogTitle": "Export Desktop Tools Settings",
+    "exportAction": "Export JSON...",
+    "exportSuccess": "Settings exported safely (sensitive credentials excluded).",
+    "exportFailed": "Failed to export settings bundle.",
+    "importDialogTitle": "Import Desktop Tools Settings",
+    "importAction": "Import JSON...",
+    "importPreviewTitle": "Validate & Preview Settings Import",
+    "importCategories": "Detected Configuration Sections",
+    "importModeLabel": "Import Mode",
+    "importModeMerge": "Merge into existing settings (recommended)",
+    "importModeReplace": "Replace all importable settings",
+    "excludedSafetyNote": "Sensitive credentials, private window coordinates, and arbitrary privilege overrides are automatically stripped during import.",
+    "willMigrate": "Will migrate from schema v{{from}}",
+    "importInvalidTitle": "Invalid Settings Bundle",
+    "importAppliedSuccess": "Settings imported and synchronized across windows.",
+    "schemaInfoTitle": "Configuration Schema & Migration",
+    "schemaInfoDesc": "Current disk schema v{{version}} (loaded from v{{fromVersion}}).",
+    "resetAllTitle": "Reset All Settings to Defaults",
+    "resetAllDesc": "Restores default preferences across all categories without deleting user data directories.",
+    "resetAllAction": "Reset All Settings",
+    "resetAllConfirmTitle": "Reset all application settings?",
+    "resetAllConfirmDesc": "Theme, language, density, appearance, effects, and workspace layout will return to defaults. Application data files are preserved.",
+    "resetAllSuccess": "All application settings restored to defaults."
+  },
+  "developer": {
+    "boundaryTitle": "Developer Mode Safety Boundary",
+    "boundaryDesc": "Enabling Developer Mode unlocks diagnostic previews and Component Lab views only. Production builds never gain arbitrary shell or elevated permissions."
+  },
+  "about": {
+    "updatePolicyLabel": "Software Updates"
+  }
+}

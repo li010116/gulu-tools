@@ -28,5 +28,17 @@
     "description": "当前视图出现未预期错误，已拦截以防止应用白屏。可尝试恢复视图或重新加载应用。",
     "retry": "重试渲染",
     "reload": "重新加载"
+  },
+  "settings": {
+    "invalidModuleId": "无效的模块标识符。",
+    "protectedStorageDir": "受保护的配置目录与用户数据目录不允许自动清空。",
+    "invalidBundleJson": "配置文件不是有效的 JSON 格式。",
+    "invalidBundleStructure": "无法识别的配置文件结构。",
+    "invalidBundleFormat": "不支持的配置文件格式标识。",
+    "missingSettingsSection": "导入文件缺少 settings 配置对象。",
+    "bundleTooLarge": "配置文件体积超出 2 MiB 安全限制。",
+    "futureSchemaDowngraded": "导入文件来自更高版本 Schema，未识别字段已安全跳过。",
+    "corruptedFallback": "部分损坏的配置项已回退至安全默认值。",
+    "readFallback": "读取配置文件失败，已保留安全默认配置。"
   }
 }

@@ -8,7 +8,8 @@ use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::EVENT_EFFECTS_CHANGED;
 use crate::core::logging::{log_event, LogLevel};
 use crate::storage::settings::{
-    load_settings, update_settings, EffectsPreferences, MaterialQualityMode, MotionMode,
+    load_settings, update_settings, AppSettings, EffectsPreferences, MaterialQualityMode,
+    MotionMode,
 };
 
 /// Cross-window authoritative motion, icon & material effects snapshot synchronized between Rust and all webviews.
@@ -189,6 +190,26 @@ impl EffectsManagerState {
             },
             origin_window,
         )
+    }
+
+    pub fn sync_from_settings(
+        &self,
+        settings: &AppSettings,
+        origin_window: Option<String>,
+    ) -> AppResult<(EffectsStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let changed = guard.prefs != settings.effects;
+        guard.prefs = settings.effects;
+        if changed {
+            guard.revision = guard.revision.saturating_add(1);
+        }
+        Ok((
+            Self::build_dto(guard.prefs, guard.revision, origin_window),
+            changed,
+        ))
     }
 }
 

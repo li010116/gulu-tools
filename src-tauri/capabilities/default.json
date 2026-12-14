@@ -1,12 +1,27 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least-privilege capability set for main, theme-sync-preview, and locale-sync-preview windows.",
-  "windows": ["main", "theme-sync-preview", "locale-sync-preview"],
+  "description": "Least-privilege capability set for main desktop shell and managed utility windows.",
+  "windows": [
+    "main",
+    "utility-*",
+    "preview-*",
+    "dev-*",
+    "launcher",
+    "clipboard",
+    "theme-sync-preview",
+    "locale-sync-preview"
+  ],
   "permissions": [
     "core:app:default",
     "core:event:default",
     "core:window:allow-theme",
-    "core:window:allow-set-theme"
+    "core:window:allow-set-theme",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized",
+    "core:window:allow-is-focused",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close"
   ]
 }

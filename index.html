@@ -69,6 +69,21 @@
             root.dataset.contrast = forced || moreContrast ? 'high' : 'normal';
             root.dataset.reducedMotion = reduced ? 'true' : 'false';
           }
+          var appearanceRaw = window.localStorage.getItem('desktop-tools.appearance-prefs.v1');
+          if (appearanceRaw) {
+            var ap = JSON.parse(appearanceRaw);
+            if (ap && typeof ap === 'object') {
+              if (typeof ap.accentColor === 'string') {
+                root.dataset.accent = ap.accentColor.charAt(0) === '#' ? 'custom' : ap.accentColor;
+              }
+              if (typeof ap.uiFontScale === 'number') {
+                root.style.setProperty('--dt-user-font-scale', String(ap.uiFontScale / 100));
+              }
+              if (ap.enhancedFocusRing === true) {
+                root.dataset.enhancedFocus = 'true';
+              }
+            }
+          }
         } catch (_err) {
           // Ignore storage or matchMedia access failures in restricted environments.
         }

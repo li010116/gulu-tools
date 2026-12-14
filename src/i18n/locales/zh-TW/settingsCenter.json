@@ -1,0 +1,437 @@
+{
+  "navAriaLabel": "設定分類導覽",
+  "search": {
+    "ariaLabel": "搜尋設定項目",
+    "placeholder": "搜尋設定名稱、關鍵字或設定鍵...",
+    "noResults": "找不到符合的設定項目。"
+  },
+  "common": {
+    "modified": "已修改",
+    "resetItem": "還原此項預設值",
+    "resetCategory": "重設目前分類",
+    "restartRequired": "需重新啟動",
+    "reservedFor": "保留 ({{task}})",
+    "active": "已啟用"
+  },
+  "categories": {
+    "general": "一般設定",
+    "appearance": "外觀設定",
+    "locale": "語言與區域",
+    "effects": "動態與視覺效果",
+    "window": "視窗與工作區",
+    "accessibility": "協助工具",
+    "performance": "效能",
+    "privacy": "隱私與安全性",
+    "storage": "資料與儲存空間",
+    "shortcuts": "快速鍵",
+    "notifications": "通知",
+    "modules": "模組設定",
+    "advanced": "進階設定",
+    "developer": "開發人員設定",
+    "about": "關於應用程式"
+  },
+  "categoryDescriptions": {
+    "general": "預設啟動頁面、工作階段還原、視窗座標尺寸復原及常用歷程記錄偏好。",
+    "appearance": "主題模式、品牌強調色、介面密度、字型排版縮放與圖示外觀設定。",
+    "locale": "介面語言、日期與時間格式、檔案大小單位、網路速率單位與數字千分位。",
+    "effects": "全域動態效果強度、玻璃材質、GLSL Shader、算繪品質與環境降級說明。",
+    "window": "視窗置頂、Windows 原生 DWM 背景材質、工作區面板預設狀態與版面重設。",
+    "accessibility": "系統高對比度與減少動態效果優先權、強化鍵盤焦點外框及可讀性控制。",
+    "performance": "算繪效能預設集、背景/隱藏視窗動畫節流與真實執行階段診斷指標。",
+    "privacy": "本機優先架構邊界、敏感憑證隔離、最小權限原則與本機歷程清除。",
+    "storage": "設定/資料/快取/日誌目錄路徑、容量統計、檔案總管開啟與安全清理。",
+    "shortcuts": "目前作用中的內建快速鍵與 TASK-013 全域熱鍵註冊協定保留。",
+    "notifications": "統一通知原則與 TASK-013 Windows 原生通知系統整合規範。",
+    "modules": "為七大業務模組保留的統一設定註冊協定與命名空間檢視。",
+    "advanced": "即時診斷日誌等級、安全 JSON 設定匯入匯出（含版本移轉預覽）與全域重設。",
+    "developer": "控制元件與視窗實驗室、設計系統及材質除錯入口顯示（不提升系統權限）。",
+    "about": "應用程式執行階段版本、Windows 組建版本、顯示器拓撲與真實發佈資訊。"
+  },
+  "sections": {
+    "generalStartup": "啟動與視窗復原",
+    "generalHistory": "釘選與最近存取",
+    "generalHistoryDesc": "管理工作臺快速啟動釘選項目及本機記錄的最近模組存取歷程。",
+    "appearanceTheme": "主題、強調色與密度",
+    "appearanceTypography": "字型排版與圖示外觀",
+    "windowBehavior": "原生視窗與工作區面板",
+    "accessibilityControls": "視覺與鍵盤協助工具",
+    "performanceControls": "算繪與資源控制",
+    "privacyBoundaries": "本機優先與安全邊界",
+    "advancedDiagnostics": "診斷日誌、備份移轉與重設"
+  },
+  "items": {
+    "general": {
+      "defaultStartRoute": {
+        "title": "預設啟動頁面",
+        "desc": "啟動主桌面視窗時預設開啟的一級工作區頁面。"
+      },
+      "restoreLastWorkspace": {
+        "title": "啟動時還原上次工作區模組",
+        "desc": "自動回到上次離開前造訪的業務模組，而非預設啟動頁。"
+      },
+      "recordRecentModules": {
+        "title": "記錄最近使用的工具",
+        "desc": "於工作臺總覽中記錄並顯示最近存取過的業務模組。"
+      },
+      "restoreWindowBounds": {
+        "title": "啟動時復原視窗位置與大小",
+        "desc": "自動套用上次主視窗座標與尺寸，並安全裁切至目前連線顯示器工作區。"
+      },
+      "restoreWindowMaximized": {
+        "title": "啟動時復原最大化狀態",
+        "desc": "若上次關閉主視窗時為最大化，下次啟動自動以最大化顯示。"
+      }
+    },
+    "appearance": {
+      "accentColor": {
+        "title": "品牌強調色",
+        "desc": "統一驅動主要操作按鈕、導覽選取態、開關控制項與鍵盤焦點外框色彩。"
+      },
+      "uiFontPreset": {
+        "title": "介面字型",
+        "desc": "控制工作區內文、導覽標籤與表單控制項使用的無襯線字型堆疊。"
+      },
+      "uiFontScale": {
+        "title": "介面文字縮放",
+        "desc": "獨立調整內文與表格閱讀字級，同時維持介面密度與 >=24px 點擊熱區。"
+      },
+      "monoFontPreset": {
+        "title": "等寬字型",
+        "desc": "用於連接埠、PID、IP 位址、即時日誌、JSON 與等寬指標讀數。"
+      },
+      "editorFontSize": {
+        "title": "編輯器預設字級",
+        "desc": "為後續程式碼編輯器與組態檢視器提供統一基準字級。"
+      }
+    },
+    "locale": {
+      "dateFormat": {
+        "title": "日期格式偏好",
+        "desc": "選擇隨地區格式或標準 ISO-8601 日期輸出顯示。"
+      },
+      "timeFormat": {
+        "title": "時間制式",
+        "desc": "選擇跟隨區域設定、24 小時制或 12 小時制顯示。"
+      },
+      "fileSizeStandard": {
+        "title": "檔案大小單位標準",
+        "desc": "嚴格區分 IEC 二進位單位（KiB / MiB，1024）與 SI 十進位單位（KB / MB，1000）。"
+      },
+      "networkRateUnit": {
+        "title": "網路傳輸速率單位",
+        "desc": "切換位元頻寬單位（Mbps）或位元組吞吐單位（MB/s）。"
+      },
+      "numberGrouping": {
+        "title": "數字千分位分隔符號",
+        "desc": "控制大數值格式化時是否啟用在地化千分位分組。"
+      }
+    },
+    "window": {
+      "alwaysOnTop": {
+        "title": "主視窗置頂",
+        "desc": "將主應用程式視窗固定於其他一般桌面視窗上方。"
+      },
+      "nativeBackdrop": {
+        "title": "Windows 原生視窗背景材質 (DWM)",
+        "desc": "於支援的 Windows 11/10 環境套用 Mica、Mica Alt 或原生 Acrylic 材質。"
+      },
+      "sidebarExpanded": {
+        "title": "展開左側模組導覽列",
+        "desc": "切換顯示完整圖示與名稱，或收合為精簡圖示軌道。"
+      }
+    },
+    "accessibility": {
+      "contrast": {
+        "title": "高對比度偏好",
+        "desc": "跟隨系統高對比度設定，或強制增強邊框、文字與控制項對比度。"
+      },
+      "enhancedFocusRing": {
+        "title": "強化鍵盤焦點外框",
+        "desc": "加寬鍵盤導覽聚焦外框至 3px 並增加間距以提升可視辨識度。"
+      }
+    },
+    "performance": {
+      "lowPerformanceMode": {
+        "title": "低資源耗用模式",
+        "desc": "降低 Shader 折射負載、關閉動態材質光影並減少背景裝飾動畫。"
+      }
+    },
+    "storage": {
+      "directories": {
+        "title": "應用程式受管儲存目錄",
+        "desc": "檢視本機設定、資料、快取與日誌目錄耗用詳情，並執行安全清理。"
+      }
+    },
+    "advanced": {
+      "diagnosticLogLevel": {
+        "title": "診斷日誌等級",
+        "desc": "即時調整 Rust core::logging 日誌記錄詳細度（Token/密碼等敏感欄位始終遮罩）。"
+      },
+      "importExport": {
+        "title": "組態匯入與匯出",
+        "desc": "匯出不含敏感憑證的 JSON 設定檔，或匯入並預覽移轉及合併範圍。"
+      }
+    },
+    "developer": {
+      "developerModeEnabled": {
+        "title": "啟用開發人員工具入口",
+        "desc": "顯示視窗管理預覽、設計系統與材質實驗室入口（不會授予任何額外系統或 Shell 權限）。"
+      }
+    }
+  },
+  "general": {
+    "pinnedToolsTitle": "釘選工具管理",
+    "pinnedSummary": "工作臺目前固定顯示 {{count}} 項常用模組。",
+    "emptyList": "無",
+    "recentHistoryTitle": "最近存取記錄",
+    "recentSummary": "本機已記錄 {{count}} 筆最近存取模組。",
+    "clearRecent": "清除最近記錄",
+    "clearRecentConfirmTitle": "確認清除最近存取記錄？",
+    "clearRecentConfirmDesc": "將清除最近使用模組歷程與上次存取路由記憶，不會影響其他設定與釘選。",
+    "reservedStartupTitle": "系統匣與開機自動啟動（後續階段整合）",
+    "reservedStartupDesc": "下列開關需依賴 TASK-013 系統匣與開機自啟能力，目前維持停用以免造成誤導。",
+    "reserved": {
+      "launchOnBoot": {
+        "title": "登入 Windows 時自動啟動",
+        "desc": "將於 TASK-013 引入受控使用者層級自啟註冊後啟用。"
+      },
+      "startMinimized": {
+        "title": "啟動時最小化",
+        "desc": "將於系統匣常駐能力完成後支援隱藏主視窗啟動。"
+      },
+      "closeToTray": {
+        "title": "關閉主視窗時最小化至系統匣",
+        "desc": "支援關閉主視窗後維持背景服務執行。"
+      },
+      "singleInstance": {
+        "title": "單一執行個體保護",
+        "desc": "重複啟動時自動喚起並聚焦現有主視窗。"
+      },
+      "trayResident": {
+        "title": "顯示系統匣圖示",
+        "desc": "提供多語言系統匣快捷選單與視窗還原動作。"
+      }
+    }
+  },
+  "appearance": {
+    "accents": {
+      "cobalt": "鈷鋼藍（預設）",
+      "teal": "訊號青",
+      "indigo": "深靛藍",
+      "emerald": "翡翠綠",
+      "amber": "琥珀金",
+      "rose": "緋紅"
+    },
+    "customHexLabel": "自訂十六進位強調色",
+    "applyHex": "套用",
+    "uiFonts": {
+      "system": "系統預設 (Segoe UI Variable + 微軟正黑體)",
+      "segoe": "Segoe UI Variable",
+      "yahei": "Microsoft YaHei UI"
+    },
+    "monoFonts": {
+      "cascadia": "Cascadia Code / Mono",
+      "jetbrains": "JetBrains Mono",
+      "consolas": "Consolas",
+      "system": "系統預設等寬"
+    },
+    "animatedIconsTitle": "動態互動圖示",
+    "animatedIconsDesc": "為操作確認、載入狀態與導覽互動啟用具有明確語意的微動態。",
+    "glassIconsTitle": "玻璃材質模組圖示",
+    "glassIconsDesc": "於模組入口顯示多層 SVG 玻璃質感圖示（高對比度模式下自動降級）。",
+    "livePreviewTitle": "設計變數即時連動預覽",
+    "previewToolbarLabel": "本機服務工具列",
+    "previewBadgeActive": "Token 已同步",
+    "previewPrimaryBtn": "主要操作",
+    "previewSecondaryBtn": "次要操作",
+    "previewInputLabel": "範例端點篩選輸入",
+    "previewToggleLabel": "啟用即時規則",
+    "previewTableColName": "程序名稱",
+    "previewTableColEndpoint": "監聽端點",
+    "previewTableColStatus": "狀態"
+  },
+  "locale": {
+    "dateFormats": {
+      "locale": "跟隨區域設定",
+      "iso": "ISO-8601 (UTC)",
+      "short": "短日期格式",
+      "medium": "中等日期格式",
+      "long": "長日期格式"
+    },
+    "timeFormats": {
+      "locale": "跟隨區域設定",
+      "24h": "24 小時制",
+      "12h": "12 小時制"
+    },
+    "fileSizes": {
+      "binary": "二進位 IEC (KiB / MiB · 1024)",
+      "decimal": "十進位 SI (KB / MB · 1000)"
+    },
+    "netRates": {
+      "bit": "位元頻寬 (Kbps / Mbps)",
+      "byte": "位元組吞吐 (KB/s / MB/s)"
+    }
+  },
+  "effects": {
+    "activeTierTitle": "目前實際材質算繪層級",
+    "allCapabilitiesNominal": "玻璃材質、GLSL Shader 與動態原則目前均處於完整同步狀態。",
+    "dependencies": {
+      "glassDisabled": "玻璃材質已關閉 — 進階 GLSL Shader 與動態光影已停用。",
+      "lowPerformance": "低資源耗用模式已開啟 — 已節流 Shader 取樣與裝飾動畫。",
+      "degradationReason": "目前降級原因"
+    }
+  },
+  "window": {
+    "desktopOnlyMaterial": "Windows 原生 DWM 背景材質僅於桌面原生用戶端（pnpm tauri:dev）生效。",
+    "inspectorDefaultTitle": "顯示右側檢查器面板",
+    "inspectorDefaultDesc": "控制目前工作區右側詳情檢查器的展開狀態。",
+    "bottomPanelDefaultTitle": "顯示底部工作區面板",
+    "bottomPanelDefaultDesc": "控制底部輸出日誌與執行診斷面板的開啟狀態。",
+    "resetLayoutDesc": "一鍵還原側邊欄、檢查器與底部面板的預設寬高比例。"
+  },
+  "accessibility": {
+    "osPriorityTitle": "系統協助工具優先原則",
+    "osPriorityDesc": "Windows 強制色彩、高對比度與減少動態效果設定始終高於裝飾特效偏好。",
+    "osFlagsTitle": "目前偵測到的系統協助工具訊號",
+    "osFlagsDesc": "直接讀取自 Windows 與 WebView2 媒體查詢的真實狀態。",
+    "contrastModes": {
+      "system": "跟隨系統",
+      "normal": "標準對比度",
+      "high": "高對比度"
+    },
+    "reducedMotionTitle": "減少動態效果偏好",
+    "reducedMotionDesc": "與 Windows 系統動畫偏好協同減少介面位移與縮放。",
+    "motionModes": {
+      "system": "跟隨系統",
+      "reduce": "減少動態效果",
+      "noPreference": "允許完整動態"
+    }
+  },
+  "performance": {
+    "presetTitle": "效能與視覺平衡預設集",
+    "presetDesc": "連動切換低資源模式、Shader 執行與材質算繪品質。",
+    "presets": {
+      "balanced": "均衡模式（建議）",
+      "high": "高視覺品質",
+      "lowResource": "低資源耗用",
+      "custom": "自訂"
+    },
+    "pauseHiddenTitle": "視窗隱藏時暫停非必要算繪",
+    "pauseHiddenDesc": "視窗最小化或不可見時自動暫停動畫與共用 WebGL 算繪迴圈。",
+    "runtimeFactsTitle": "目前執行階段真實資源狀態",
+    "runtimeFactsNote": "此處僅顯示已真實整合的執行指標；CPU / GPU / 記憶體系統採集將於 TASK-016 接入。",
+    "activeRenderTier": "材質算繪模式",
+    "trackedWindows": "受管視窗數",
+    "detectedMonitors": "已偵測顯示器",
+    "systemTelemetryReserved": "系統硬體遙測"
+  },
+  "privacy": {
+    "localFirstTitle": "本機優先隱私承諾",
+    "localFirstDesc": "Desktop Tools 預設完全離線執行，不強制登入、無雲端上傳且不主動蒐集遙測資料。",
+    "credentialsTitle": "敏感憑證隔離儲存",
+    "credentialsDesc": "FRP Token、API Key 與驗證密碼絕不寫入一般設定 JSON，後續統一整合至 Windows 憑證管理員。",
+    "capabilitiesTitle": "Tauri 最小權限原則",
+    "capabilitiesDesc": "IPC 嚴格白名單驗證，禁止前端任意執行系統命令或越界檔案存取。",
+    "clearHistoryTitle": "清除本機存取歷程",
+    "clearHistoryDesc": "目前本機記錄了 {{count}} 個最近存取模組。"
+  },
+  "storage": {
+    "refresh": "重新整理",
+    "browserNoticeTitle": "檔案系統診斷需於桌面用戶端執行",
+    "browserNoticeDesc": "瀏覽器預覽模式無法存取本機 AppData 目錄，請執行 pnpm tauri:dev 檢視目錄詳情與清理快取。",
+    "settingsFile": "權威設定檔案",
+    "dirs": {
+      "config": "應用程式組態目錄 (Config)",
+      "data": "應用程式資料目錄 (Data)",
+      "cache": "快取目錄 (Cache)",
+      "logs": "診斷日誌目錄 (Logs)"
+    },
+    "copyPath": "複製路徑",
+    "copiedPath": "目錄路徑已複製到剪貼簿。",
+    "openDir": "開啟資料夾",
+    "openDirFailed": "無法在檔案總管中開啟目錄。",
+    "clean": "清理",
+    "cleanConfirmTitle": "確認清理可再生快取或日誌？",
+    "cleanConfirmDesc": "將移除 {{target}} 內的暫存檔案；使用者組態、業務資料與使用中的檔案絕不會被刪除。",
+    "cleanupDone": "已清理 {{count}} 個項目（釋放 {{size}}）。",
+    "cleanupFailed": "目錄清理失敗。"
+  },
+  "shortcuts": {
+    "protocolTitle": "快速鍵註冊協定說明",
+    "protocolDesc": "系統全域熱鍵註冊與自訂快速鍵錄入將於 TASK-013 正式實作，下方僅已接入項目標註為已啟用。",
+    "activeBuiltInTitle": "已註冊與保留快速鍵",
+    "openSettingsTitle": "開啟全域設定中心",
+    "openSettingsDesc": "於目前工作區內快捷跳轉至全域設定中心。",
+    "systemMenuTitle": "原生視窗系統選單",
+    "systemMenuDesc": "喚起自訂桌面標題列系統控制選單。",
+    "globalLauncherTitle": "全域命令檢索啟動器",
+    "globalLauncherDesc": "系統層級全域快速鍵將於 TASK-013 / TASK-017 啟用。"
+  },
+  "notifications": {
+    "protocolTitle": "通知設定整合說明",
+    "protocolDesc": "應用程式內通知排程與 Windows 原生通知分發將於 TASK-013 正式整合。",
+    "safetyRuleTitle": "通知頻道與安全規則",
+    "safetyRuleDesc": "關閉一般提醒絕不會遮蔽涉及危險操作或權限確認的關鍵安全提示。",
+    "items": {
+      "inAppToast": {
+        "title": "應用程式內 Toast 提示",
+        "desc": "控制模組操作完成後的非關鍵狀態提示。"
+      },
+      "windowsNative": {
+        "title": "Windows 系統通知",
+        "desc": "應用程式最小化至背景時發送原生系統通知。"
+      },
+      "sound": {
+        "title": "通知音效",
+        "desc": "於重要工作完成或告警觸發時播放系統提示音。"
+      },
+      "dndMode": {
+        "title": "勿擾模式",
+        "desc": "暫時靜音非緊急的業務通知彈窗。"
+      },
+      "moduleSubscriptions": {
+        "title": "分模組通知訂閱",
+        "desc": "供 FRP、監控、API 與錄影等模組獨立訂閱通知開關。"
+      }
+    },
+    "criticalSafetyTitle": "關鍵安全與危險操作確認",
+    "criticalSafetyDesc": "終止程序、刪除組態、重設資料等高風險二次確認始終強制生效。",
+    "alwaysEnforced": "始終強制啟用"
+  },
+  "modules": {
+    "registryTitle": "業務模組設定擴充機制",
+    "registryDesc": "後續七大業務模組將透過 registerModuleSettings 協定於獨立的 moduleSettings 命名空間註冊專屬設定項。"
+  },
+  "advanced": {
+    "exportDialogTitle": "匯出 Desktop Tools 設定檔",
+    "exportAction": "匯出設定 JSON...",
+    "exportSuccess": "設定匯出成功（已自動過濾敏感欄位與視窗私有座標）。",
+    "exportFailed": "設定匯出失敗。",
+    "importDialogTitle": "匯入 Desktop Tools 設定檔",
+    "importAction": "匯入設定 JSON...",
+    "importPreviewTitle": "匯入設定驗證與預覽",
+    "importCategories": "偵測到的組態區塊",
+    "importModeLabel": "匯入套用方式",
+    "importModeMerge": "與現有設定依區塊合併（建議）",
+    "importModeReplace": "全部取代可匯入的設定範圍",
+    "excludedSafetyNote": "匯入前已自動驗證 Schema 版本並剝離密碼、Token、API Key 與私有邊界座標，不會授予任何額外系統權限。",
+    "willMigrate": "將從設定版本 v{{from}} 自動移轉",
+    "importInvalidTitle": "無效的設定檔",
+    "importAppliedSuccess": "設定已匯入並同步至所有開啟的視窗。",
+    "schemaInfoTitle": "組態結構版本與移轉狀態",
+    "schemaInfoDesc": "目前 Schema v{{version}}（載入自 v{{fromVersion}}）。",
+    "resetAllTitle": "還原全部應用程式設定為預設值",
+    "resetAllDesc": "重設所有分類設定與工作區版面配置，絕不刪除使用者資料目錄。",
+    "resetAllAction": "還原全部預設設定",
+    "resetAllConfirmTitle": "確認還原全部設定？",
+    "resetAllConfirmDesc": "主題、語言、密度、外觀、動態與工作區版面配置均將還原為預設值；本機業務資料目錄維持不變。",
+    "resetAllSuccess": "已將全部應用程式設定還原為預設值。"
+  },
+  "developer": {
+    "boundaryTitle": "開發人員模式安全邊界",
+    "boundaryDesc": "啟用開發人員模式僅用於顯示設計系統、視窗預覽與 IPC 診斷工具，正式發行版絕不會因此開放任意 Shell 或高權限能力。"
+  },
+  "about": {
+    "updatePolicyLabel": "軟體更新能力"
+  }
+}

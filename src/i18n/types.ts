@@ -3,6 +3,7 @@ import type enUSDesignSystem from './locales/en-US/designSystem.json';
 import type enUSErrors from './locales/en-US/errors.json';
 import type enUSNavigation from './locales/en-US/navigation.json';
 import type enUSSettings from './locales/en-US/settings.json';
+import type enUSSettingsCenter from './locales/en-US/settingsCenter.json';
 import type enUSTheme from './locales/en-US/theme.json';
 import type {
   DEFAULT_NAMESPACE,
@@ -33,6 +34,7 @@ export interface I18nResourcesSchema {
   readonly common: typeof enUSCommon;
   readonly navigation: typeof enUSNavigation;
   readonly settings: typeof enUSSettings;
+  readonly settingsCenter: typeof enUSSettingsCenter;
   readonly errors: typeof enUSErrors;
   readonly theme: typeof enUSTheme;
   readonly designSystem: typeof enUSDesignSystem;

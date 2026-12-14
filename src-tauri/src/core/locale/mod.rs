@@ -14,7 +14,7 @@ use crate::core::theme::{
     apply_native_theme_to_window, ThemeManagerState, THEME_PREVIEW_WINDOW_LABEL,
 };
 use crate::platform::windows::locale::detect_windows_user_locale;
-use crate::storage::settings::{load_settings, update_settings, LanguageMode};
+use crate::storage::settings::{load_settings, update_settings, AppSettings, LanguageMode};
 
 pub const LOCALE_PREVIEW_WINDOW_LABEL: &str = "locale-sync-preview";
 pub const FALLBACK_LOCALE_TAG: &str = "en-US";
@@ -207,6 +207,26 @@ impl LocaleManagerState {
             guard.revision = guard.revision.saturating_add(1);
         }
 
+        Ok((Self::build_dto(&guard, origin_window), changed))
+    }
+
+    pub fn sync_from_settings(
+        &self,
+        settings: &AppSettings,
+        origin_window: Option<String>,
+    ) -> AppResult<(LocaleStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let next_override = sanitize_locale_tag(settings.formatting_locale.as_deref());
+        let changed = guard.mode != settings.language_mode
+            || guard.formatting_locale_override != next_override;
+        guard.mode = settings.language_mode;
+        guard.formatting_locale_override = next_override;
+        if changed {
+            guard.revision = guard.revision.saturating_add(1);
+        }
         Ok((Self::build_dto(&guard, origin_window), changed))
     }
 }

@@ -1,4 +1,21 @@
 export {
+  ACCENT_PRESETS,
+  APPEARANCE_MIRROR_STORAGE_KEY,
+  MONO_FONT_STACKS,
+  UI_FONT_SCALES,
+  UI_FONT_STACKS,
+  applyAppearanceToDocument,
+  isValidHexAccent,
+  normalizeAccentColor,
+  type AccentColorValue,
+  type AccentPresetId,
+  type AccentPresetMeta,
+  type DocumentAppearanceInput,
+  type MonoFontPreset,
+  type UiFontPreset,
+  type UiFontScale,
+} from './appearanceTokens';
+export {
   CONTRAST_MODES,
   THEME_MODES,
   detectSystemAccessibility,

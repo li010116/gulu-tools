@@ -1,162 +1,106 @@
-import { Globe, TerminalSquare } from 'lucide-react';
-import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
-import { AppErrorBoundary } from '@/components/feedback';
-import { DensityToggle, LanguageToggle, ThemeToggle } from '@/components/settings';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { LANGUAGE_MODES, LOCALE_REGISTRY, type LanguageMode } from '@/i18n';
-import { useDensityStore, useLocaleStore, useThemeStore } from '@/stores';
-import { BootstrapOverviewPage } from '../pages/BootstrapOverviewPage';
-import { DesignSystemPreviewPage } from '../pages/design-system/DesignSystemPreviewPage';
+import { lazy, Suspense, type ReactElement } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
+import { isDeveloperRoutesAllowed } from '@/app/navigation';
+import { LoadingState } from '@/components/feedback';
+import { AppShell } from '@/layouts/app-shell/AppShell';
+import { useSettingsStore } from '@/stores';
+import { AboutPage } from '../pages/AboutPage';
+import { DevToolsHubPage } from '../pages/DevToolsHubPage';
 import { IpcVerifyPage } from '../pages/IpcVerifyPage';
 import { LocaleSyncWindowPage } from '../pages/LocaleSyncWindowPage';
+import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { OverviewPage } from '../pages/OverviewPage';
 import { ThemeSyncWindowPage } from '../pages/ThemeSyncWindowPage';
+import { UtilityWindowPage } from '../pages/UtilityWindowPage';
+import { DesignSystemPreviewPage } from '../pages/design-system/DesignSystemPreviewPage';
 
-function BootstrapShell(): ReactElement {
-  const { t } = useTranslation(['common', 'navigation', 'settings']);
-  const location = useLocation();
+const LazySettingsCenterPage = lazy(async () => {
+  const mod = await import('@/modules/settings');
+  return { default: mod.SettingsCenterPage };
+});
 
-  const languageMode = useLocaleStore((state) => state.mode);
-  const resolvedLocale = useLocaleStore((state) => state.resolvedLocale);
-  const localeLoading = useLocaleStore((state) => state.loading);
-  const setLanguageMode = useLocaleStore((state) => state.setLanguageMode);
+function DevOnlyRoute({ children }: { readonly children: ReactElement }): ReactElement {
+  const developerModeEnabled = useSettingsStore((s) => s.developer.developerModeEnabled);
+  if (!isDeveloperRoutesAllowed(developerModeEnabled)) {
+    return <Navigate replace to="/overview" />;
+  }
+  return children;
+}
 
-  const themeMode = useThemeStore((state) => state.mode);
-  const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
-  const resolvedReducedMotion = useThemeStore((state) => state.resolvedReducedMotion);
-  const setThemeMode = useThemeStore((state) => state.setThemeMode);
-
-  const densityMode = useDensityStore((state) => state.mode);
-  const setDensityMode = useDensityStore((state) => state.setDensityMode);
-  const resetDensityMode = useDensityStore((state) => state.resetDensityMode);
-
-  const getLocaleLabel = (option: LanguageMode): string => {
-    if (option === 'system') {
-      return t('settings:language.followSystemWithResolved', {
-        resolved: LOCALE_REGISTRY[resolvedLocale].nativeName,
-      });
-    }
-    return LOCALE_REGISTRY[option].nativeName;
-  };
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-(--dt-space-inline) px-(--dt-space-page) py-(--dt-space-panel)">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <TerminalSquare className="size-5 text-foreground" aria-hidden="true" />
-              <h1 className="text-base font-semibold tracking-tight">
-                {t('common:app.name')} — {t('common:app.bootstrapTitle')}
-              </h1>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('common:app.bootstrapSubtitle')}</p>
-          </div>
-
-          <nav
-            aria-label={t('navigation:aria.primaryNav')}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <Button
-              size="sm"
-              variant={location.pathname === '/' ? 'default' : 'ghost'}
-              render={<NavLink to="/" end />}
-            >
-              {t('navigation:routes.overview')}
-            </Button>
-            <Button
-              size="sm"
-              variant={location.pathname === '/ipc' ? 'default' : 'ghost'}
-              render={<NavLink to="/ipc" />}
-            >
-              {t('navigation:routes.ipc')}
-            </Button>
-            <Button
-              size="sm"
-              variant={location.pathname === '/design-system' ? 'default' : 'ghost'}
-              render={<NavLink to="/design-system" />}
-            >
-              {t('navigation:routes.designSystem')}
-            </Button>
-            <Badge
-              variant="outline"
-              className="font-mono"
-              aria-label={t('navigation:aria.activeRoute')}
-            >
-              {location.pathname}
-            </Badge>
-            <DensityToggle
-              mode={densityMode}
-              onSelectMode={(next) => void setDensityMode(next)}
-              onResetDefault={() => void resetDensityMode()}
-            />
-            <LanguageToggle
-              mode={languageMode}
-              resolvedLocale={resolvedLocale}
-              loading={localeLoading}
-              onSelectMode={(next) => void setLanguageMode(next)}
-            />
-            <ThemeToggle
-              mode={themeMode}
-              resolvedTheme={resolvedTheme}
-              reducedMotion={resolvedReducedMotion}
-              onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
-            />
-          </nav>
-        </div>
-
-        <div className="border-t bg-muted/40">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-(--dt-space-inline) px-(--dt-space-page) py-(--dt-control-py-md)">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <Globe className="size-3.5" aria-hidden="true" />
-                {t('common:language.label')}
-              </span>
-              <div
-                className="flex flex-wrap items-center gap-1.5"
-                role="group"
-                aria-label={t('common:language.label')}
-              >
-                {LANGUAGE_MODES.map((option) => (
-                  <Button
-                    key={option}
-                    size="xs"
-                    disabled={localeLoading}
-                    variant={languageMode === option ? 'default' : 'outline'}
-                    aria-pressed={languageMode === option}
-                    onClick={() => void setLanguageMode(option)}
-                  >
-                    {getLocaleLabel(option)}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('common:language.persistedHint')}</p>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl p-(--dt-space-page)">
-        <AppErrorBoundary resetKey={location.pathname}>
-          <Outlet />
-        </AppErrorBoundary>
-      </main>
-    </div>
-  );
+function InitialStartRouteRedirect(): ReactElement {
+  const defaultStartRoute = useSettingsStore((s) => s.general.defaultStartRoute);
+  const restoreLastWorkspace = useSettingsStore((s) => s.general.restoreLastWorkspace);
+  const lastVisitedRoute = useSettingsStore((s) => s.general.lastVisitedRoute);
+  const target =
+    restoreLastWorkspace && lastVisitedRoute ? lastVisitedRoute : defaultStartRoute || '/overview';
+  return <Navigate replace to={target} />;
 }
 
 export function AppRouter(): ReactElement {
   return (
     <Routes>
+      {/* Standalone independent secondary windows */}
+      <Route path="/utility-window" element={<UtilityWindowPage />} />
       <Route path="/theme-window" element={<ThemeSyncWindowPage />} />
       <Route path="/i18n-window" element={<LocaleSyncWindowPage />} />
-      <Route element={<BootstrapShell />}>
-        <Route index element={<BootstrapOverviewPage />} />
-        <Route path="ipc" element={<IpcVerifyPage />} />
-        <Route path="design-system" element={<DesignSystemPreviewPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+
+      {/* Main Desktop App Shell */}
+      <Route element={<AppShell />}>
+        <Route index element={<InitialStartRouteRedirect />} />
+        <Route path="overview" element={<OverviewPage />} />
+
+        {/* 7 Business Modules (route entry points & lifecycle placeholders for TASK-015+) */}
+        <Route path="process" element={<ModulePlaceholderPage moduleId="process" />} />
+        <Route path="monitor" element={<ModulePlaceholderPage moduleId="monitor" />} />
+        <Route path="frp" element={<ModulePlaceholderPage moduleId="frp" />} />
+        <Route path="api" element={<ModulePlaceholderPage moduleId="api" />} />
+        <Route path="clipboard" element={<ModulePlaceholderPage moduleId="clipboard" />} />
+        <Route path="launcher" element={<ModulePlaceholderPage moduleId="launcher" />} />
+        <Route path="capture" element={<ModulePlaceholderPage moduleId="capture" />} />
+
+        {/* Application Management */}
+        <Route
+          path="settings"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazySettingsCenterPage />
+            </Suspense>
+          }
+        />
+        <Route path="about" element={<AboutPage />} />
+
+        {/* Developer Workbench (dev-only unless explicitly unlocked in local settings) */}
+        <Route
+          path="devtools"
+          element={
+            <DevOnlyRoute>
+              <DevToolsHubPage />
+            </DevOnlyRoute>
+          }
+        />
+        <Route
+          path="design-system"
+          element={
+            <DevOnlyRoute>
+              <div className="p-(--dt-space-page)">
+                <DesignSystemPreviewPage />
+              </div>
+            </DevOnlyRoute>
+          }
+        />
+        <Route
+          path="ipc"
+          element={
+            <DevOnlyRoute>
+              <div className="p-(--dt-space-page)">
+                <IpcVerifyPage />
+              </div>
+            </DevOnlyRoute>
+          }
+        />
+
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

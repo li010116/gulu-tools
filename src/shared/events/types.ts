@@ -8,6 +8,11 @@ export type AppEventName =
   | 'app:language-changed'
   | 'app:density-changed'
   | 'app:effects-changed'
+  | 'app:layout-changed'
+  | 'app:window-created'
+  | 'app:window-closed'
+  | 'app:window-focused'
+  | 'app:window-state-changed'
   | 'monitor:snapshot'
   | 'frp:status-changed'
   | 'clipboard:changed';

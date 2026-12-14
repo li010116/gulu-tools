@@ -7,5 +7,7 @@ pub mod events;
 pub mod lifecycle;
 pub mod locale;
 pub mod logging;
+pub mod settings;
 pub mod tasks;
 pub mod theme;
+pub mod window;

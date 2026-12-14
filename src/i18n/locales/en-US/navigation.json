@@ -1,13 +1,209 @@
 {
+  "aria": {
+    "primaryNav": "Primary navigation",
+    "activeRoute": "Active route"
+  },
+  "groups": {
+    "workbench": "Workbench",
+    "system": "System Tools",
+    "network": "Network & Dev",
+    "efficiency": "Desktop Efficiency",
+    "application": "Application"
+  },
   "routes": {
-    "overview": "Stack Checks",
+    "overview": "Overview",
+    "process": "Ports & Processes",
+    "monitor": "System & Network Monitor",
+    "frp": "FRP Manager",
+    "api": "API Debugger",
+    "clipboard": "Clipboard History",
+    "launcher": "Global Search",
+    "capture": "Screenshot & Recording",
+    "settings": "Settings",
+    "about": "About",
+    "devtools": "Developer Workbench",
     "ipc": "IPC Bridge",
     "designSystem": "Design System",
     "themeWindow": "Theme Sync Preview",
     "localeWindow": "Language Sync Preview"
   },
-  "aria": {
-    "primaryNav": "Primary navigation",
-    "activeRoute": "Active route"
+  "descriptions": {
+    "overview": "Unified desktop workbench overview, quick tool launch, pinned modules, and workspace shell controls.",
+    "process": "Inspect listening ports, active TCP/UDP sockets, process trees, and system process actions.",
+    "monitor": "Real-time CPU, memory, disk, and per-interface network throughput telemetry.",
+    "frp": "Configure frpc/frps profiles, manage active tunnels, and stream proxy logs.",
+    "api": "Compose HTTP & WebSocket requests, manage environments, and inspect structured responses.",
+    "clipboard": "Searchable local clipboard history with pinned snippets and floating quick-paste window.",
+    "launcher": "Fast desktop command palette and local file/tool search launcher.",
+    "capture": "Region/window capture, annotations, and local screen recording controls.",
+    "settings": "Unified theme, language, interface density, motion, and glass material settings.",
+    "about": "Application runtime diagnostics, native OS capabilities, and multi-window environment info.",
+    "devtools": "Window Management Preview, Design System, Material Studio, Motion, Icons, and IPC diagnostics."
+  },
+  "titlebar": {
+    "commandEntry": "Quick Command / Launcher...",
+    "commandEntryHint": "Global search & command launcher module will plug in at TASK-017 (Ctrl+K reserved)"
+  },
+  "window": {
+    "pinTop": "Pin always on top",
+    "unpinTop": "Unpin always on top",
+    "fullscreen": "Enter fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "sidebar": {
+    "navigationTitle": "Modules",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "openInWorkspace": "Open in workspace",
+    "openInNewWindow": "Open in utility window",
+    "pinFavorite": "Pin to favorites",
+    "unpinFavorite": "Unpin from favorites"
+  },
+  "workspaceTabs": {
+    "scrollLeft": "Scroll tabs left",
+    "scrollRight": "Scroll tabs right",
+    "listLabel": "Workspace tabs",
+    "unsaved": "Unsaved changes",
+    "closeTab": "Close tab {{title}}",
+    "pin": "Pin tab",
+    "unpin": "Unpin tab",
+    "close": "Close",
+    "closeOthers": "Close others",
+    "closeRight": "Close tabs to the right",
+    "newTab": "New workspace tab"
+  },
+  "inspector": {
+    "title": "Inspector",
+    "close": "Close inspector panel",
+    "loading": "Loading inspector details...",
+    "errorTitle": "Inspector error",
+    "errorFallback": "Unable to inspect the selected item.",
+    "emptyTitle": "No active selection",
+    "emptyDescription": "Select a process, request, tunnel, or item inside a module to view structured details here."
+  },
+  "bottomPanel": {
+    "title": "Workspace Panel",
+    "expand": "Expand bottom panel",
+    "collapse": "Collapse bottom panel",
+    "close": "Close bottom panel",
+    "shellPlaceholder": "Real module logs, requests, and task diagnostics will mount into this panel in TASK-012+.",
+    "tabs": {
+      "output": "Output",
+      "diagnostics": "Diagnostics"
+    }
+  },
+  "statusBar": {
+    "desktopMode": "Desktop Native",
+    "browserMode": "Browser Preview",
+    "tasksCount": "{{count}} active tasks",
+    "bottomPanel": "Bottom Panel",
+    "inspector": "Inspector"
+  },
+  "workbench": {
+    "demoTabOne": "Workspace Overview",
+    "demoTabTwo": "Draft Session",
+    "demoTabThree": "Reference View",
+    "demoTabNew": "Tab",
+    "openDevtools": "Developer Workbench",
+    "resetLayout": "Reset Layout",
+    "shellReadyBadge": "App Shell Ready",
+    "pinnedTitle": "Pinned Tools",
+    "pinnedEmpty": "Right-click any module in the sidebar or click the star below to pin tools here.",
+    "recentTitle": "Recently Visited",
+    "modulesDirectoryTitle": "Toolbox Modules (7 Planned Workspaces)",
+    "openModule": "Open",
+    "openUtilityWindow": "New Window",
+    "crossNavSampleProcess": "Test Cross-Nav: Port 8080",
+    "crossNavSampleMonitor": "Test Cross-Nav: Network",
+    "workspaceTabsDemoTitle": "Multi-Tab Workspace Container (Shell Preview)",
+    "workspaceTabsDemoDesc": "Active tab: {{activeTab}} ({{count}} tabs open). Supports create, close, pin, drag reorder, and context actions."
+  },
+  "modulePlaceholder": {
+    "plannedBadge": "Scheduled Module",
+    "title": "{{module}} — Shell Slot Ready",
+    "description": "This module route, navigation highlight, utility window launcher, and layout persistence slot are active. Real OS/network capabilities will be delivered in its dedicated module task.",
+    "incomingParamsTitle": "Cross-Module Route Context"
+  },
+  "settingsPage": {
+    "foundationBadge": "Unified Settings Foundation"
+  },
+  "aboutPage": {
+    "runtimeTitle": "Application & Runtime",
+    "appName": "Application",
+    "appVersion": "Version",
+    "tauriVersion": "Tauri Runtime",
+    "osArch": "OS / Architecture",
+    "windowsBuild": "Windows Build",
+    "environmentTitle": "Window & Display Environment",
+    "monitorsCount": "Monitors Detected",
+    "openWindowsCount": "Tracked Windows",
+    "nativeBackdrop": "Native DWM Backdrop"
+  },
+  "devtoolsPage": {
+    "devBadge": "Developer Mode",
+    "tabs": {
+      "windows": "Window Management",
+      "designSystem": "Design System & UI",
+      "ipc": "IPC Diagnostics"
+    }
+  },
+  "windowPreview": {
+    "title": "Window Management & Multi-Monitor Preview",
+    "refresh": "Refresh Snapshot",
+    "runtimeDesktopDesc": "Connected to Rust WindowManager, Windows DWM backdrop APIs, and monitor work-area bounds clamping.",
+    "runtimeBrowserDesc": "Running in browser preview mode. Multi-window tabs simulate local layout state; run pnpm tauri:dev to verify native DWM & OS clamping.",
+    "openUtilitySample": "Open Utility Window (Process)",
+    "openThemePreview": "Open Theme Sync Window",
+    "openLocalePreview": "Open Language Sync Window",
+    "applyStandardBounds": "Move to Standard Bounds",
+    "testClampOffscreen": "Test Offscreen Bounds Clamp",
+    "nativeBackdropTitle": "Windows Native Backdrop (DWM)",
+    "nativeBackdropDesc": "Applies Mica, Mica Alt, or Acrylic directly to the native WebView2 window while preserving CSS & WebGL boundaries.",
+    "unsupported": "Unsupported",
+    "backdrops": {
+      "none": "Solid (None)",
+      "mica": "Mica",
+      "mica-alt": "Mica Alt",
+      "acrylic": "Acrylic"
+    },
+    "windowsTableTitle": "Tracked Application Windows",
+    "columns": {
+      "label": "Label",
+      "kind": "Kind",
+      "route": "Route",
+      "bounds": "Logical Bounds",
+      "state": "State",
+      "actions": "Actions"
+    },
+    "badges": {
+      "focused": "Focused",
+      "topmost": "Always On Top",
+      "maximized": "Maximized",
+      "hidden": "Hidden",
+      "primary": "Primary",
+      "current": "Current"
+    },
+    "actions": {
+      "focus": "Focus window",
+      "show": "Show window",
+      "hide": "Hide window"
+    },
+    "monitorsTitle": "Display Topology & High DPI",
+    "layoutStateTitle": "Persisted App Shell Layout",
+    "layoutFields": {
+      "revision": "Layout Revision",
+      "sidebar": "Left Sidebar",
+      "inspector": "Right Inspector",
+      "bottomPanel": "Bottom Panel"
+    }
+  },
+  "notFound": {
+    "title": "Workspace Route Not Found",
+    "description": "No desktop module or view is registered at \"{{path}}\".",
+    "backOverview": "Return to Overview"
   }
 }

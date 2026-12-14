@@ -27,11 +27,15 @@ export function Panel({
       {...props}
     >
       {title || actions ? (
-        <header className="flex min-h-(--dt-toolbar-h) items-center justify-between gap-(--dt-space-inline) border-b px-(--dt-space-panel)">
-          <h3 className="min-w-0 truncate font-heading text-(--dt-font-size-section) font-semibold">
+        <header className="flex min-h-(--dt-toolbar-h) flex-wrap items-center justify-between gap-x-(--dt-space-inline) gap-y-1.5 border-b px-(--dt-space-panel) py-1.5">
+          <h3 className="min-w-0 flex-1 truncate font-heading text-(--dt-font-size-section) font-semibold">
             {title}
           </h3>
-          {actions ? <div className="flex shrink-0 items-center gap-(--dt-space-toolbar-gap)">{actions}</div> : null}
+          {actions ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-(--dt-space-toolbar-gap)">
+              {actions}
+            </div>
+          ) : null}
         </header>
       ) : null}
       <div className={cn('min-h-0 flex-1', !flush && 'p-(--dt-space-panel)')}>{children}</div>

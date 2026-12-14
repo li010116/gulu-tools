@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, State, WebviewWindow};
 use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::EVENT_DENSITY_CHANGED;
 use crate::core::logging::{log_event, LogLevel};
-use crate::storage::settings::{load_settings, update_settings, DensityMode};
+use crate::storage::settings::{load_settings, update_settings, AppSettings, DensityMode};
 
 /// Cross-window authoritative density snapshot synchronized between Rust and all webviews.
 #[derive(Debug, Clone, Serialize)]
@@ -94,6 +94,30 @@ impl DensityManagerState {
         origin_window: Option<String>,
     ) -> AppResult<(DensityStateDto, bool)> {
         self.set_mode(DensityMode::default(), origin_window)
+    }
+
+    pub fn sync_from_settings(
+        &self,
+        settings: &AppSettings,
+        origin_window: Option<String>,
+    ) -> AppResult<(DensityStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let changed = guard.mode != settings.density_mode;
+        guard.mode = settings.density_mode;
+        if changed {
+            guard.revision = guard.revision.saturating_add(1);
+        }
+        Ok((
+            DensityStateDto {
+                mode: guard.mode,
+                revision: guard.revision,
+                origin_window,
+            },
+            changed,
+        ))
     }
 }
 

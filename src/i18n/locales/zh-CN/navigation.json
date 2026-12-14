@@ -1,13 +1,209 @@
 {
+  "aria": {
+    "primaryNav": "主导航",
+    "activeRoute": "当前路由"
+  },
+  "groups": {
+    "workbench": "工作台",
+    "system": "系统工具",
+    "network": "网络与开发工具",
+    "efficiency": "桌面效率工具",
+    "application": "应用管理"
+  },
   "routes": {
-    "overview": "基础检查",
+    "overview": "工作台概览",
+    "process": "端口及进程管理",
+    "monitor": "系统及网络监控",
+    "frp": "FRP 管理",
+    "api": "API 调试",
+    "clipboard": "剪贴板管理",
+    "launcher": "全局搜索",
+    "capture": "截图录屏",
+    "settings": "全局设置",
+    "about": "关于应用",
+    "devtools": "组件与窗口实验室",
     "ipc": "IPC 通信",
     "designSystem": "设计系统",
     "themeWindow": "主题同步验证",
     "localeWindow": "语言同步验证"
   },
-  "aria": {
-    "primaryNav": "主导航",
-    "activeRoute": "当前路由"
+  "descriptions": {
+    "overview": "桌面工具箱统一工作台入口，管理常用工具、收藏模块与工作区布局控制。",
+    "process": "查看本机监听端口、活跃 TCP/UDP 连接、进程树与安全进程管理操作。",
+    "monitor": "实时监测 CPU、内存、磁盘及分网卡上传下载速率与网络质量。",
+    "frp": "管理 frpc / frps 配置文件、隧道启停状态与实时代理日志输出。",
+    "api": "构建 HTTP 与 WebSocket 请求、管理环境变量并查看结构化响应详情。",
+    "clipboard": "可检索的本地剪贴板历史、置顶片段管理与独立悬浮快捷面板。",
+    "launcher": "快速命令面板与本地文件、模块动作直达检索入口。",
+    "capture": "区域/窗口截图、画笔标注以及本地录屏控制浮窗。",
+    "settings": "统一外观主题、多语言区域、界面密度、动效模式与玻璃材质设置。",
+    "about": "查看应用运行时版本、操作系统架构与多显示器窗口环境信息。",
+    "devtools": "聚合窗口管理预览、Design System、材质实验室、动效、图标与 IPC 诊断。"
+  },
+  "titlebar": {
+    "commandEntry": "快速搜索模块或命令...",
+    "commandEntryHint": "全局搜索启动器将在 TASK-017 接入（已预留 Ctrl+K 入口）"
+  },
+  "window": {
+    "pinTop": "窗口置顶",
+    "unpinTop": "取消置顶",
+    "fullscreen": "进入全屏",
+    "exitFullscreen": "退出全屏",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原",
+    "close": "关闭"
+  },
+  "sidebar": {
+    "navigationTitle": "功能模块",
+    "collapse": "折叠侧边栏",
+    "expand": "展开侧边栏",
+    "openInWorkspace": "在主工作区打开",
+    "openInNewWindow": "在独立浮窗打开",
+    "pinFavorite": "收藏到工作台",
+    "unpinFavorite": "取消收藏"
+  },
+  "workspaceTabs": {
+    "scrollLeft": "向左滚动标签",
+    "scrollRight": "向右滚动标签",
+    "listLabel": "工作区标签页",
+    "unsaved": "存在未保存更改",
+    "closeTab": "关闭标签 {{title}}",
+    "pin": "固定标签",
+    "unpin": "取消固定",
+    "close": "关闭",
+    "closeOthers": "关闭其他标签",
+    "closeRight": "关闭右侧标签",
+    "newTab": "新建工作区标签"
+  },
+  "inspector": {
+    "title": "检查器",
+    "close": "关闭检查器面板",
+    "loading": "正在加载检查器详情...",
+    "errorTitle": "检查器加载异常",
+    "errorFallback": "无法读取当前选中项详情。",
+    "emptyTitle": "暂无选中对象",
+    "emptyDescription": "在业务模块中选中进程、请求、隧道或剪贴板条目后，将在此显示结构化详情。"
+  },
+  "bottomPanel": {
+    "title": "底部输出与诊断",
+    "expand": "展开底部面板",
+    "collapse": "折叠底部面板",
+    "close": "关闭底部面板",
+    "shellPlaceholder": "各业务模块的实时日志、网络诊断与任务事件流将在 TASK-012+ 接入此面板。",
+    "tabs": {
+      "output": "输出日志",
+      "diagnostics": "运行诊断"
+    }
+  },
+  "statusBar": {
+    "desktopMode": "桌面原生模式",
+    "browserMode": "浏览器预览模式",
+    "tasksCount": "{{count}} 项后台任务",
+    "bottomPanel": "底部面板",
+    "inspector": "检查器"
+  },
+  "workbench": {
+    "demoTabOne": "工作区总览",
+    "demoTabTwo": "草稿会话",
+    "demoTabThree": "参考视图",
+    "demoTabNew": "标签",
+    "openDevtools": "开发实验室",
+    "resetLayout": "重置布局",
+    "shellReadyBadge": "主框架就绪",
+    "pinnedTitle": "收藏工具",
+    "pinnedEmpty": "右键侧边栏模块或点击下方收藏按钮，即可将常用工具固定到此处。",
+    "recentTitle": "最近访问",
+    "modulesDirectoryTitle": "工具箱功能目录（7 大待交付模块）",
+    "openModule": "进入模块",
+    "openUtilityWindow": "独立窗口",
+    "crossNavSampleProcess": "跨模块跳转测试：端口 8080",
+    "crossNavSampleMonitor": "跨模块跳转测试：网络监控",
+    "workspaceTabsDemoTitle": "多标签工作区容器（框架预览）",
+    "workspaceTabsDemoDesc": "当前激活：{{activeTab}}（共 {{count}} 个标签）。支持新建、关闭、固定、拖拽排序与右键菜单操作。"
+  },
+  "modulePlaceholder": {
+    "plannedBadge": "后续任务交付",
+    "title": "{{module}} — 框架路由与容器已就绪",
+    "description": "当前已完成该模块的路由入口、侧边栏高亮、独立窗口派生与跨模块参数传递通道；真实系统能力与业务界面将在对应模块任务中实现。",
+    "incomingParamsTitle": "跨模块传入路由参数"
+  },
+  "settingsPage": {
+    "foundationBadge": "全局设置底座已接入"
+  },
+  "aboutPage": {
+    "runtimeTitle": "应用与运行时信息",
+    "appName": "应用名称",
+    "appVersion": "应用版本",
+    "tauriVersion": "Tauri 运行时",
+    "osArch": "操作系统 / 架构",
+    "windowsBuild": "Windows Build 版本",
+    "environmentTitle": "窗口与多显示器环境",
+    "monitorsCount": "已识别显示器",
+    "openWindowsCount": "受管窗口数量",
+    "nativeBackdrop": "原生窗口材质"
+  },
+  "devtoolsPage": {
+    "devBadge": "开发者调试模式",
+    "tabs": {
+      "windows": "窗口管理预览",
+      "designSystem": "设计系统与组件",
+      "ipc": "IPC 通信诊断"
+    }
+  },
+  "windowPreview": {
+    "title": "窗口管理与多显示器预览",
+    "refresh": "刷新快照",
+    "runtimeDesktopDesc": "已连接 Rust 窗口管理器、Windows 原生 DWM 材质接口与多显示器工作区边界裁剪。",
+    "runtimeBrowserDesc": "当前处于浏览器预览模式：多窗口状态使用本地模拟，请运行 pnpm tauri:dev 验证原生 DWM 材质与窗口坐标裁剪。",
+    "openUtilitySample": "打开独立浮窗（端口进程）",
+    "openThemePreview": "打开主题同步窗口",
+    "openLocalePreview": "打开语言同步窗口",
+    "applyStandardBounds": "调整至标准窗口尺寸",
+    "testClampOffscreen": "测试越界坐标安全归位",
+    "nativeBackdropTitle": "Windows 原生窗口背景材质 (DWM)",
+    "nativeBackdropDesc": "直接向原生 WebView2 窗口应用 Mica、Mica Alt 或 Acrylic 材质，同时严格遵守 CSS 与 WebGL 材质边界。",
+    "unsupported": "当前系统不支持",
+    "backdrops": {
+      "none": "纯色不透明 (None)",
+      "mica": "Mica 云母",
+      "mica-alt": "Mica Alt 深云母",
+      "acrylic": "Acrylic 原生亚克力"
+    },
+    "windowsTableTitle": "当前受管窗口列表",
+    "columns": {
+      "label": "窗口标识",
+      "kind": "窗口类型",
+      "route": "当前路由",
+      "bounds": "逻辑坐标与尺寸",
+      "state": "窗口状态",
+      "actions": "操作"
+    },
+    "badges": {
+      "focused": "当前焦点",
+      "topmost": "已置顶",
+      "maximized": "已最大化",
+      "hidden": "已隐藏",
+      "primary": "主显示器",
+      "current": "当前屏幕"
+    },
+    "actions": {
+      "focus": "聚焦窗口",
+      "show": "显示窗口",
+      "hide": "隐藏窗口"
+    },
+    "monitorsTitle": "多显示器拓扑与高 DPI 缩放",
+    "layoutStateTitle": "持久化主框架布局状态",
+    "layoutFields": {
+      "revision": "布局修订版本号",
+      "sidebar": "左侧导航栏",
+      "inspector": "右侧检查器",
+      "bottomPanel": "底部工作区面板"
+    }
+  },
+  "notFound": {
+    "title": "未找到对应工作区页面",
+    "description": "当前应用未注册路由 “{{path}}”。",
+    "backOverview": "返回工作台概览"
   }
 }

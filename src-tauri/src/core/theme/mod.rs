@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::EVENT_THEME_CHANGED;
 use crate::core::logging::{log_event, LogLevel};
-use crate::storage::settings::{load_settings, update_settings, ThemeMode};
+use crate::storage::settings::{load_settings, update_settings, AppSettings, ThemeMode};
 
 pub const THEME_PREVIEW_WINDOW_LABEL: &str = "theme-sync-preview";
 
@@ -152,6 +152,32 @@ impl ThemeManagerState {
         Ok((dto, changed))
     }
 
+    pub fn sync_from_settings(
+        &self,
+        settings: &AppSettings,
+        origin_window: Option<String>,
+    ) -> AppResult<(ThemeStateDto, bool)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let changed = guard.mode != settings.theme_mode;
+        guard.mode = settings.theme_mode;
+        if changed {
+            guard.revision = guard.revision.saturating_add(1);
+        }
+        Ok((
+            ThemeStateDto {
+                mode: guard.mode,
+                system_theme: guard.system_theme,
+                resolved_theme: resolve_effective_theme(guard.mode, guard.system_theme),
+                revision: guard.revision,
+                origin_window,
+            },
+            changed,
+        ))
+    }
+
     /// Handles OS-driven window theme events only when user mode is `System`,
     /// preventing programmatic Light/Dark overrides from overwriting `system_theme`.
     pub fn handle_window_theme_event(
@@ -226,6 +252,18 @@ pub fn theme_set_mode(
 
     apply_native_theme_to_all_windows(&app, mode);
 
+    if let Some(window_mgr) = app.try_state::<crate::core::window::WindowManagerState>() {
+        let active_backdrop = window_mgr.active_native_backdrop();
+        if let Some(main_win) = app.get_webview_window(crate::core::window::MAIN_WINDOW_LABEL) {
+            crate::platform::windows::material::apply_native_window_backdrop(
+                &main_win,
+                active_backdrop,
+                mode,
+                dto.system_theme,
+            );
+        }
+    }
+
     if changed {
         broadcast_theme_state(&app, &dto);
     }
@@ -244,6 +282,17 @@ pub fn theme_sync_system_theme(
     let (dto, changed) = state.update_system_theme(system_theme, origin)?;
 
     if changed {
+        if let Some(window_mgr) = app.try_state::<crate::core::window::WindowManagerState>() {
+            let active_backdrop = window_mgr.active_native_backdrop();
+            if let Some(main_win) = app.get_webview_window(crate::core::window::MAIN_WINDOW_LABEL) {
+                crate::platform::windows::material::apply_native_window_backdrop(
+                    &main_win,
+                    active_backdrop,
+                    dto.mode,
+                    dto.system_theme,
+                );
+            }
+        }
         broadcast_theme_state(&app, &dto);
     }
 

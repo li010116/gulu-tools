@@ -7,7 +7,9 @@ import { useReducedMotion } from '@/design-system/motion';
 import { DensityProvider } from './DensityProvider';
 import { EffectsProvider } from './EffectsProvider';
 import { I18nProvider } from './I18nProvider';
+import { SettingsProvider } from './SettingsProvider';
 import { ThemeProvider } from './ThemeProvider';
+import { WindowAndLayoutProvider } from './WindowAndLayoutProvider';
 
 function MotionBridge({ children }: PropsWithChildren): ReactElement {
   const reducedMotion = useReducedMotion();
@@ -21,13 +23,17 @@ export function AppProviders({ children }: PropsWithChildren): ReactElement {
         <DensityProvider>
           <I18nProvider>
             <EffectsProvider>
-              <MotionBridge>
-                <ToastProvider>
-                  <AnchoredToastProvider>
-                    <HashRouter>{children}</HashRouter>
-                  </AnchoredToastProvider>
-                </ToastProvider>
-              </MotionBridge>
+              <WindowAndLayoutProvider>
+                <SettingsProvider>
+                  <MotionBridge>
+                    <ToastProvider>
+                      <AnchoredToastProvider>
+                        <HashRouter>{children}</HashRouter>
+                      </AnchoredToastProvider>
+                    </ToastProvider>
+                  </MotionBridge>
+                </SettingsProvider>
+              </WindowAndLayoutProvider>
             </EffectsProvider>
           </I18nProvider>
         </DensityProvider>

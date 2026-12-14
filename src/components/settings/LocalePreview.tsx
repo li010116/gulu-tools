@@ -32,6 +32,11 @@ import { APP_ERROR_CODES, AppError, formatAppError } from '@/shared/errors';
 export interface LocalePreviewProps {
   readonly resolvedLocale: SupportedLocale;
   readonly formattingLocale: string;
+  readonly preferredDateFormat?: 'locale' | 'iso' | 'short' | 'medium' | 'long';
+  readonly preferredTimeFormat?: 'locale' | '12h' | '24h';
+  readonly preferredFileSizeStandard?: 'binary' | 'decimal';
+  readonly preferredNetworkRateUnit?: 'bit' | 'byte';
+  readonly numberGrouping?: boolean;
 }
 
 const SAMPLE_TIMESTAMP_MS = Date.UTC(2026, 11, 11, 6, 30, 45);
@@ -46,6 +51,11 @@ const PLURAL_SAMPLES = [1, 2, 15] as const;
 export function LocalePreview({
   resolvedLocale,
   formattingLocale,
+  preferredDateFormat = 'locale',
+  preferredTimeFormat = 'locale',
+  preferredFileSizeStandard = 'binary',
+  preferredNetworkRateUnit = 'bit',
+  numberGrouping = true,
 }: LocalePreviewProps): ReactElement {
   const { t } = useTranslation('settings');
   const [pluralCount, setPluralCount] = useState<number>(1);
@@ -138,7 +148,14 @@ export function LocalePreview({
 
                 <dt className="text-muted-foreground">{t('language.preview.timestamp')}</dt>
                 <dd className="text-right font-mono text-foreground">
-                  {formatTimestamp(SAMPLE_TIMESTAMP_MS, formattingLocale)}
+                  {preferredDateFormat === 'iso'
+                    ? new Date(SAMPLE_TIMESTAMP_MS).toISOString()
+                    : formatTimestamp(SAMPLE_TIMESTAMP_MS, formattingLocale, {
+                        hour12:
+                          preferredTimeFormat === 'locale'
+                            ? undefined
+                            : preferredTimeFormat === '12h',
+                      })}
                 </dd>
 
                 <dt className="text-muted-foreground">{t('language.preview.timeZone')}</dt>
@@ -170,7 +187,10 @@ export function LocalePreview({
               <dl className="dt-tabular grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-(--dt-font-size-caption)">
                 <dt className="text-muted-foreground">{t('language.preview.plainNumber')}</dt>
                 <dd className="text-right font-mono text-foreground">
-                  {formatNumber(1_284_950.45, formattingLocale, { maximumFractionDigits: 2 })}
+                  {formatNumber(1_284_950.45, formattingLocale, {
+                    maximumFractionDigits: 2,
+                    useGrouping: numberGrouping,
+                  })}
                 </dd>
 
                 <dt className="text-muted-foreground">{t('language.preview.percent')}</dt>
@@ -228,7 +248,13 @@ export function LocalePreview({
               {t('language.preview.unitsTitle')}
             </p>
             <div className="dt-tabular grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-md border bg-muted/40 p-2.5">
+              <div
+                className={
+                  preferredFileSizeStandard === 'binary'
+                    ? 'rounded-md border border-primary/40 bg-(--dt-brand-primary-soft) p-2.5'
+                    : 'rounded-md border bg-muted/40 p-2.5'
+                }
+              >
                 <p className="text-[11px] text-muted-foreground">
                   {t('language.preview.fileSizeBinary')}
                 </p>
@@ -236,7 +262,13 @@ export function LocalePreview({
                   {formatFileSize(SAMPLE_FILE_BYTES, formattingLocale, { standard: 'binary' })}
                 </p>
               </div>
-              <div className="rounded-md border bg-muted/40 p-2.5">
+              <div
+                className={
+                  preferredFileSizeStandard === 'decimal'
+                    ? 'rounded-md border border-primary/40 bg-(--dt-brand-primary-soft) p-2.5'
+                    : 'rounded-md border bg-muted/40 p-2.5'
+                }
+              >
                 <p className="text-[11px] text-muted-foreground">
                   {t('language.preview.fileSizeDecimal')}
                 </p>
@@ -244,7 +276,13 @@ export function LocalePreview({
                   {formatFileSize(SAMPLE_FILE_BYTES, formattingLocale, { standard: 'decimal' })}
                 </p>
               </div>
-              <div className="rounded-md border bg-muted/40 p-2.5">
+              <div
+                className={
+                  preferredNetworkRateUnit === 'byte'
+                    ? 'rounded-md border border-primary/40 bg-(--dt-brand-primary-soft) p-2.5'
+                    : 'rounded-md border bg-muted/40 p-2.5'
+                }
+              >
                 <p className="text-[11px] text-muted-foreground">
                   {t('language.preview.netRateBytes')}
                 </p>
@@ -252,7 +290,13 @@ export function LocalePreview({
                   {formatNetworkRate(SAMPLE_BYTES_PER_SEC, formattingLocale, { unit: 'byte' })}
                 </p>
               </div>
-              <div className="rounded-md border bg-muted/40 p-2.5">
+              <div
+                className={
+                  preferredNetworkRateUnit === 'bit'
+                    ? 'rounded-md border border-primary/40 bg-(--dt-brand-primary-soft) p-2.5'
+                    : 'rounded-md border bg-muted/40 p-2.5'
+                }
+              >
                 <p className="text-[11px] text-muted-foreground">
                   {t('language.preview.netRateBits')}
                 </p>

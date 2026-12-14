@@ -1,10 +1,11 @@
 import { CheckCircle2, Layers, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DensityToggle, ThemeSelector, ThemeToggle } from '@/components/settings';
+import { ThemeSelector } from '@/components/settings';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@/components/ui/card';
 import { DENSITY_SPECS } from '@/design-system/density';
+import { UtilityWindowLayout } from '@/layouts/utility-window/UtilityWindowLayout';
 import { useDensityStore, useThemeStore } from '@/stores';
 
 /**
@@ -17,43 +18,22 @@ export function ThemeSyncWindowPage(): ReactElement {
   const systemTheme = useThemeStore((state) => state.systemTheme);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const revision = useThemeStore((state) => state.revision);
-  const resolvedReducedMotion = useThemeStore((state) => state.resolvedReducedMotion);
   const setThemeMode = useThemeStore((state) => state.setThemeMode);
 
   const densityMode = useDensityStore((state) => state.mode);
   const densityRevision = useDensityStore((state) => state.revision);
-  const setDensityMode = useDensityStore((state) => state.setDensityMode);
-  const resetDensityMode = useDensityStore((state) => state.resetDensityMode);
 
   return (
-    <div className="min-h-screen bg-background p-(--dt-space-page) text-foreground">
+    <UtilityWindowLayout title={t('theme:syncWindow.title')}>
       <div className="mx-auto max-w-lg space-y-(--dt-space-section)">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <Badge variant="info">
-              <Layers aria-hidden="true" />
-              {t('theme:syncWindow.windowBadge')}
-            </Badge>
-            <h1 className="font-heading text-(--dt-font-size-title) font-semibold">
-              {t('theme:syncWindow.title')}
-            </h1>
-            <p className="text-(--dt-font-size-caption) text-muted-foreground">
-              {t('theme:syncWindow.subtitle')}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <DensityToggle
-              mode={densityMode}
-              onSelectMode={(next) => void setDensityMode(next)}
-              onResetDefault={() => void resetDensityMode()}
-            />
-            <ThemeToggle
-              mode={mode}
-              resolvedTheme={resolvedTheme}
-              reducedMotion={resolvedReducedMotion}
-              onSelectMode={(next, origin) => void setThemeMode(next, { origin })}
-            />
-          </div>
+        <div className="space-y-1">
+          <Badge variant="info">
+            <Layers aria-hidden="true" />
+            {t('theme:syncWindow.windowBadge')}
+          </Badge>
+          <p className="text-(--dt-font-size-caption) text-muted-foreground">
+            {t('theme:syncWindow.subtitle')}
+          </p>
         </div>
 
         <Card>
@@ -116,6 +96,6 @@ export function ThemeSyncWindowPage(): ReactElement {
           </div>
         </div>
       </div>
-    </div>
+    </UtilityWindowLayout>
   );
 }

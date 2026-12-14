@@ -1,7 +1,16 @@
 import type { DensityMode } from '@/design-system/density';
 import type { MaterialQualityMode } from '@/design-system/materials';
 import type { MotionMode } from '@/design-system/motion';
-import type { ResolvedTheme, ThemeMode } from '@/design-system/themes';
+import type {
+  AccentColorValue,
+  ContrastPreference,
+  MonoFontPreset,
+  ReducedMotionPreference,
+  ResolvedTheme,
+  ThemeMode,
+  UiFontPreset,
+  UiFontScale,
+} from '@/design-system/themes';
 import type { LanguageMode, SupportedLocale } from '@/i18n/config';
 
 export interface IpcInvokeOptions {
@@ -113,3 +122,271 @@ export interface UpdateEffectsRequest {
     readonly dynamicMaterialLighting?: boolean;
   };
 }
+
+export type WindowKind =
+  | 'main'
+  | 'utility'
+  | 'launcher'
+  | 'clipboard'
+  | 'capture-overlay'
+  | 'recording-control'
+  | 'preview'
+  | 'developer';
+
+export type NativeWindowBackdrop = 'none' | 'mica' | 'mica-alt' | 'acrylic';
+
+export interface WindowLogicalBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface MonitorInfoDto {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly workX: number;
+  readonly workY: number;
+  readonly workWidth: number;
+  readonly workHeight: number;
+  readonly scaleFactor: number;
+  readonly isPrimary: boolean;
+  readonly isCurrent: boolean;
+}
+
+export interface NativeMaterialSupportDto {
+  readonly osLabel: string;
+  readonly windowsBuild: number;
+  readonly micaSupported: boolean;
+  readonly micaAltSupported: boolean;
+  readonly acrylicSupported: boolean;
+  readonly blurSupported: boolean;
+  readonly activeBackdrop: NativeWindowBackdrop;
+}
+
+export interface WindowStateDto {
+  readonly label: string;
+  readonly kind: WindowKind;
+  readonly title: string;
+  readonly route: string;
+  readonly visible: boolean;
+  readonly focused: boolean;
+  readonly maximized: boolean;
+  readonly minimized: boolean;
+  readonly alwaysOnTop: boolean;
+  readonly decorations: boolean;
+  readonly nativeBackdrop: NativeWindowBackdrop;
+  readonly bounds: WindowLogicalBounds;
+  readonly monitorId?: string;
+}
+
+export interface WindowLifecyclePayload {
+  readonly label: string;
+  readonly kind: WindowKind;
+  readonly state?: WindowStateDto;
+}
+
+export interface OpenWindowRequest {
+  readonly kind: WindowKind;
+  readonly label?: string;
+  readonly route: string;
+  readonly title?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly alwaysOnTop?: boolean;
+  readonly decorations?: boolean;
+  readonly nativeBackdrop?: NativeWindowBackdrop;
+}
+
+export interface SetWindowBoundsRequest {
+  readonly label?: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface LayoutStateDto {
+  readonly version: number;
+  readonly sidebarExpanded: boolean;
+  readonly sidebarWidth: number;
+  readonly inspectorOpen: boolean;
+  readonly inspectorWidth: number;
+  readonly bottomPanelOpen: boolean;
+  readonly bottomPanelHeight: number;
+  readonly bottomPanelTab: string;
+  readonly moduleLayouts: Record<string, unknown>;
+  readonly revision: number;
+  readonly originWindow?: string;
+}
+
+export interface UpdateLayoutRequest {
+  readonly sidebarExpanded?: boolean;
+  readonly sidebarWidth?: number;
+  readonly inspectorOpen?: boolean;
+  readonly inspectorWidth?: number;
+  readonly bottomPanelOpen?: boolean;
+  readonly bottomPanelHeight?: number;
+  readonly bottomPanelTab?: string;
+}
+
+export type DiagnosticLogLevel = 'debug' | 'info' | 'warn' | 'error';
+export type DateFormatMode = 'locale' | 'iso' | 'short' | 'medium' | 'long';
+export type TimeFormatMode = 'locale' | '12h' | '24h';
+export type FileSizeStandardPref = 'binary' | 'decimal';
+export type NetworkRateUnitPref = 'bit' | 'byte';
+
+export interface GeneralPreferencesDto {
+  readonly defaultStartRoute: string;
+  readonly restoreLastWorkspace: boolean;
+  readonly lastVisitedRoute?: string;
+  readonly recordRecentModules: boolean;
+  readonly restoreWindowBounds: boolean;
+  readonly restoreWindowMaximized: boolean;
+}
+
+export interface AppearancePreferencesDto {
+  readonly accentColor: AccentColorValue;
+  readonly uiFontPreset: UiFontPreset;
+  readonly uiFontScale: UiFontScale;
+  readonly monoFontPreset: MonoFontPreset;
+  readonly editorFontSize: number;
+}
+
+export interface LocaleFormatPreferencesDto {
+  readonly dateFormat: DateFormatMode;
+  readonly timeFormat: TimeFormatMode;
+  readonly fileSizeStandard: FileSizeStandardPref;
+  readonly networkRateUnit: NetworkRateUnitPref;
+  readonly numberGrouping: boolean;
+}
+
+export interface AccessibilityPreferencesDto {
+  readonly contrastPreference: ContrastPreference;
+  readonly reducedMotionPreference: ReducedMotionPreference;
+  readonly enhancedFocusRing: boolean;
+}
+
+export interface DeveloperPreferencesDto {
+  readonly developerModeEnabled: boolean;
+  readonly diagnosticLogLevel: DiagnosticLogLevel;
+}
+
+export interface SettingsMigrationInfoDto {
+  readonly schemaVersion: number;
+  readonly migrated: boolean;
+  readonly fromVersion: number;
+  readonly warnings: readonly string[];
+}
+
+export interface SettingsStateDto {
+  readonly schemaVersion: number;
+  readonly general: GeneralPreferencesDto;
+  readonly appearance: AppearancePreferencesDto;
+  readonly localeFormat: LocaleFormatPreferencesDto;
+  readonly accessibility: AccessibilityPreferencesDto;
+  readonly developer: DeveloperPreferencesDto;
+  readonly moduleSettings: Readonly<Record<string, unknown>>;
+  readonly migration: SettingsMigrationInfoDto;
+  readonly revision: number;
+  readonly originWindow?: string;
+}
+
+export interface UpdateGeneralSettingsRequest {
+  readonly defaultStartRoute?: string;
+  readonly restoreLastWorkspace?: boolean;
+  readonly lastVisitedRoute?: string | null;
+  readonly recordRecentModules?: boolean;
+  readonly restoreWindowBounds?: boolean;
+  readonly restoreWindowMaximized?: boolean;
+}
+
+export interface UpdateAppearanceSettingsRequest {
+  readonly accentColor?: AccentColorValue;
+  readonly uiFontPreset?: UiFontPreset;
+  readonly uiFontScale?: UiFontScale;
+  readonly monoFontPreset?: MonoFontPreset;
+  readonly editorFontSize?: number;
+}
+
+export interface UpdateLocaleFormatSettingsRequest {
+  readonly dateFormat?: DateFormatMode;
+  readonly timeFormat?: TimeFormatMode;
+  readonly fileSizeStandard?: FileSizeStandardPref;
+  readonly networkRateUnit?: NetworkRateUnitPref;
+  readonly numberGrouping?: boolean;
+}
+
+export interface UpdateAccessibilitySettingsRequest {
+  readonly contrastPreference?: ContrastPreference;
+  readonly reducedMotionPreference?: ReducedMotionPreference;
+  readonly enhancedFocusRing?: boolean;
+}
+
+export interface UpdateDeveloperSettingsRequest {
+  readonly developerModeEnabled?: boolean;
+  readonly diagnosticLogLevel?: DiagnosticLogLevel;
+}
+
+export type StorageDirKind = 'config' | 'data' | 'cache' | 'logs';
+
+export interface StorageDirectoryEntryDto {
+  readonly kind: StorageDirKind;
+  readonly path: string;
+  readonly exists: boolean;
+  readonly bytes: number;
+  readonly fileCount: number;
+}
+
+export interface StorageDiagnosticsDto {
+  readonly settingsFilePath: string;
+  readonly settingsFileBytes: number;
+  readonly directories: readonly StorageDirectoryEntryDto[];
+}
+
+export interface CleanupResultDto {
+  readonly kind: StorageDirKind;
+  readonly removedFiles: number;
+  readonly skippedFiles: number;
+  readonly freedBytes: number;
+}
+
+export interface ExportDialogResultDto {
+  readonly saved: boolean;
+  readonly fileName?: string;
+  readonly excludedFields: readonly string[];
+}
+
+export interface ImportPreviewResultDto {
+  readonly valid: boolean;
+  readonly formatVersion: number;
+  readonly appVersion: string;
+  readonly migratedFromVersion?: number;
+  readonly categories: readonly string[];
+  readonly excludedFields: readonly string[];
+  readonly warnings: readonly string[];
+}
+
+export interface ImportFilePickResultDto {
+  readonly picked: boolean;
+  readonly fileName?: string;
+  readonly rawJson?: string;
+  readonly preview?: ImportPreviewResultDto;
+}
+
+export type ImportApplyMode = 'replace' | 'merge';
+
+export type ResetSettingsCategory =
+  | 'general'
+  | 'appearance'
+  | 'localeFormat'
+  | 'effects'
+  | 'window'
+  | 'accessibility'
+  | 'developer'
+  | 'modules'
+  | 'all';

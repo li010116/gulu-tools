@@ -26,12 +26,12 @@ export interface ThemeToggleProps {
 
 function renderModeIcon(mode: ThemeMode): ReactElement {
   if (mode === 'dark') {
-    return <Moon aria-hidden="true" strokeWidth={1.75} />;
+    return <Moon aria-hidden="true" className="opacity-100" strokeWidth={1.75} />;
   }
   if (mode === 'system') {
-    return <Monitor aria-hidden="true" strokeWidth={1.75} />;
+    return <Monitor aria-hidden="true" className="opacity-100" strokeWidth={1.75} />;
   }
-  return <Sun aria-hidden="true" strokeWidth={1.75} />;
+  return <Sun aria-hidden="true" className="opacity-100" strokeWidth={1.75} />;
 }
 
 /**
@@ -91,14 +91,13 @@ export function ThemeToggle({
             />
           }
         >
-          <span className="relative inline-flex size-4 items-center justify-center">
-            <AnimatePresence mode="wait" initial={false}>
+          <span className="relative inline-flex size-4 items-center justify-center text-foreground">
+            <AnimatePresence initial={false}>
               <motion.span
                 key={mode}
-                initial={reducedMotion ? false : { opacity: 0, rotate: -35, scale: 0.72 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, rotate: 35, scale: 0.72 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
+                initial={reducedMotion ? false : { rotate: -25, scale: 0.85 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.14, ease: [0.2, 0, 0, 1] }}
                 className="inline-flex items-center justify-center"
               >
                 {renderModeIcon(mode)}

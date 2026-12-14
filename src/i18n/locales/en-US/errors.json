@@ -28,5 +28,17 @@
     "description": "An unexpected rendering error was caught to prevent a blank screen. You can retry rendering or reload the application.",
     "retry": "Retry View",
     "reload": "Reload App"
+  },
+  "settings": {
+    "invalidModuleId": "Invalid module identifier.",
+    "protectedStorageDir": "Protected configuration or user data directory cannot be cleared automatically.",
+    "invalidBundleJson": "Invalid JSON syntax in settings bundle.",
+    "invalidBundleStructure": "Unrecognized settings bundle structure.",
+    "invalidBundleFormat": "Unsupported settings bundle format identifier.",
+    "missingSettingsSection": "Missing settings object in import bundle.",
+    "bundleTooLarge": "Settings bundle exceeds the 2 MiB safety size limit.",
+    "futureSchemaDowngraded": "Imported bundle came from a newer schema version; unrecognized fields were safely ignored.",
+    "corruptedFallback": "Corrupted fields fell back to safe default values.",
+    "readFallback": "Failed to read settings file; active defaults preserved."
   }
 }
