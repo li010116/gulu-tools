@@ -164,7 +164,7 @@ export function SettingsCenterPage(): ReactElement {
         {/* Category Side Navigation */}
         <nav
           aria-label={t('settingsCenter:navAriaLabel')}
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border/80 bg-(--dt-surface-subtle) p-2 @2xl:w-56 @2xl:flex-col @2xl:overflow-x-visible @2xl:overflow-y-auto @2xl:border-r @2xl:border-b-0"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-(--dt-border-subtle) bg-(--dt-surface-subtle)/60 p-2 @2xl:w-56 @2xl:flex-col @2xl:overflow-x-visible @2xl:overflow-y-auto @2xl:border-r @2xl:border-b-0"
         >
           {SETTINGS_CATEGORIES.map((cat) => {
             const CatIcon = cat.icon;
@@ -175,8 +175,8 @@ export function SettingsCenterPage(): ReactElement {
                 className={cn(
                   'flex shrink-0 cursor-pointer items-center gap-2.5 rounded-(--dt-radius-sm) px-2.5 py-1.5 text-left text-(--dt-font-size-body) transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   selected
-                    ? 'bg-(--dt-surface-selected) font-semibold text-primary'
-                    : 'text-foreground/85 hover:bg-(--dt-surface-hover)',
+                    ? 'bg-(--dt-surface-base) font-medium text-foreground shadow-2xs ring-1 ring-(--dt-border-subtle)'
+                    : 'text-foreground/75 hover:bg-(--dt-surface-hover) hover:text-foreground',
                 )}
                 key={cat.id}
                 onClick={() => handleSelectCategory(cat.id)}
@@ -186,7 +186,7 @@ export function SettingsCenterPage(): ReactElement {
                   aria-hidden="true"
                   className={cn(
                     'size-4 shrink-0',
-                    selected ? 'text-primary' : 'text-muted-foreground',
+                    selected ? 'text-foreground' : 'text-muted-foreground',
                   )}
                 />
                 <span className="truncate">{translateDynamicKey(cat.labelKey)}</span>

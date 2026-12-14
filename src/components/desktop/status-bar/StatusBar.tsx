@@ -45,12 +45,12 @@ export function StatusBar({
   return (
     <footer
       className={cn(
-        'flex h-7 shrink-0 items-center justify-between gap-3 border-t border-(--dt-border-default) bg-(--dt-surface-subtle) px-3 text-[11px] text-muted-foreground select-none',
+        'flex h-6 shrink-0 items-center justify-between gap-3 bg-transparent px-3 text-[11px] text-muted-foreground/85 select-none',
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground/90">
           <span
             aria-hidden="true"
             className={cn(
@@ -61,24 +61,30 @@ export function StatusBar({
           {activeModuleLabel}
         </span>
 
-        <span aria-hidden="true" className="text-border">
-          |
+        <span aria-hidden="true" className="text-muted-foreground/35">
+          ·
         </span>
 
         <span>{isDesktopRuntime ? t('statusBar.desktopMode') : t('statusBar.browserMode')}</span>
 
-        <span className="dt-tabular inline-flex items-center gap-1">
+        <span
+          className={cn(
+            'dt-tabular inline-flex items-center gap-1',
+            backgroundTaskCount > 0 && 'font-medium text-foreground',
+          )}
+        >
           <Activity aria-hidden="true" className="size-3" />
           {t('statusBar.tasksCount', { count: backgroundTaskCount })}
         </span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         <button
           aria-pressed={bottomPanelOpen}
           className={cn(
-            'inline-flex cursor-pointer items-center gap-1 rounded-xs px-1.5 py-0.5 transition-colors hover:bg-(--dt-surface-hover) hover:text-foreground',
-            bottomPanelOpen && 'bg-(--dt-brand-primary-soft) text-primary',
+            'inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-(--dt-surface-hover) hover:text-foreground',
+            bottomPanelOpen &&
+              'bg-(--dt-surface-base) font-medium text-foreground shadow-2xs ring-1 ring-(--dt-border-subtle)',
           )}
           onClick={onToggleBottomPanel}
           type="button"
@@ -90,8 +96,9 @@ export function StatusBar({
         <button
           aria-pressed={inspectorOpen}
           className={cn(
-            'inline-flex cursor-pointer items-center gap-1 rounded-xs px-1.5 py-0.5 transition-colors hover:bg-(--dt-surface-hover) hover:text-foreground',
-            inspectorOpen && 'bg-(--dt-brand-primary-soft) text-primary',
+            'inline-flex cursor-pointer items-center gap-1 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-(--dt-surface-hover) hover:text-foreground',
+            inspectorOpen &&
+              'bg-(--dt-surface-base) font-medium text-foreground shadow-2xs ring-1 ring-(--dt-border-subtle)',
           )}
           onClick={onToggleInspector}
           type="button"
@@ -100,15 +107,15 @@ export function StatusBar({
           <span>{t('statusBar.inspector')}</span>
         </button>
 
-        <span aria-hidden="true" className="text-border">
-          |
+        <span aria-hidden="true" className="text-muted-foreground/35">
+          ·
         </span>
 
         <span className="hidden sm:inline">{themeLabel}</span>
         <span className="hidden md:inline">· {densityLabel}</span>
         <span className="font-mono">{localeCode}</span>
         {nativeBackdrop !== 'none' ? (
-          <span className="hidden items-center gap-1 font-mono text-primary lg:inline-flex">
+          <span className="hidden items-center gap-1 font-mono text-foreground/85 lg:inline-flex">
             <Layers aria-hidden="true" className="size-3" />
             {nativeBackdrop}
           </span>

@@ -119,6 +119,9 @@
     "openUtilityWindow": "New Window",
     "crossNavSampleProcess": "Test Cross-Nav: Port 8080",
     "crossNavSampleMonitor": "Test Cross-Nav: Network",
+    "tabModules": "Modules",
+    "tabWorkspace": "Workspace Tabs",
+    "quickControlsTitle": "Workspace Controls",
     "workspaceTabsDemoTitle": "Multi-Tab Workspace Container (Shell Preview)",
     "workspaceTabsDemoDesc": "Active tab: {{activeTab}} ({{count}} tabs open). Supports create, close, pin, drag reorder, and context actions."
   },

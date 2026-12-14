@@ -119,6 +119,9 @@
     "openUtilityWindow": "獨立視窗",
     "crossNavSampleProcess": "跨模組跳轉測試：連接埠 8080",
     "crossNavSampleMonitor": "跨模組跳轉測試：網路監控",
+    "tabModules": "全部模組",
+    "tabWorkspace": "多分頁工作區",
+    "quickControlsTitle": "工作區控制",
     "workspaceTabsDemoTitle": "多分頁工作區容器（框架預覽）",
     "workspaceTabsDemoDesc": "目前作用中：{{activeTab}}（共 {{count}} 個分頁）。支援新增、關閉、固定、拖曳排序與右鍵選單操作。"
   },

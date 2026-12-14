@@ -194,12 +194,55 @@ export function AppShell(): ReactElement {
     [t],
   );
 
+  const sidebarSearchCollapsed = (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            aria-label={t('navigation:titlebar.commandEntry')}
+            className="border-(--dt-border-default) bg-(--dt-surface-base) text-muted-foreground shadow-2xs hover:text-foreground"
+            onClick={() => navigate('/launcher')}
+            size="icon-sm"
+            type="button"
+            variant="outline"
+          >
+            <Search className="size-3.5" />
+          </Button>
+        }
+      />
+      <TooltipPopup side="right">{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
+    </Tooltip>
+  );
+
+  const sidebarSearchExpanded = (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            className="h-8 w-full justify-between rounded-lg border-(--dt-border-default) bg-(--dt-surface-base) px-2.5 text-(--dt-font-size-caption) font-normal text-muted-foreground shadow-2xs hover:bg-(--dt-surface-base) hover:text-foreground"
+            onClick={() => navigate('/launcher')}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2 truncate">
+              <Search className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{t('navigation:titlebar.commandEntry')}</span>
+            </span>
+            <ShortcutLabel keys={['Ctrl', 'K']} />
+          </Button>
+        }
+      />
+      <TooltipPopup side="right">{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
+    </Tooltip>
+  );
+
   return (
     <div
-      className="dt-shell-root flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground"
+      className="dt-shell-root flex h-screen w-screen flex-col overflow-hidden bg-(--dt-surface-canvas) text-foreground"
       data-shell="desktop-app"
     >
-      {/* Windows Custom Title Bar */}
+      {/* Slim Windows Custom Title Bar */}
       <WindowTitleBar
         actionsSlot={
           <div className="flex items-center gap-1">
@@ -240,28 +283,6 @@ export function AppShell(): ReactElement {
         }
         alwaysOnTop={currentWindow.alwaysOnTop}
         appName={t('common:app.name')}
-        centerSlot={
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  className="h-6 w-full max-w-xs justify-between border-(--dt-border-default) bg-(--dt-surface-base)/70 px-2.5 text-(--dt-font-size-caption) font-normal text-muted-foreground"
-                  onClick={() => navigate('/launcher')}
-                  size="xs"
-                  type="button"
-                  variant="outline"
-                >
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <Search className="size-3 shrink-0" />
-                    <span className="truncate">{t('navigation:titlebar.commandEntry')}</span>
-                  </span>
-                  <ShortcutLabel keys={['Ctrl', 'K']} />
-                </Button>
-              }
-            />
-            <TooltipPopup>{t('navigation:titlebar.commandEntryHint')}</TooltipPopup>
-          </Tooltip>
-        }
         focused={currentWindow.focused}
         maximized={currentWindow.maximized}
         nativeBackdropActive={nativeBackdropActive}
@@ -270,13 +291,12 @@ export function AppShell(): ReactElement {
         onStartDrag={() => void startNativeWindowDrag()}
         onToggleAlwaysOnTop={() => void setAlwaysOnTop(!currentWindow.alwaysOnTop)}
         onToggleMaximize={() => void toggleMaximize()}
-        windowTitle={activeModuleLabel}
       />
 
       {/* Main Horizontal Workspace Split */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden pe-2 pb-1">
         {!sidebarExpanded ? (
-          <div className="w-13 shrink-0">
+          <div className="w-14 shrink-0 ps-1">
             <AppSidebar
               activeItemId={activeModule?.id}
               expanded={false}
@@ -288,6 +308,7 @@ export function AppShell(): ReactElement {
               onToggleExpanded={() => void updateLayout({ sidebarExpanded: true })}
               onTogglePin={togglePinnedModule}
               pinnedIds={pinnedModuleIds}
+              searchSlot={sidebarSearchCollapsed}
             />
           </div>
         ) : null}
@@ -335,88 +356,91 @@ export function AppShell(): ReactElement {
                   onToggleExpanded={() => void updateLayout({ sidebarExpanded: false })}
                   onTogglePin={togglePinnedModule}
                   pinnedIds={pinnedModuleIds}
+                  searchSlot={sidebarSearchExpanded}
                 />
               </ResizablePanel>
-              <SplitPaneHandle />
+              <SplitPaneHandle className="my-3 rounded-full bg-transparent aria-[orientation=vertical]:w-2 hover:bg-foreground/12 data-[separator=active]:bg-foreground/22" />
             </>
           ) : null}
 
           <ResizablePanel id="workspace-center" minSize={360}>
-            <SplitPane
-              className="size-full"
-              id="app-shell-vertical"
-              onLayoutChanged={(_layout, meta) => {
-                if (!meta.isUserInteraction) {
-                  return;
-                }
-                if (
-                  bottomPanelOpen &&
-                  !bottomCollapsed &&
-                  pendingBottomHeightRef.current !== bottomPanelHeight
-                ) {
-                  void updateLayout({ bottomPanelHeight: pendingBottomHeightRef.current });
-                }
-              }}
-              orientation="vertical"
-            >
-              <ResizablePanel id="workspace-main" minSize={200}>
-                <main className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
-                  <AppErrorBoundary resetKey={location.pathname}>
-                    <PageTransition
-                      className="flex min-h-0 flex-1 flex-col"
-                      routeKey={location.pathname}
-                    >
-                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                        <Outlet />
-                      </div>
-                    </PageTransition>
-                  </AppErrorBoundary>
-                </main>
-              </ResizablePanel>
-
-              {bottomPanelOpen ? (
-                <>
-                  <SplitPaneHandle />
-                  <ResizablePanel
-                    defaultSize={bottomCollapsed ? 32 : bottomPanelHeight}
-                    groupResizeBehavior="preserve-pixel-size"
-                    id="bottom-panel"
-                    maxSize={480}
-                    minSize={bottomCollapsed ? 32 : 140}
-                    onResize={(sz) => {
-                      if (!bottomCollapsed) {
-                        pendingBottomHeightRef.current = Math.round(sz.inPixels);
-                      }
-                    }}
-                  >
-                    <BottomPanel
-                      activeTabId={bottomPanelTab}
-                      collapsed={bottomCollapsed}
-                      onClose={() => void updateLayout({ bottomPanelOpen: false })}
-                      onSelectTab={(tabId) => void updateLayout({ bottomPanelTab: tabId })}
-                      onToggleCollapsed={() => setBottomCollapsed((c) => !c)}
-                      tabs={bottomTabs}
-                    >
-                      <div className="space-y-1.5 text-(--dt-font-size-caption) text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">
-                            {bottomPanelTab === 'diagnostics'
-                              ? t('navigation:bottomPanel.tabs.diagnostics')
-                              : t('navigation:bottomPanel.tabs.output')}
-                          </Badge>
-                          <span>{t('navigation:bottomPanel.shellPlaceholder')}</span>
+            <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-(--dt-radius-xl) border border-(--dt-border-default) bg-(--dt-surface-base) shadow-(--dt-shadow-xs)">
+              <SplitPane
+                className="size-full"
+                id="app-shell-vertical"
+                onLayoutChanged={(_layout, meta) => {
+                  if (!meta.isUserInteraction) {
+                    return;
+                  }
+                  if (
+                    bottomPanelOpen &&
+                    !bottomCollapsed &&
+                    pendingBottomHeightRef.current !== bottomPanelHeight
+                  ) {
+                    void updateLayout({ bottomPanelHeight: pendingBottomHeightRef.current });
+                  }
+                }}
+                orientation="vertical"
+              >
+                <ResizablePanel id="workspace-main" minSize={200}>
+                  <main className="flex h-full min-h-0 flex-col overflow-hidden bg-(--dt-surface-base)">
+                    <AppErrorBoundary resetKey={location.pathname}>
+                      <PageTransition
+                        className="flex min-h-0 flex-1 flex-col"
+                        routeKey={location.pathname}
+                      >
+                        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                          <Outlet />
                         </div>
-                      </div>
-                    </BottomPanel>
-                  </ResizablePanel>
-                </>
-              ) : null}
-            </SplitPane>
+                      </PageTransition>
+                    </AppErrorBoundary>
+                  </main>
+                </ResizablePanel>
+
+                {bottomPanelOpen ? (
+                  <>
+                    <SplitPaneHandle />
+                    <ResizablePanel
+                      defaultSize={bottomCollapsed ? 32 : bottomPanelHeight}
+                      groupResizeBehavior="preserve-pixel-size"
+                      id="bottom-panel"
+                      maxSize={480}
+                      minSize={bottomCollapsed ? 32 : 140}
+                      onResize={(sz) => {
+                        if (!bottomCollapsed) {
+                          pendingBottomHeightRef.current = Math.round(sz.inPixels);
+                        }
+                      }}
+                    >
+                      <BottomPanel
+                        activeTabId={bottomPanelTab}
+                        collapsed={bottomCollapsed}
+                        onClose={() => void updateLayout({ bottomPanelOpen: false })}
+                        onSelectTab={(tabId) => void updateLayout({ bottomPanelTab: tabId })}
+                        onToggleCollapsed={() => setBottomCollapsed((c) => !c)}
+                        tabs={bottomTabs}
+                      >
+                        <div className="space-y-1.5 text-(--dt-font-size-caption) text-muted-foreground">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline">
+                              {bottomPanelTab === 'diagnostics'
+                                ? t('navigation:bottomPanel.tabs.diagnostics')
+                                : t('navigation:bottomPanel.tabs.output')}
+                            </Badge>
+                            <span>{t('navigation:bottomPanel.shellPlaceholder')}</span>
+                          </div>
+                        </div>
+                      </BottomPanel>
+                    </ResizablePanel>
+                  </>
+                ) : null}
+              </SplitPane>
+            </div>
           </ResizablePanel>
 
           {inspectorOpen ? (
             <>
-              <SplitPaneHandle />
+              <SplitPaneHandle className="my-3 rounded-full bg-transparent aria-[orientation=vertical]:w-2 hover:bg-foreground/12 data-[separator=active]:bg-foreground/22" />
               <ResizablePanel
                 defaultSize={inspectorWidth}
                 groupResizeBehavior="preserve-pixel-size"
@@ -428,6 +452,7 @@ export function AppShell(): ReactElement {
                 }}
               >
                 <InspectorPanel
+                  className="rounded-(--dt-radius-xl) border border-(--dt-border-default) shadow-(--dt-shadow-xs)"
                   onClose={() => void updateLayout({ inspectorOpen: false })}
                   selectedLabel={location.pathname}
                   status="empty"

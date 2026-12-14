@@ -119,6 +119,9 @@
     "openUtilityWindow": "独立窗口",
     "crossNavSampleProcess": "跨模块跳转测试：端口 8080",
     "crossNavSampleMonitor": "跨模块跳转测试：网络监控",
+    "tabModules": "全部模块",
+    "tabWorkspace": "多标签工作区",
+    "quickControlsTitle": "工作区控制",
     "workspaceTabsDemoTitle": "多标签工作区容器（框架预览）",
     "workspaceTabsDemoDesc": "当前激活：{{activeTab}}（共 {{count}} 个标签）。支持新建、关闭、固定、拖拽排序与右键菜单操作。"
   },

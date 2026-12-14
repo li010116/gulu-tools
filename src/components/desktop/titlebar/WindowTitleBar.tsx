@@ -98,11 +98,11 @@ export function WindowTitleBar({
       <ContextMenu onOpenChange={setSystemMenuOpen} open={systemMenuOpen}>
         <header
           className={cn(
-            'relative z-(--dt-z-header) flex h-9 shrink-0 items-center justify-between border-b border-(--dt-border-default) select-none transition-colors duration-(--dt-duration-fast)',
-            nativeBackdropActive ? 'bg-transparent' : 'dt-material-mica',
+            'relative z-(--dt-z-header) flex h-9 shrink-0 items-center justify-between bg-transparent select-none transition-colors duration-(--dt-duration-fast)',
             !focused && 'text-muted-foreground',
             className,
           )}
+          data-native-backdrop={nativeBackdropActive ? 'true' : undefined}
           data-window-focused={focused ? 'true' : 'false'}
         >
           {/* Left + Center Drag Region */}
@@ -120,12 +120,12 @@ export function WindowTitleBar({
               >
                 {leadingSlot}
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded bg-(--dt-brand-primary-soft) text-primary">
-                    <TerminalSquare aria-hidden="true" className="size-3.5" />
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-(--dt-action-primary-bg) text-(--dt-action-primary-fg) shadow-2xs">
+                    <TerminalSquare aria-hidden="true" className="size-3" />
                   </span>
                   <span
                     className={cn(
-                      'truncate text-(--dt-font-size-secondary) font-semibold tracking-tight',
+                      'truncate text-(--dt-font-size-caption) font-semibold tracking-tight',
                       focused ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >

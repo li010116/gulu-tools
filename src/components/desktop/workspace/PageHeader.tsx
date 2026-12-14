@@ -40,7 +40,7 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'shrink-0 border-b border-(--dt-border-default) bg-(--dt-surface-base)',
+        'shrink-0 border-b border-(--dt-border-subtle) bg-(--dt-surface-base)',
         compact ? 'px-(--dt-space-panel) py-2' : 'px-(--dt-space-page) py-3',
         className,
       )}
@@ -59,7 +59,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {HeaderIcon ? (
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-(--dt-border-subtle) bg-(--dt-brand-primary-soft) text-primary">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-(--dt-border-subtle) bg-(--dt-surface-subtle) text-foreground/85">
               <HeaderIcon aria-hidden="true" className="size-4" />
             </span>
           ) : null}

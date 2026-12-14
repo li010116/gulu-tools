@@ -1,7 +1,7 @@
 'use client';
 
 import { ExternalLink, PanelLeftClose, PanelLeftOpen, Star, StarOff } from 'lucide-react';
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusIcon, type IconStatus } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,7 @@ export interface AppSidebarProps {
   readonly onOpenInWindow?: (item: SidebarNavItem) => void;
   readonly onTogglePin?: (itemId: string) => void;
   readonly onToggleExpanded: () => void;
+  readonly searchSlot?: ReactNode;
   readonly className?: string;
 }
 
@@ -62,6 +63,7 @@ export function AppSidebar({
   onOpenInWindow,
   onTogglePin,
   onToggleExpanded,
+  searchSlot,
   className,
 }: AppSidebarProps): ReactElement {
   const { t } = useTranslation('navigation');
@@ -89,16 +91,24 @@ export function AppSidebar({
     <TooltipProvider delay={200}>
       <aside
         aria-label={t('aria.primaryNav')}
-        className={cn(
-          'flex h-full min-h-0 flex-col border-r border-(--dt-border-default) select-none',
-          nativeBackdropActive ? 'bg-transparent' : 'dt-material-mica',
-          className,
-        )}
+        className={cn('flex h-full min-h-0 flex-col bg-transparent select-none', className)}
+        data-native-backdrop={nativeBackdropActive ? 'true' : undefined}
         data-sidebar-expanded={expanded ? 'true' : 'false'}
         data-sidebar-root="true"
       >
+        {searchSlot ? (
+          <div
+            className={cn(
+              'shrink-0 pt-1 pb-1.5',
+              expanded ? 'px-2.5' : 'flex justify-center px-1.5',
+            )}
+          >
+            {searchSlot}
+          </div>
+        ) : null}
+
         <ScrollArea className="min-h-0 flex-1">
-          <nav className={cn('space-y-3 py-2', expanded ? 'px-2' : 'px-1.5')}>
+          <nav className={cn('space-y-2.5 py-1.5', expanded ? 'px-2.5' : 'px-1.5')}>
             {groups.map((group) => {
               const groupItems = items.filter((item) => item.group === group.id);
               if (groupItems.length === 0) {
@@ -107,13 +117,13 @@ export function AppSidebar({
               return (
                 <div className="space-y-0.5" key={group.id}>
                   {expanded ? (
-                    <div className="px-2 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                    <div className="px-2.5 pt-1.5 pb-0.5 text-[11px] font-medium text-muted-foreground/75">
                       {group.label}
                     </div>
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="mx-auto my-1 h-px w-5 bg-(--dt-border-default)"
+                      className="mx-auto my-1.5 h-px w-5 bg-(--dt-border-subtle)"
                     />
                   )}
 
@@ -127,27 +137,26 @@ export function AppSidebar({
                       <button
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'group relative flex h-(--dt-nav-item-h) w-full cursor-pointer items-center rounded-md text-(--dt-font-size-body) outline-none transition-colors duration-(--dt-duration-fast) focus-visible:ring-2 focus-visible:ring-ring',
+                          'group relative flex h-(--dt-nav-item-h) w-full cursor-pointer items-center rounded-lg text-(--dt-font-size-body) outline-none transition-all duration-(--dt-duration-fast) focus-visible:ring-2 focus-visible:ring-ring',
                           expanded ? 'gap-2.5 px-2.5 text-left' : 'justify-center px-0',
                           active
-                            ? 'bg-(--dt-brand-primary-soft) font-medium text-primary'
-                            : 'text-foreground/85 hover:bg-(--dt-surface-hover) hover:text-foreground',
+                            ? 'bg-(--dt-surface-base) font-medium text-foreground shadow-(--dt-shadow-xs) ring-1 ring-(--dt-border-subtle)'
+                            : 'text-foreground/75 hover:bg-(--dt-surface-hover) hover:text-foreground',
                         )}
                         data-nav-id={item.id}
                         onClick={() => onSelectItem(item)}
                         onKeyDown={(e) => handleItemKeyDown(e, globalIndex)}
                         type="button"
                       >
-                        {active ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute start-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary"
-                          />
-                        ) : null}
                         <ItemIcon
                           aria-hidden="true"
-                          className="size-(--dt-nav-icon-size) shrink-0"
-                          strokeWidth={active ? 2 : 1.75}
+                          className={cn(
+                            'size-(--dt-nav-icon-size) shrink-0 transition-colors',
+                            active
+                              ? 'text-foreground'
+                              : 'text-muted-foreground group-hover:text-foreground',
+                          )}
+                          strokeWidth={active ? 1.9 : 1.65}
                         />
                         {expanded ? (
                           <>
@@ -217,12 +226,12 @@ export function AppSidebar({
         {/* Collapse / Expand Footer */}
         <div
           className={cn(
-            'flex shrink-0 items-center border-t border-(--dt-border-subtle) p-1.5',
-            expanded ? 'justify-between px-2' : 'justify-center',
+            'flex shrink-0 items-center px-2.5 py-1.5',
+            expanded ? 'justify-between' : 'justify-center px-1.5',
           )}
         >
           {expanded ? (
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-[11px] text-muted-foreground/75">
               {t('sidebar.navigationTitle')}
             </span>
           ) : null}
