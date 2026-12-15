@@ -1,4 +1,5 @@
 pub mod core;
+pub mod modules;
 pub mod platform;
 pub mod storage;
 

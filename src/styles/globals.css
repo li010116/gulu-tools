@@ -1,7 +1,12 @@
 @import 'tailwindcss';
 @import '../design-system/styles/index.css';
 
-@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where(
+  [data-theme='dark'],
+  [data-theme='dark'] *:not([data-theme='light'], [data-theme='light'] *),
+  .dark:not([data-theme='light']),
+  .dark *:not([data-theme='light'], [data-theme='light'] *)
+));
 
 /*
  * Tailwind CSS v4 @theme bridge mapped directly to Desktop Tools Design System tokens.

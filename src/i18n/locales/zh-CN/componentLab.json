@@ -1,0 +1,414 @@
+{
+  "header": {
+    "breadcrumbApp": "Desktop Tools",
+    "title": "组件实验室",
+    "description": "面向开发者的内置实验室工作台，统一集成 Design System、组件实时预览、属性调节、Shader、i18n、无障碍与桌面诊断。",
+    "devOnlyBadge": "仅开发模式",
+    "isolatedBadge": "沙盒隔离",
+    "toggleInspector": "属性检查器",
+    "toggleBottomPanel": "底部面板",
+    "resetLayout": "重置布局"
+  },
+  "nav": {
+    "searchPlaceholder": "搜索专区、组件、Token...",
+    "matchingComponents": "匹配组件",
+    "favorites": "已收藏"
+  },
+  "groups": {
+    "overview": "实验室概览",
+    "foundations": "基础设计系统",
+    "components": "组件与图标",
+    "motionMaterials": "动效与材质",
+    "quality": "质量与布局",
+    "runtime": "窗口与性能"
+  },
+  "sections": {
+    "overview": {
+      "title": "实验室概览",
+      "description": "汇总注册组件数量、快捷跳转入口、收藏组件与最近查看记录。"
+    },
+    "tokens": {
+      "title": "设计变量",
+      "description": "检索并复制色彩、排版、间距、圆角、阴影、密度与材质 CSS 变量当前解析值。"
+    },
+    "themes": {
+      "title": "主题工作室",
+      "description": "在隔离沙盒内预览亮色、暗色、高对比度与品牌强调色，支持显式确认后应用到全局设置。"
+    },
+    "density": {
+      "title": "密度工作室",
+      "description": "对比 Compact / Standard / Comfortable 三档密度及控件/表格尺寸 Token 变化。"
+    },
+    "uiGallery": {
+      "title": "公共组件库",
+      "description": "基于注册表的真实组件 Stories、实时属性控制、状态矩阵对比与文档说明。"
+    },
+    "devlGallery": {
+      "title": "Devl 组件目录",
+      "description": "明确区分已安装真实源码组件与候选未安装清单，展示来源、适配器与许可证信息。"
+    },
+    "icons": {
+      "title": "图标工作室",
+      "description": "Lucide 静态图标、Motion 交互动态图标、语义状态图标与玻璃图标调试预览。"
+    },
+    "motion": {
+      "title": "动效工作室",
+      "description": "交互式调节时长、弹簧刚度/阻尼、快速连续中断测试与 Reduced Motion 无障碍验证。"
+    },
+    "materials": {
+      "title": "材质工作室",
+      "description": "区分 Solid 不透明工作区、CSS 玻璃、WebGL 折射材质与降级阶梯行为预览。"
+    },
+    "shaders": {
+      "title": "Shader 实验场",
+      "description": "实时 WebGL 片元渲染与 Uniform 参数调节，并在开发模式下提供受限 GLSL 编译校验。"
+    },
+    "localization": {
+      "title": "国际化实验室",
+      "description": "支持独立语言沙盒切换、伪本地化长文本压力测试、Intl 格式化与命名空间键统计。"
+    },
+    "accessibility": {
+      "title": "无障碍实验室",
+      "description": "辅助检测可访问名称缺失、WCAG 对比度、点击热区尺寸警告与弹窗焦点恢复。"
+    },
+    "layout": {
+      "title": "布局与 DPI 实验室",
+      "description": "验证 SplitPane 分栏比例、窄侧栏、标签溢出、检查器与长文本换行兼容表现。"
+    },
+    "windows": {
+      "title": "窗口实验室",
+      "description": "查看多显示器、原生材质支持状态，并支持创建与一键清理实验室追踪的测试窗口。"
+    },
+    "desktop": {
+      "title": "桌面能力与 IPC",
+      "description": "调试全局快捷键、系统托盘、开机自启安全门控、通知流与 Rust IPC 通信桥梁。"
+    },
+    "performance": {
+      "title": "性能实验室",
+      "description": "展示真实 RAF 帧率、Long Tasks、DOM 节点数与 WebGL 遥测，提供有上限的压力测试台。"
+    }
+  },
+  "overview": {
+    "heroTitle": "桌面工具箱统一组件与基础能力实验台",
+    "heroDesc": "在与正式应用设置完全隔离的沙盒环境中调试 Token、组件、Shader 与桌面原生能力。",
+    "devBuildBadge": "开发构建",
+    "unlockedBadge": "开发者模式已解锁",
+    "isolationBadge": "不污染正式配置",
+    "metrics": {
+      "registeredComponents": "已注册组件项",
+      "registeredSub": "真实 UI 与 Devl 展示",
+      "devlInstalled": "Devl 已安装",
+      "devlSub": "官方源码注册安装",
+      "studios": "实验专区",
+      "studiosSub": "覆盖全基础系统能力",
+      "plannedModules": "未来预留组件",
+      "plannedSub": "留待 TASK-015+ 按需引入"
+    },
+    "quickJumpTitle": "快捷直达",
+    "favoritesTitle": "已收藏组件",
+    "recentTitle": "最近查看"
+  },
+  "toolbar": {
+    "theme": "预览主题",
+    "themes": {
+      "inherit": "主题: 继承应用",
+      "light": "亮色",
+      "dark": "暗色",
+      "high-contrast": "高对比度"
+    },
+    "density": "预览密度",
+    "densities": {
+      "inherit": "密度: 继承应用",
+      "compact": "紧凑",
+      "standard": "标准",
+      "comfortable": "宽松"
+    },
+    "locale": "预览语言",
+    "locales": {
+      "inherit": "语言: 继承应用",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "en-US": "English",
+      "pseudo": "伪本地化"
+    },
+    "motion": "预览动效",
+    "motions": {
+      "inherit": "动效: 继承应用",
+      "full": "完整动效",
+      "reduced": "精简动效",
+      "off": "关闭动效"
+    },
+    "material": "预览材质",
+    "materials": {
+      "inherit": "材质: 继承应用",
+      "solid": "Solid 不透明",
+      "css-glass": "CSS 玻璃",
+      "glsl-glass": "GLSL 玻璃"
+    },
+    "viewport": "预览视口",
+    "viewports": {
+      "auto": "自适应容器",
+      "800x600": "800 × 600",
+      "1024x768": "1024 × 768",
+      "1280x800": "1280 × 800",
+      "1440x900": "1440 × 900",
+      "1920x1080": "1920 × 1080",
+      "custom": "自定义"
+    },
+    "customWidth": "自定义宽度",
+    "customHeight": "自定义高度",
+    "background": "画布背景",
+    "backgrounds": {
+      "app-canvas": "应用背景",
+      "solid": "纯色表面",
+      "grid": "网格背景",
+      "checkerboard": "棋盘格背景",
+      "gradient": "渐变背景",
+      "local-image": "本地测试纹理"
+    },
+    "boundaries": "切换组件边界线",
+    "boundariesShort": "边界",
+    "grid": "切换 8px 布局网格",
+    "gridShort": "网格",
+    "remount": "重新挂载当前预览",
+    "remountShort": "重挂载",
+    "savePreset": "保存当前沙盒预设",
+    "savePresetShort": "保存预设",
+    "saved": "已保存",
+    "resetSandbox": "重置沙盒环境",
+    "resetShort": "重置",
+    "fullscreen": "全屏预览",
+    "exitFullscreen": "退出全屏"
+  },
+  "sandbox": {
+    "isolationHint": "沙盒切换仅作用于当前预览容器，绝不修改应用正式配置与持久化设置。",
+    "previewContainer": "容器尺寸",
+    "windowSize": "窗口尺寸",
+    "monitorScale": "缩放倍率"
+  },
+  "tokens": {
+    "searchPlaceholder": "按 CSS 变量名或用途过滤...",
+    "copyValue": "复制 Token 变量名",
+    "categories": {
+      "all": "全部变量",
+      "color": "色彩",
+      "typography": "排版",
+      "spacing": "间距",
+      "radius-border": "圆角与描边",
+      "shadow-z": "阴影与层级",
+      "density": "密度尺寸",
+      "icon-motion-material": "图标 / 动效 / 材质"
+    }
+  },
+  "themeStudio": {
+    "isolatedTitle": "沙盒主题预览已启用",
+    "isolatedDesc": "此处调试仅影响实验室预览；点击右侧按钮并在确认后才会写入正式全局主题设置。",
+    "accentTesterLabel": "预览品牌强调色",
+    "resetPreview": "重置预览色",
+    "copyConfig": "复制主题配置",
+    "applyToApp": "应用到全局设置",
+    "applyConfirmTitle": "确认将预览主题写入正式应用设置？",
+    "applyConfirmDesc": "这将覆盖当前全局持久化的主题与强调色偏好，并同步至所有已打开窗口。"
+  },
+  "densityStudio": {
+    "localTunerTitle": "局部密度变量调节器",
+    "localTunerDesc": "仅在当前沙盒容器内预览间距与字号变量覆盖，严禁通过缩放整个窗口模拟密度。",
+    "resetTuner": "重置调节"
+  },
+  "canvas": {
+    "favorite": "收藏组件",
+    "favorited": "已收藏",
+    "storiesLabel": "Stories 变体",
+    "tabs": {
+      "canvas": "实时预览",
+      "stateMatrix": "状态矩阵",
+      "planned": "预留组件清单"
+    },
+    "matrixNoticeTitle": "真实状态与视觉模拟区分说明",
+    "matrixNoticeDesc": "矩阵中明确区分可直接切换的真实交互属性与用于对比 Token 表现的模拟状态样式。",
+    "realStateBadge": "真实状态",
+    "simulatedVisualBadge": "视觉模拟",
+    "plannedDesc": "以下重型专业组件将在对应业务模块任务按需安装，当前严禁提前引入。"
+  },
+  "controlsPanel": {
+    "count": "{{count}} 个参数",
+    "noControls": "当前视图未注册可调属性控制项。",
+    "resetProps": "重置属性",
+    "copyProps": "复制 Props JSON",
+    "exportProps": "导出配置"
+  },
+  "inspector": {
+    "title": "检查器",
+    "sourcePath": "源码位置",
+    "license": "许可证",
+    "status": "开发状态",
+    "sandboxStateTitle": "当前沙盒环境参数",
+    "savedPresets": "已保存沙盒预设"
+  },
+  "bottomPanel": {
+    "selectComponentHint": "请在“公共组件库”中选择组件，以查看对应的代码示例与序列化属性。",
+    "tabs": {
+      "code": "代码示例",
+      "props": "属性载荷",
+      "docs": "文档与无障碍",
+      "diagnostics": "运行诊断"
+    }
+  },
+  "docsPanel": {
+    "useCases": "适用场景",
+    "limitations": "已知限制",
+    "accessibility": "无障碍与键盘交互",
+    "dependencies": "核心依赖",
+    "license": "来源与许可证",
+    "matrixSupport": "主题 / 密度 / 国际化兼容"
+  },
+  "devlGallery": {
+    "installedTitle": "已安装 Devl 真实组件",
+    "installedBadge": "已安装",
+    "notInstalledBadge": "候选未安装",
+    "source": "源码路径",
+    "adapters": "系统适配",
+    "dependencies": "依赖项",
+    "limitations": "使用限制",
+    "usedIn": "已接入位置",
+    "openInCanvas": "在画布中调试",
+    "candidatesTitle": "Devl 候选组件清单（未安装）",
+    "candidatesDesc": "索引自 devl-catalog.md，仅作技术选型参考，将在对应业务任务启动时按需安装。"
+  },
+  "icons": {
+    "bannerTitle": "统一图标系统工作台",
+    "bannerDescription": "聚合 Lucide 静态图标、Motion 驱动 AnimatedIcon、语义 StatusIcon 与 GlassIcon / Jiggicon 适配器。",
+    "motionActive": "动态效果开启",
+    "reducedActive": "已启用减动效"
+  },
+  "motionStudio": {
+    "playgroundTitle": "交互式动效参数测试台",
+    "playgroundDesc": "实时调节过渡时长、弹簧刚度/阻尼参数，并支持连续中断触发与 Reduced Motion 降级预览。",
+    "replay": "重播",
+    "pause": "暂停",
+    "resume": "继续",
+    "interruptTest": "连续打断测试",
+    "triggerToggle": "切换目标态",
+    "reducedToggle": "模拟减动效",
+    "easing": "缓动曲线",
+    "resetParams": "重置参数",
+    "copyConfig": "复制动效配置"
+  },
+  "materials": {
+    "bannerTitle": "统一玻璃与材质工作台",
+    "bannerDescription": "严格区分 Solid 不透明数据区、CSS 玻璃、WebGL 纹理折射与 Windows DWM 原生能力边界。"
+  },
+  "shaderLab": {
+    "uniformsTitle": "Shader Uniform 参数",
+    "pause": "暂停渲染",
+    "resume": "恢复渲染",
+    "pausedBadge": "已暂停",
+    "reset": "重置默认",
+    "editorTitle": "受限片元着色器编辑校验（仅开发模式）",
+    "editorDesc": "在独立 WebGL 上下文中校验并试编译 Fragment GLSL，绝不影响全局材质引擎。",
+    "validateCompile": "编译并预览",
+    "compiledOk": "片元着色器编译通过。",
+    "compileError": "Shader 编译失败"
+  },
+  "actions": {
+    "copySnippet": "复制引入片段"
+  },
+  "localization": {
+    "sandboxTitle": "独立语言与伪本地化压力测试台",
+    "sandboxDescription": "在沙盒内切换语言或伪本地化模式检查超长文本截断与换行，绝不更改正式语言设置。",
+    "formatterBench": "Intl 格式化实时验证",
+    "dateLabel": "日期时间",
+    "relativeLabel": "相对时间",
+    "numberLabel": "本地化数字",
+    "iecSiLabel": "IEC 与 SI 文件大小",
+    "rateLabel": "字节与比特网络速率",
+    "cyclePayload": "切换样本大小",
+    "cycleRate": "切换速率样本",
+    "pseudoPreviewTitle": "伪本地化文本膨胀预览",
+    "namespaceInventory": "已注册命名空间键清单",
+    "colNamespace": "命名空间",
+    "colStatus": "加载状态",
+    "loaded": "已加载",
+    "lazyPending": "按需 / 未加载"
+  },
+  "accessibility": {
+    "title": "无障碍与对比度辅助检测",
+    "description": "辅助检测沙盒 DOM 元素的可访问名称、WCAG 对比度、点击目标尺寸及焦点恢复行为。",
+    "toggleHighContrast": "高对比度",
+    "toggleDarkCheck": "暗色检查",
+    "runScan": "扫描当前沙盒",
+    "focusableNodes": "可聚焦节点数",
+    "findingsCount": "待检查告警",
+    "lastFocused": "最近聚焦元素",
+    "focusRestoreTestTitle": "Dialog 焦点捕获与恢复验证",
+    "openFocusDialog": "打开焦点恢复验证弹窗",
+    "focusDialogTitle": "焦点恢复测试弹窗",
+    "focusDialogDescription": "关闭此弹窗时，键盘焦点必须准确返回到触发按钮上。",
+    "disclaimer": "自动化 DOM 与对比度检查仅作为辅助工具，不能替代真实键盘导航与 Windows 讲述人测试。",
+    "contrastTableTitle": "实时计算对比度探测",
+    "colPair": "色彩组合",
+    "colRatio": "实测对比度",
+    "colResult": "WCAG AA (4.5:1)",
+    "pairs": {
+      "primaryText": "主文字 / 背景表面",
+      "mutedText": "次要文字 / 背景表面",
+      "primaryAction": "主按钮文字 / 主按钮底色"
+    },
+    "scanResultsTitle": "沙盒 DOM 扫描结果",
+    "noFindings": "当前视图未检测到缺少可访问名称或小于 24px 的交互控件。",
+    "colCategory": "检测项",
+    "colElement": "标签",
+    "colDetail": "详情"
+  },
+  "layout": {
+    "title": "工作区布局与 DPI 模拟器",
+    "description": "测试 SplitPane 分栏拖拽、窄侧栏、WorkspaceTabs 溢出、检查器与超长文案换行。",
+    "narrowSidebar": "紧凑顶栏 / 窄导航",
+    "longTextOverflow": "超长文案溢出压力",
+    "showInspector": "显示示例检查器",
+    "showBottomPanel": "显示底部面板",
+    "dpiDisclaimer": "视口预设仅控制预览容器尺寸，真实的 Windows 系统 DPI 缩放请以原生显示器实测为准。",
+    "samplePageTitle": "桌面模块工作区示例",
+    "samplePageDesc": "支持窄窗口与多语言文本膨胀的桌面分栏工具壳结构。",
+    "toggleInspector": "切换检查器",
+    "mockNav": "模块导航",
+    "mainCanvas": "主工作画布",
+    "mainCanvasHint": "拖动任意 SplitPane 分隔条验证自适应折叠与防裁剪效果。",
+    "sampleInspector": "详情检查器",
+    "inspectorBody": "所选对象的属性详情、诊断信息与上下文操作展示在此区域。"
+  },
+  "windows": {
+    "labBannerTitle": "可追踪开发测试窗口管理",
+    "labBannerDesc": "创建独立开发测试浮窗并自动记录标签，退出页面或点击按钮即可统一销毁释放。",
+    "trackedCount": "已追踪 {{count}} 个测试窗口",
+    "spawnTrackedWindow": "创建测试窗口",
+    "cleanupTracked": "清理全部测试窗口"
+  },
+  "desktop": {
+    "safetyTitle": "桌面集成与开机自启安全保护",
+    "safetyDescription": "Component Lab 打开或预览时绝不自动修改系统开机自启，仅在显式操作开关时执行真实注册。"
+  },
+  "performance": {
+    "title": "运行时遥测与受控压力测试台",
+    "description": "展示真实 requestAnimationFrame 帧率、Long Tasks、DOM 节点数与 WebGL 引擎统计。",
+    "realTelemetryBadge": "仅展示真实测量值",
+    "resetCounters": "清零 Long Tasks",
+    "fps": "实测 FPS",
+    "frameTime": "帧耗时",
+    "longTasks": "长任务数",
+    "domNodes": "DOM 节点数",
+    "jsHeap": "JS 堆内存",
+    "webglSurfaces": "WebGL 表面数",
+    "unavailable": "当前环境不可用",
+    "windowsCount": "活跃窗口 {{count}}",
+    "tasksCount": "后台任务 {{count}}",
+    "noFakeHardwareNotice": "不伪造系统 CPU/GPU/VRAM 占用数据，真实硬件指标将在 TASK-016 接入。",
+    "stressBenchTitle": "有上限的渲染压力测试台",
+    "startStress": "启动压力测试",
+    "stopStress": "停止并清空",
+    "stressType": "测试组件类型",
+    "itemCount": "实例数量",
+    "autoTick": "定时数值刷新 (350ms)",
+    "stressIdleHint": "当前空闲 — 点击启动最多挂载 {{max}} 个受控实例；切换页面将自动清理定时器。"
+  }
+}

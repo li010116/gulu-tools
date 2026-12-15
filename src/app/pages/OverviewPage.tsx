@@ -255,11 +255,17 @@ export function OverviewPage(): ReactElement {
 
                           <div className="flex shrink-0 items-center gap-1.5">
                             <Badge
-                              className="hidden bg-(--dt-surface-subtle) text-muted-foreground sm:inline-flex"
+                              className={
+                                mod.implemented
+                                  ? 'hidden sm:inline-flex'
+                                  : 'hidden bg-(--dt-surface-subtle) text-muted-foreground sm:inline-flex'
+                              }
                               size="sm"
-                              variant="secondary"
+                              variant={mod.implemented ? 'success' : 'secondary'}
                             >
-                              {t('navigation:modulePlaceholder.plannedBadge')}
+                              {mod.implemented
+                                ? t('navigation:workbench.activeBadge')
+                                : t('navigation:modulePlaceholder.plannedBadge')}
                             </Badge>
                             <Button
                               aria-label={t('navigation:workbench.openUtilityWindow')}

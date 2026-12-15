@@ -18,6 +18,8 @@ export const I18N_NAMESPACES = [
   'theme',
   'designSystem',
   'desktopIntegration',
+  'componentLab',
+  'process',
 ] as const;
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number];
 

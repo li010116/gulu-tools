@@ -21,7 +21,7 @@
     "capture": "截圖與錄影",
     "settings": "全域設定",
     "about": "關於應用程式",
-    "devtools": "元件與視窗實驗室",
+    "devtools": "元件實驗室",
     "ipc": "IPC 通訊",
     "designSystem": "設計系統",
     "themeWindow": "主題同步驗證",
@@ -38,7 +38,7 @@
     "capture": "區域/視窗截圖、畫筆標註以及本機螢幕錄影控制浮窗。",
     "settings": "統一外觀主題、多語言區域設定、介面密度、動態效果模式與玻璃材質設定。",
     "about": "檢視應用程式執行階段版本、作業系統架構與多顯示器視窗環境資訊。",
-    "devtools": "彙整視窗管理預覽、Design System、材質實驗室、動態效果、圖示與 IPC 診斷。"
+    "devtools": "整合 Design System、元件工作臺、即時屬性、Shader、動態效果、無障礙與桌面能力實驗。"
   },
   "titlebar": {
     "commandEntry": "快速搜尋模組或命令...",
@@ -112,6 +112,7 @@
     "openDevtools": "開發實驗室",
     "resetLayout": "重設版面配置",
     "shellReadyBadge": "主框架就緒",
+    "activeBadge": "已就緒",
     "pinnedTitle": "釘選工具",
     "pinnedEmpty": "於側邊欄模組按右鍵或點擊下方釘選按鈕，即可將常用工具固定於此。",
     "recentTitle": "最近存取",

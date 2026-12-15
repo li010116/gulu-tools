@@ -5,19 +5,26 @@ import { LoadingState } from '@/components/feedback';
 import { AppShell } from '@/layouts/app-shell/AppShell';
 import { useSettingsStore } from '@/stores';
 import { AboutPage } from '../pages/AboutPage';
-import { DevToolsHubPage } from '../pages/DevToolsHubPage';
-import { IpcVerifyPage } from '../pages/IpcVerifyPage';
 import { LocaleSyncWindowPage } from '../pages/LocaleSyncWindowPage';
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { ThemeSyncWindowPage } from '../pages/ThemeSyncWindowPage';
 import { UtilityWindowPage } from '../pages/UtilityWindowPage';
-import { DesignSystemPreviewPage } from '../pages/design-system/DesignSystemPreviewPage';
 
 const LazySettingsCenterPage = lazy(async () => {
   const mod = await import('@/modules/settings');
   return { default: mod.SettingsCenterPage };
+});
+
+const LazyComponentLabPage = lazy(async () => {
+  const mod = await import('@/devtools/component-lab');
+  return { default: mod.ComponentLabPage };
+});
+
+const LazyProcessPage = lazy(async () => {
+  const mod = await import('@/modules/process');
+  return { default: mod.ProcessPage };
 });
 
 function DevOnlyRoute({ children }: { readonly children: ReactElement }): ReactElement {
@@ -50,8 +57,15 @@ export function AppRouter(): ReactElement {
         <Route index element={<InitialStartRouteRedirect />} />
         <Route path="overview" element={<OverviewPage />} />
 
-        {/* 7 Business Modules (route entry points & lifecycle placeholders for TASK-015+) */}
-        <Route path="process" element={<ModulePlaceholderPage moduleId="process" />} />
+        {/* 7 Business Modules (route entry points; TASK-015+ progressive delivery) */}
+        <Route
+          path="process"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazyProcessPage />
+            </Suspense>
+          }
+        />
         <Route path="monitor" element={<ModulePlaceholderPage moduleId="monitor" />} />
         <Route path="frp" element={<ModulePlaceholderPage moduleId="frp" />} />
         <Route path="api" element={<ModulePlaceholderPage moduleId="api" />} />
@@ -70,12 +84,14 @@ export function AppRouter(): ReactElement {
         />
         <Route path="about" element={<AboutPage />} />
 
-        {/* Developer Workbench (dev-only unless explicitly unlocked in local settings) */}
+        {/* Developer Workbench / Component Lab (dev-only unless explicitly unlocked in local settings) */}
         <Route
           path="devtools"
           element={
             <DevOnlyRoute>
-              <DevToolsHubPage />
+              <Suspense fallback={<LoadingState />}>
+                <LazyComponentLabPage />
+              </Suspense>
             </DevOnlyRoute>
           }
         />
@@ -83,9 +99,9 @@ export function AppRouter(): ReactElement {
           path="design-system"
           element={
             <DevOnlyRoute>
-              <div className="p-(--dt-space-page)">
-                <DesignSystemPreviewPage />
-              </div>
+              <Suspense fallback={<LoadingState />}>
+                <LazyComponentLabPage initialSection="tokens" />
+              </Suspense>
             </DevOnlyRoute>
           }
         />
@@ -93,9 +109,9 @@ export function AppRouter(): ReactElement {
           path="ipc"
           element={
             <DevOnlyRoute>
-              <div className="p-(--dt-space-page)">
-                <IpcVerifyPage />
-              </div>
+              <Suspense fallback={<LoadingState />}>
+                <LazyComponentLabPage initialSection="desktop" />
+              </Suspense>
             </DevOnlyRoute>
           }
         />

@@ -257,6 +257,7 @@ pub fn run() {
             app.manage(tray_state);
             app.manage(task_state);
             app.manage(lifecycle_state);
+            app.manage(crate::modules::process::ProcessModuleState::default());
 
             let tray_status = ensure_system_tray(app.handle(), general_prefs.tray_enabled);
             if let Some(shortcuts) = app.try_state::<ShortcutManagerState>() {
@@ -543,6 +544,23 @@ pub fn run() {
             crate::core::tasks::task_clear_completed,
             crate::platform::windows::autostart::autostart_get_status,
             crate::platform::windows::autostart::autostart_set_enabled,
+            crate::modules::process::commands::process_get_snapshot,
+            crate::modules::process::commands::process_get_tree,
+            crate::modules::process::commands::process_get_details,
+            crate::modules::process::commands::process_get_icon,
+            crate::modules::process::commands::process_open_file_location,
+            crate::modules::process::commands::process_request_close,
+            crate::modules::process::commands::process_terminate,
+            crate::modules::process::commands::process_terminate_tree,
+            crate::modules::process::commands::port_lookup,
+            crate::modules::process::commands::port_diagnose,
+            crate::modules::process::commands::port_release,
+            crate::modules::process::commands::service_get_details,
+            crate::modules::process::commands::service_start,
+            crate::modules::process::commands::service_stop,
+            crate::modules::process::commands::process_list_operations,
+            crate::modules::process::commands::process_clear_operations,
+            crate::modules::process::commands::process_export_data,
             app_request_exit,
             app_get_lifecycle_status,
         ]);

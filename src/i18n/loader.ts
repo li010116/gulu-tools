@@ -28,6 +28,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     theme: () => import('./locales/zh-CN/theme.json'),
     designSystem: () => import('./locales/zh-CN/designSystem.json'),
     desktopIntegration: () => import('./locales/zh-CN/desktopIntegration.json'),
+    componentLab: () => import('./locales/zh-CN/componentLab.json'),
+    process: () => import('./locales/zh-CN/process.json'),
   },
   'zh-TW': {
     common: () => import('./locales/zh-TW/common.json'),
@@ -38,6 +40,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     theme: () => import('./locales/zh-TW/theme.json'),
     designSystem: () => import('./locales/zh-TW/designSystem.json'),
     desktopIntegration: () => import('./locales/zh-TW/desktopIntegration.json'),
+    componentLab: () => import('./locales/zh-TW/componentLab.json'),
+    process: () => import('./locales/zh-TW/process.json'),
   },
   'en-US': {
     common: async () => ({ default: enUSCommon }),
@@ -48,6 +52,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     theme: () => import('./locales/en-US/theme.json'),
     designSystem: () => import('./locales/en-US/designSystem.json'),
     desktopIntegration: () => import('./locales/en-US/desktopIntegration.json'),
+    componentLab: () => import('./locales/en-US/componentLab.json'),
+    process: () => import('./locales/en-US/process.json'),
   },
 };
 

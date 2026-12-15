@@ -1,0 +1,500 @@
+{
+  "views": {
+    "overview": "Overview",
+    "processes": "Processes",
+    "tree": "Process Tree",
+    "ports": "Listening Ports",
+    "connections": "Connections",
+    "services": "Windows Services",
+    "diagnostics": "Port Diagnostics",
+    "watchlistHistory": "Watchlist & History"
+  },
+  "tabs": {
+    "processes": "Processes",
+    "tree": "Process Tree",
+    "ports": "Listening Ports",
+    "services": "Windows Services"
+  },
+  "desktopOnly": {
+    "title": "Desktop Runtime Required",
+    "description": "Live Windows process, socket, and service inspection is only available in the Tauri desktop window."
+  },
+  "toolbar": {
+    "countMatches": "{{shown}} / {{total}}",
+    "columns": "Columns"
+  },
+  "status": {
+    "self": "This App",
+    "critical": "Critical System",
+    "protected": "Protected",
+    "limited": "Limited Query",
+    "accessible": "Accessible",
+    "elevated": "Elevated (Admin)",
+    "standardUser": "Standard User",
+    "occupied": "Occupied",
+    "free": "Free"
+  },
+  "availability": {
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "permissionDenied": "Permission Denied",
+    "sampling": "Sampling...",
+    "exited": "Exited"
+  },
+  "bindScope": {
+    "loopbackV4": "Loopback (IPv4)",
+    "loopbackV6": "Loopback (IPv6)",
+    "anyV4": "All Interfaces (0.0.0.0)",
+    "anyV6": "All Interfaces (::)",
+    "specific": "Specific IP"
+  },
+  "port": {
+    "udpBoundLabel": "UDP Bound (Stateless)"
+  },
+  "signature": {
+    "verified": "Signed (WinVerifyTrust)",
+    "unsigned": "Unsigned",
+    "untrusted": "Untrusted Signature",
+    "unavailable": "Unavailable"
+  },
+  "values": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "fields": {
+    "name": "Process Name",
+    "parentPid": "Parent PID",
+    "user": "User",
+    "sessionId": "Session ID",
+    "arch": "Architecture",
+    "createdAt": "Started At",
+    "uptime": "Uptime",
+    "cpuTotal": "CPU (Machine %)",
+    "cpuSingleCore": "CPU (Single-Core %)",
+    "cpuShort": "CPU %",
+    "cpuSingleShort": "CPU (1-Core)",
+    "workingSet": "Working Set",
+    "privateBytes": "Private Memory",
+    "threads": "Threads",
+    "handles": "Handles",
+    "ioRead": "Disk Read",
+    "ioWrite": "Disk Write",
+    "portsCount": "Ports",
+    "status": "Access",
+    "exePath": "Executable Path",
+    "commandLine": "Command Line",
+    "fileVersion": "File Version",
+    "fileDescription": "File Description",
+    "productName": "Product",
+    "companyName": "Company",
+    "signatureStatus": "Digital Signature",
+    "elevated": "Elevated",
+    "displayName": "Display Name",
+    "startType": "Startup Type",
+    "accountName": "Service Account",
+    "binaryPath": "Binary Path"
+  },
+  "columns": {
+    "protocol": "Protocol",
+    "family": "Family",
+    "localEndpoint": "Local Endpoint",
+    "remoteEndpoint": "Remote Endpoint",
+    "state": "State",
+    "bindScope": "Bind Scope",
+    "process": "Process",
+    "serviceHint": "Service Hint",
+    "firstObserved": "First Observed",
+    "serviceName": "Service Name",
+    "serviceType": "Type"
+  },
+  "filters": {
+    "searchProcessPlaceholder": "Filter by name, PID, path, user, service...",
+    "minCpu": "Min CPU",
+    "anyCpu": "Any CPU",
+    "hasNetwork": "With Network",
+    "accessibleOnly": "Accessible Only",
+    "allProtocols": "All Protocols",
+    "allFamilies": "IPv4 + IPv6",
+    "allScopes": "All Scopes",
+    "loopbackOnly": "Loopback Only",
+    "wildcardAny": "Wildcard (0.0.0.0 / ::)",
+    "allStates": "All States",
+    "withPidOnly": "With Active PID",
+    "allOperations": "All Operations"
+  },
+  "actions": {
+    "pauseRefresh": "Pause",
+    "resumeRefresh": "Resume",
+    "selectAll": "Select all",
+    "selectedCount": "{{count}} selected",
+    "clearSelection": "Clear selection",
+    "exportSelected": "Export selected",
+    "export": "Export",
+    "views": "Saved Views",
+    "viewNamePlaceholder": "View name...",
+    "columns": "Columns",
+    "details": "Details",
+    "viewDetails": "View Details",
+    "inspectProcess": "Inspect Process",
+    "inspectPid": "Inspect PID",
+    "locateInTree": "Locate in Tree",
+    "viewPorts": "View Ports",
+    "openLocation": "Open File Location",
+    "copyPid": "Copy PID",
+    "addWatchlist": "Add to Watchlist",
+    "addPortToWatchlist": "Watch Port",
+    "requestClose": "Request Close",
+    "gracefulClose": "Request Close",
+    "terminate": "Terminate",
+    "terminateTree": "Terminate Tree",
+    "diagnosePort": "Diagnose Port",
+    "lookupPort": "Lookup Port",
+    "queryNow": "Lookup",
+    "runBindDiagnostic": "Diagnose",
+    "releasePort": "Release Port",
+    "gracefulRelease": "Graceful Close & Release",
+    "terminateAndRelease": "Terminate & Release",
+    "startService": "Start Service",
+    "stopService": "Stop Service",
+    "reveal": "Reveal",
+    "hide": "Hide",
+    "selectRowPrompt": "Select a row first"
+  },
+  "overview": {
+    "metrics": {
+      "processes": "Processes",
+      "accessibleThreads": "{{accessible}} accessible · {{threads}} threads",
+      "listeningPorts": "Listening / Bound",
+      "logicalCores": "{{cores}} logical processors",
+      "establishedTcp": "Established TCP",
+      "runningServices": "Running Services",
+      "elevated": "Elevated session",
+      "standardUser": "Standard user session"
+    },
+    "cpuSamplingHint": "Collecting initial CPU baseline delta... values stabilize after the next snapshot.",
+    "quickActionsTitle": "Quick Port & PID Lookup",
+    "quickActionsDesc": "Jump directly to port diagnostics, owner lookup, or process inspection.",
+    "quickPortPlaceholder": "Port (e.g. 3000, 8080, 3000-3010)",
+    "quickPidPlaceholder": "PID (e.g. 1234)",
+    "topCpuTitle": "Highest CPU Usage",
+    "topMemoryTitle": "Highest Working Set Memory",
+    "noDataYet": "Waiting for live system snapshot...",
+    "devEnvTitle": "Detected Local Dev Services",
+    "devEnvEvidenceNote": "Identified strictly from real executable paths, process names, and bound sockets (never guessed by port number alone).",
+    "noDevEnvDetected": "No recognizable local developer runtimes detected in current snapshot."
+  },
+  "tree": {
+    "searchPlaceholder": "Filter process tree by name, PID, or path...",
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
+    "visibleCount": "{{count}} roots visible",
+    "emptyTitle": "No matching processes in tree",
+    "pidReuseWarning": "Parent PID recycled or unverified"
+  },
+  "ports": {
+    "searchPlaceholder": "Filter by port, IP, PID, process, or hint...",
+    "emptyTitle": "No matching endpoints",
+    "emptyDescription": "Adjust protocol, address family, or search filters to inspect active endpoints."
+  },
+  "notes": {
+    "listeningPortsSemantics": "TCP LISTENING and UDP bound sockets are shown separately from active connections. Note: 0.0.0.0 / :: indicates local socket binding, not whether Windows Firewall permits inbound LAN traffic. UDP is connectionless and has no LISTEN state.",
+    "connectionsObservedSemantics": "'First Observed' records when this tool first observed the socket, not the OS socket creation timestamp."
+  },
+  "services": {
+    "searchPlaceholder": "Filter by service name, display name, PID...",
+    "emptyTitle": "No matching Windows services",
+    "emptyDescription": "Try clearing the filter or searching another service name.",
+    "detailsTitle": "Service Details",
+    "selectPrompt": "Select a Windows service to inspect its startup type, binary path, and controls.",
+    "otherStates": "Pending / Paused",
+    "elevationHintTitle": "Administrator Permission Required",
+    "elevationHintDesc": "Standard user privileges cannot control or read restricted SCM properties for this service.",
+    "startedTitle": "Service {{name}} started",
+    "stoppedTitle": "Service {{name}} stopped",
+    "states": {
+      "running": "Running",
+      "stopped": "Stopped",
+      "startPending": "Start Pending",
+      "stopPending": "Stop Pending",
+      "paused": "Paused",
+      "pausePending": "Pause Pending",
+      "continuePending": "Continue Pending",
+      "unknown": "Unknown"
+    },
+    "startTypes": {
+      "boot": "Boot",
+      "system": "System",
+      "automatic": "Automatic",
+      "manual": "Manual",
+      "disabled": "Disabled",
+      "unavailable": "Unavailable"
+    }
+  },
+  "diagnostics": {
+    "lookupTitle": "Port & Process Lookup",
+    "lookupHelp": "Supports single port (8080), list (3000,5173), range (3000-3010), pid:1234, or process name.",
+    "lookupPlaceholder": "e.g. 3000, 8080-8090, pid:4200, node",
+    "portZeroNotice": "Port 0 represents an OS-assigned ephemeral bind placeholder rather than a standard listening service.",
+    "lookupSummary": "Matched {{endpoints}} endpoints across {{processes}} processes.",
+    "lookupEmptyTitle": "No Active Endpoints Found",
+    "lookupEmptyDesc": "No matching TCP/UDP socket currently owns this query target.",
+    "diagnoseTitle": "EADDRINUSE & Bind Probe Diagnostics",
+    "diagnoseHelp": "Checks TCP/UDP occupancy, residual TIME_WAIT sockets, ephemeral port range, and transient loopback bind probes.",
+    "inDynamicRange": "Inside Windows Dynamic Port Range",
+    "bindOk": "Bindable",
+    "bindFailed": "Bind Failed",
+    "dynamicRangeTcpV4": "Dynamic TCP v4 Range",
+    "dynamicRangeUdpV4": "Dynamic UDP v4 Range",
+    "observationsLabel": "Observed Facts",
+    "causesLabel": "Possible Causes",
+    "recommendationsLabel": "Recommended Actions",
+    "occupyingProcesses": "Occupying Processes",
+    "linkedServices": "Hosted Windows Services",
+    "observations": {
+      "ephemeralZero": "Port 0 is reserved by the OS for dynamic ephemeral port allocation.",
+      "tcpListening": "Active TCP listener found on this port.",
+      "udpBound": "Active UDP endpoint is bound to this port.",
+      "residualTcpStates": "Residual TCP sockets detected (TIME_WAIT / CLOSE_WAIT / FIN_WAIT).",
+      "probeFailedWithoutOwner": "No active owner was listed in the process table, yet loopback bind probe failed.",
+      "inEphemeralRange": "Target port falls within the Windows dynamic ephemeral port range.",
+      "portCurrentlyBindable": "No conflicting endpoint found and transient loopback probes succeeded."
+    },
+    "causes": {
+      "activeTcpListener": "An active process currently holds a TCP LISTEN socket on this port.",
+      "activeUdpEndpoint": "An active process holds a bound UDP socket on this port.",
+      "timeWaitReuse": "Recently closed TCP connections remain in TIME_WAIT or shutdown states.",
+      "excludedRangeOrPrivilege": "The port may belong to Hyper-V / WinNAT excluded ranges or require elevated permissions.",
+      "ephemeralReservationConflict": "OS dynamic allocation or Hyper-V NAT reservation may overlap this port."
+    },
+    "recommendations": {
+      "waitTimeWaitOrReuseAddr": "Wait for TIME_WAIT timeout or verify SO_REUSEADDR usage in development servers.",
+      "checkExcludedPortsOrChangePort": "Check Windows excluded port ranges (`netsh interface ipv4 show excludedportrange protocol=tcp`) or bind an alternate port.",
+      "stopManagedService": "If a Windows service owns the process, stop the service cleanly rather than forcefully killing its host process.",
+      "closeOrTerminateOwner": "Close or terminate the occupying process after verifying it is safe to stop."
+    },
+    "limitations": {
+      "probeIsTransient": "Bind probes only test brief localhost availability and drop the temporary socket immediately.",
+      "excludedPortsRequireIpHelper": "Windows excluded-port reservations from Hyper-V/WSL require external netsh inspection to enumerate exact ranges."
+    }
+  },
+  "release": {
+    "verifiedFree": "Post-action check confirmed the port is now free.",
+    "verifiedStillOccupied": "Post-action check detected {{count}} endpoint(s) still occupying this port."
+  },
+  "inspector": {
+    "title": "Process Inspector",
+    "exitedBannerTitle": "Process No Longer Running",
+    "exitedBannerDesc": "This PID has already exited or cannot be opened. Only remaining snapshot context is shown.",
+    "sensitiveCmdline": "Command line may contain tokens, passwords, or URL credentials.",
+    "maskedCmdline": "Sensitive command-line parameters hidden by default",
+    "signatureDisclaimer": "A valid digital signature confirms publisher integrity only, not runtime safety.",
+    "parentProcess": "Parent Process",
+    "noParent": "No active parent process available",
+    "childProcesses": "Child Processes",
+    "noChildren": "No child processes",
+    "noEndpoints": "No active TCP or UDP endpoints for this process",
+    "linkedServices": "Hosted Windows Services",
+    "noServices": "No Windows services hosted by this process",
+    "tabs": {
+      "overview": "Overview",
+      "executable": "Binary & Signature",
+      "network": "Network",
+      "relations": "Relations & Services"
+    }
+  },
+  "safety": {
+    "selfProcess": "This is the Desktop Tools process itself; self-termination is blocked.",
+    "criticalSystem": "Critical Windows system process; termination is strictly blocked.",
+    "protectedProcess": "Protected or PPL Windows process; access from standard user space is restricted.",
+    "sharedServiceHost": "Shared Windows service host (svchost). Stopping it affects all hosted services.",
+    "hasHostedServices": "Target hosts active Windows service(s). Prefer stopping individual services when possible.",
+    "manyChildren": "Process owns multiple child processes that may be affected.",
+    "mayRequireElevation": "Target runs elevated or under another user; administrator privileges may be required.",
+    "hostedServicesImpactTitle": "Hosted Services Impacted",
+    "childImpactCount": "Affects {{count}} verified descendant process(es)",
+    "targetExited": "Target process exited before action could execute."
+  },
+  "confirm": {
+    "closeTitle": "Request Graceful Process Close",
+    "closeDesc": "Sends WM_CLOSE to top-level windows of this process. Unsaved documents inside the target app may prompt or cancel closing.",
+    "terminateTitle": "Terminate Process Immediately",
+    "terminateDesc": "Forcefully terminates the verified PID/creation-time instance via TerminateProcess. Unsaved state will be lost.",
+    "terminateTreeTitle": "Terminate Process Tree",
+    "terminateTreeDesc": "Terminates the target process and all verified descendant child processes.",
+    "releasePortTitle": "Release Port :{{port}}",
+    "releasePortDesc": "Executes '{{mode}}' against the owning target on port :{{port}}, then re-verifies socket status.",
+    "stopServiceTitle": "Stop Windows Service",
+    "stopServiceDesc": "Requests Service Control Manager (SCM) to stop this service cleanly."
+  },
+  "outcomes": {
+    "gracefulSignaled": "Close signal sent to application windows",
+    "gracefulExited": "Process closed gracefully",
+    "terminated": "Process terminated",
+    "treeTerminated": "Process tree terminated",
+    "noCloseWindow": "Process has no top-level closeable window",
+    "permissionDenied": "Permission denied (elevation required)",
+    "blockedCritical": "Blocked: critical Windows system process",
+    "processExited": "Target process already exited",
+    "identityChanged": "Aborted: PID was reused by a different process",
+    "targetIdentityChanged": "Aborted: PID was reused by a different process",
+    "serviceRestarted": "Service restarted or re-bound the port",
+    "portStillOccupiedByOther": "Port is still occupied by another process or endpoint",
+    "portNotYetReleased": "Process exited, but socket/TIME_WAIT has not fully cleared yet",
+    "failed": "Action failed"
+  },
+  "watchlist": {
+    "title": "Watchlist",
+    "description": "Track specific listening ports or developer processes and receive alerts on state transitions.",
+    "kindPort": "Listening Port",
+    "kindProcessName": "Process Name",
+    "portPlaceholder": "Port (e.g. 3000)",
+    "processNamePlaceholder": "Process (e.g. node.exe)",
+    "activeNow": "Active",
+    "inactiveNow": "Inactive",
+    "emptyTitle": "Watchlist Is Empty",
+    "emptyDesc": "Add a port or process from the form above or any table row.",
+    "toggleNotify": "Toggle change notifications",
+    "addedToast": "Added {{label}} to Watchlist",
+    "alertTitle": "Process / Port Watchlist Alert",
+    "becameActive": "{{label}} became active",
+    "becameInactive": "{{label}} stopped or went inactive",
+    "kinds": {
+      "process_instance": "Process Instance (PID)",
+      "process_name": "Process Name",
+      "port": "Port"
+    }
+  },
+  "history": {
+    "title": "Module Operation Log",
+    "retentionNote": "Retained locally for {{days}} days in app data.",
+    "localAuditDisclaimer": "Local operational convenience log (clearable by user); not an enterprise immutable security audit log.",
+    "clearAction": "Clear History",
+    "clearConfirmTitle": "Clear Process Operation History?",
+    "clearConfirmDesc": "All recorded actions in this module log will be permanently cleared.",
+    "emptyTitle": "No Operations Recorded",
+    "emptyDesc": "Process close, termination, port release, export, and service control actions appear here."
+  },
+  "empty": {
+    "processesTitle": "No matching processes",
+    "processesDesc": "Adjust your search or filter chips to display matching system processes."
+  },
+  "export": {
+    "successTitle": "Export Saved",
+    "successDesc": "Wrote {{count}} row(s) to {{path}}"
+  },
+  "tasks": {
+    "exportTitle": "Export Process / Port Snapshot"
+  },
+  "errors": {
+    "emptyQuery": "Enter a port number, range, PID, or process name.",
+    "invalidPid": "Invalid PID format.",
+    "invalidPortRange": "Port numbers must be between 1 and 65535 (max 256 ports per range).",
+    "invalidPath": "Target executable path is missing or invalid.",
+    "openLocationFailed": "Could not reveal the file in Windows Explorer.",
+    "serviceNotFound": "Windows service not found.",
+    "exportWriteFailed": "Failed to write export file to disk."
+  },
+  "settings": {
+    "defaultView": {
+      "title": "Default Sub-view",
+      "desc": "Initial tab opened when entering Ports & Processes."
+    },
+    "autoRefresh": {
+      "title": "Auto Refresh Snapshot",
+      "desc": "Automatically poll system processes and endpoints while the window is visible."
+    },
+    "refreshInterval": {
+      "title": "Refresh Interval",
+      "desc": "Polling frequency when auto-refresh is enabled."
+    },
+    "intervals": {
+      "1000": "1 second",
+      "2000": "2 seconds",
+      "3000": "3 seconds (Default)",
+      "5000": "5 seconds",
+      "10000": "10 seconds"
+    },
+    "cpuDisplayMode": {
+      "title": "CPU Percentage Mode",
+      "desc": "Show total machine capacity (0–100%) or single logical core normalization."
+    },
+    "cpuModes": {
+      "total": "Total Machine CPU (%)",
+      "singleCore": "Single-Core Normalized (%)"
+    },
+    "memoryUnit": {
+      "title": "Memory Unit Standard",
+      "desc": "Switch between binary (MiB / GiB) and decimal (MB / GB) units."
+    },
+    "memoryUnits": {
+      "binary": "Binary (MiB / GiB)",
+      "decimal": "Decimal (MB / GB)"
+    },
+    "showNativeIcons": {
+      "title": "Native Executable Icons",
+      "desc": "Extract and cache real Windows application icons from local executables."
+    },
+    "watchlistNotifications": {
+      "title": "Watchlist State Alerts",
+      "desc": "Send in-app notifications when watched processes or ports change state."
+    },
+    "exportExcludeSensitive": {
+      "title": "Exclude Command Line on Export",
+      "desc": "Omit raw command lines by default when exporting snapshots to CSV/JSON."
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "Open Ports & Processes",
+      "desc": "Switch to the Ports & Processes tool workspace."
+    },
+    "portLookup": {
+      "title": "Lookup Port Usage",
+      "desc": "Jump to Port & Process Lookup and diagnostics."
+    },
+    "portDiagnose": {
+      "title": "Diagnose Port Binding (EADDRINUSE)",
+      "desc": "Inspect listening state, residual sockets, and bind probes for a port."
+    },
+    "connections": {
+      "title": "View TCP / UDP Connections",
+      "desc": "Inspect active TCP states and bound UDP sockets."
+    },
+    "services": {
+      "title": "Inspect Windows Services",
+      "desc": "View Windows SCM services and owning PIDs."
+    },
+    "refresh": {
+      "title": "Refresh Process Snapshot",
+      "desc": "Immediately sample processes, ports, and services."
+    },
+    "pauseRefresh": {
+      "title": "Toggle Auto-Refresh",
+      "desc": "Pause or resume periodic system polling."
+    },
+    "search": {
+      "title": "Focus Process Filter",
+      "desc": "Focus the active process/port filter search box."
+    },
+    "openDetails": {
+      "title": "Inspect Selected Process Details",
+      "desc": "Open the Inspector pane for the currently selected PID."
+    },
+    "openLocation": {
+      "title": "Open Selected Executable Location",
+      "desc": "Reveal the selected process binary in Windows Explorer."
+    },
+    "terminate": {
+      "title": "Terminate Selected Process...",
+      "desc": "Open confirmation dialog to terminate the selected process."
+    },
+    "terminateTree": {
+      "title": "Terminate Selected Process Tree...",
+      "desc": "Open confirmation dialog to terminate the selected process and children."
+    },
+    "portRelease": {
+      "title": "Release Occupied Port...",
+      "desc": "Open Port Diagnostics & Release controls."
+    }
+  }
+}

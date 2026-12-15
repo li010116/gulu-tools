@@ -21,7 +21,7 @@
     "capture": "Screenshot & Recording",
     "settings": "Settings",
     "about": "About",
-    "devtools": "Developer Workbench",
+    "devtools": "Component Lab",
     "ipc": "IPC Bridge",
     "designSystem": "Design System",
     "themeWindow": "Theme Sync Preview",
@@ -38,7 +38,7 @@
     "capture": "Region/window capture, annotations, and local screen recording controls.",
     "settings": "Unified theme, language, interface density, motion, and glass material settings.",
     "about": "Application runtime diagnostics, native OS capabilities, and multi-window environment info.",
-    "devtools": "Window Management Preview, Design System, Material Studio, Motion, Icons, and IPC diagnostics."
+    "devtools": "Integrated Design System, Component Showcase, Controls, Shaders, Motion, Accessibility, and Desktop Labs."
   },
   "titlebar": {
     "commandEntry": "Quick Command / Launcher...",
@@ -112,6 +112,7 @@
     "openDevtools": "Developer Workbench",
     "resetLayout": "Reset Layout",
     "shellReadyBadge": "App Shell Ready",
+    "activeBadge": "Ready",
     "pinnedTitle": "Pinned Tools",
     "pinnedEmpty": "Right-click any module in the sidebar or click the star below to pin tools here.",
     "recentTitle": "Recently Visited",

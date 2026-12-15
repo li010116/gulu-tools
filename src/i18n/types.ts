@@ -6,6 +6,8 @@ import type enUSSettings from './locales/en-US/settings.json';
 import type enUSSettingsCenter from './locales/en-US/settingsCenter.json';
 import type enUSTheme from './locales/en-US/theme.json';
 import type enUSDesktopIntegration from './locales/en-US/desktopIntegration.json';
+import type enUSComponentLab from './locales/en-US/componentLab.json';
+import type enUSProcess from './locales/en-US/process.json';
 import type {
   DEFAULT_NAMESPACE,
   I18nNamespace,
@@ -40,6 +42,8 @@ export interface I18nResourcesSchema {
   readonly theme: typeof enUSTheme;
   readonly designSystem: typeof enUSDesignSystem;
   readonly desktopIntegration: typeof enUSDesktopIntegration;
+  readonly componentLab: typeof enUSComponentLab;
+  readonly process: typeof enUSProcess;
 }
 
 declare module 'i18next' {

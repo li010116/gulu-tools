@@ -1,7 +1,11 @@
 pub mod autostart;
 pub mod dialog;
 pub mod display;
+pub mod icons;
 pub mod locale;
 pub mod material;
+pub mod network;
+pub mod process;
+pub mod services;
 pub mod theme;
 pub mod window;

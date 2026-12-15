@@ -46,6 +46,8 @@ export interface ModuleNavigationItem {
   readonly devOnly?: boolean;
   /** Supports opening directly in an independent utility window. */
   readonly supportsUtilityWindow: boolean;
+  /** True once the business module is implemented in the current build. */
+  readonly implemented?: boolean;
 }
 
 export const NAV_GROUPS: readonly {
@@ -79,6 +81,7 @@ export const MODULE_NAVIGATION_ITEMS: readonly ModuleNavigationItem[] = [
     descriptionKey: 'navigation:descriptions.process',
     isBusinessModule: true,
     supportsUtilityWindow: true,
+    implemented: true,
   },
   {
     id: 'monitor',

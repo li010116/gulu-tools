@@ -1,0 +1,500 @@
+{
+  "views": {
+    "overview": "概览",
+    "processes": "系统进程",
+    "tree": "进程树",
+    "ports": "监听端口",
+    "connections": "网络连接",
+    "services": "系统服务",
+    "diagnostics": "端口诊断",
+    "watchlistHistory": "关注与记录"
+  },
+  "tabs": {
+    "processes": "系统进程",
+    "tree": "进程树",
+    "ports": "监听端口",
+    "services": "系统服务"
+  },
+  "desktopOnly": {
+    "title": "需要桌面原生运行环境",
+    "description": "实时 Windows 进程、端口端点与系统服务采集仅在 Tauri 桌面窗口中可用。"
+  },
+  "toolbar": {
+    "countMatches": "{{shown}} / {{total}}",
+    "columns": "列显示"
+  },
+  "status": {
+    "self": "当前应用",
+    "critical": "关键系统进程",
+    "protected": "受保护",
+    "limited": "受限查询",
+    "accessible": "可访问",
+    "elevated": "管理员权限",
+    "standardUser": "普通用户权限",
+    "occupied": "已占用",
+    "free": "空闲"
+  },
+  "availability": {
+    "available": "可用",
+    "unavailable": "不可用",
+    "permissionDenied": "权限不足",
+    "sampling": "采样中...",
+    "exited": "已退出"
+  },
+  "bindScope": {
+    "loopbackV4": "仅本机 (IPv4)",
+    "loopbackV6": "仅本机 (IPv6)",
+    "anyV4": "全网卡 (0.0.0.0)",
+    "anyV6": "全网卡 (::)",
+    "specific": "指定地址"
+  },
+  "port": {
+    "udpBoundLabel": "UDP 已绑定（无 LISTEN 状态）"
+  },
+  "signature": {
+    "verified": "已签名 (WinVerifyTrust)",
+    "unsigned": "未签名",
+    "untrusted": "签名不受信任",
+    "unavailable": "不可用"
+  },
+  "values": {
+    "yes": "是",
+    "no": "否"
+  },
+  "fields": {
+    "name": "进程名称",
+    "parentPid": "父进程 PID",
+    "user": "所属用户",
+    "sessionId": "会话 ID",
+    "arch": "进程架构",
+    "createdAt": "启动时间",
+    "uptime": "运行时长",
+    "cpuTotal": "CPU（整机占比 %）",
+    "cpuSingleCore": "CPU（单核折算 %）",
+    "cpuShort": "CPU %",
+    "cpuSingleShort": "CPU (单核)",
+    "workingSet": "工作集内存",
+    "privateBytes": "私有内存",
+    "threads": "线程数",
+    "handles": "句柄数",
+    "ioRead": "磁盘读取",
+    "ioWrite": "磁盘写入",
+    "portsCount": "端口",
+    "status": "访问权限",
+    "exePath": "可执行文件路径",
+    "commandLine": "命令行参数",
+    "fileVersion": "文件版本",
+    "fileDescription": "文件说明",
+    "productName": "产品名称",
+    "companyName": "发布公司",
+    "signatureStatus": "数字签名",
+    "elevated": "管理员提升",
+    "displayName": "显示名称",
+    "startType": "启动类型",
+    "accountName": "运行账户",
+    "binaryPath": "服务路径"
+  },
+  "columns": {
+    "protocol": "协议",
+    "family": "地址族",
+    "localEndpoint": "本地端点",
+    "remoteEndpoint": "远程端点",
+    "state": "状态",
+    "bindScope": "绑定范围",
+    "process": "所属进程",
+    "serviceHint": "服务识别",
+    "firstObserved": "首次观测",
+    "serviceName": "服务名",
+    "serviceType": "类型"
+  },
+  "filters": {
+    "searchProcessPlaceholder": "按进程名、PID、路径、用户或服务筛选...",
+    "minCpu": "最小 CPU",
+    "anyCpu": "全部 CPU",
+    "hasNetwork": "有网络活动",
+    "accessibleOnly": "仅可操作进程",
+    "allProtocols": "全部协议",
+    "allFamilies": "IPv4 + IPv6",
+    "allScopes": "全部绑定范围",
+    "loopbackOnly": "仅本机环回",
+    "wildcardAny": "通配监听 (0.0.0.0 / ::)",
+    "allStates": "全部状态",
+    "withPidOnly": "仅关联活动 PID",
+    "allOperations": "全部操作"
+  },
+  "actions": {
+    "pauseRefresh": "暂停刷新",
+    "resumeRefresh": "恢复刷新",
+    "selectAll": "全选",
+    "selectedCount": "已选 {{count}} 项",
+    "clearSelection": "取消选择",
+    "exportSelected": "导出所选",
+    "export": "导出",
+    "views": "已保存视图",
+    "viewNamePlaceholder": "输入视图名称...",
+    "columns": "列管理",
+    "details": "详情",
+    "viewDetails": "查看详情",
+    "inspectProcess": "检查进程",
+    "inspectPid": "检查 PID",
+    "locateInTree": "在进程树中定位",
+    "viewPorts": "查看端口占用",
+    "openLocation": "打开文件所在位置",
+    "copyPid": "复制 PID",
+    "addWatchlist": "加入关注列表",
+    "addPortToWatchlist": "关注此端口",
+    "requestClose": "请求优雅关闭",
+    "gracefulClose": "请求优雅关闭",
+    "terminate": "强制终止",
+    "terminateTree": "终止进程树",
+    "diagnosePort": "诊断端口",
+    "lookupPort": "查询端口",
+    "queryNow": "查询",
+    "runBindDiagnostic": "执行诊断",
+    "releasePort": "释放端口",
+    "gracefulRelease": "优雅关闭并释放",
+    "terminateAndRelease": "终止并释放",
+    "startService": "启动服务",
+    "stopService": "停止服务",
+    "reveal": "显示",
+    "hide": "隐藏",
+    "selectRowPrompt": "请先选择一条记录"
+  },
+  "overview": {
+    "metrics": {
+      "processes": "系统进程",
+      "accessibleThreads": "{{accessible}} 可访问 · {{threads}} 线程",
+      "listeningPorts": "监听 / 绑定端口",
+      "logicalCores": "{{cores}} 个逻辑处理器",
+      "establishedTcp": "已建立 TCP 连接",
+      "runningServices": "运行中服务",
+      "elevated": "已提升权限运行",
+      "standardUser": "普通用户权限运行"
+    },
+    "cpuSamplingHint": "正在采集首次 CPU 时间基准差值，下次快照后将显示实时 CPU 占比。",
+    "quickActionsTitle": "端口与进程快速查询",
+    "quickActionsDesc": "快速检索指定端口占用、范围端口或按 PID 直接定位检查器。",
+    "quickPortPlaceholder": "端口（如 3000、8080、3000-3010）",
+    "quickPidPlaceholder": "输入 PID（如 1234）",
+    "topCpuTitle": "CPU 占用排行",
+    "topMemoryTitle": "内存工作集排行",
+    "noDataYet": "正在等待实时系统快照...",
+    "devEnvTitle": "识别到的本地开发服务",
+    "devEnvEvidenceNote": "严格基于真实进程名称、可执行文件路径及绑定端口识别，绝不仅凭端口号猜测。",
+    "noDevEnvDetected": "当前快照中未检测到常见本地开发运行时或代理服务。"
+  },
+  "tree": {
+    "searchPlaceholder": "按进程名、PID 或路径搜索进程树...",
+    "expandAll": "全部展开",
+    "collapseAll": "全部折叠",
+    "visibleCount": "显示 {{count}} 个根节点",
+    "emptyTitle": "进程树中无匹配项",
+    "pidReuseWarning": "父 PID 已被复用或创建时间不匹配"
+  },
+  "ports": {
+    "searchPlaceholder": "按端口、IP、PID、进程名或提示筛选...",
+    "emptyTitle": "无匹配网络端点",
+    "emptyDescription": "请尝试调整协议、地址族或搜索条件。"
+  },
+  "notes": {
+    "listeningPortsSemantics": "TCP LISTENING 与 UDP 绑定端点分协议展示。注意：0.0.0.0 / :: 仅代表本机套接字绑定范围，不代表 Windows 防火墙允许局域网入站访问；UDP 无连接且不存在 LISTEN 状态。",
+    "connectionsObservedSemantics": "“首次观测”记录本工具首次捕获该端点的时间，不等同于操作系统内核创建套接字的时间。"
+  },
+  "services": {
+    "searchPlaceholder": "按服务名、显示名称或 PID 筛选...",
+    "emptyTitle": "无匹配系统服务",
+    "emptyDescription": "请调整筛选条件或输入其他服务关键字。",
+    "detailsTitle": "服务详情",
+    "selectPrompt": "选择一项 Windows 服务以查看启动类型、路径与启停控制。",
+    "otherStates": "挂起 / 已暂停",
+    "elevationHintTitle": "需要管理员权限",
+    "elevationHintDesc": "当前普通用户权限不足以读取受限 SCM 属性或启停此系统服务。",
+    "startedTitle": "服务 {{name}} 已启动",
+    "stoppedTitle": "服务 {{name}} 已停止",
+    "states": {
+      "running": "运行中",
+      "stopped": "已停止",
+      "startPending": "正在启动",
+      "stopPending": "正在停止",
+      "paused": "已暂停",
+      "pausePending": "正在暂停",
+      "continuePending": "正在恢复",
+      "unknown": "未知"
+    },
+    "startTypes": {
+      "boot": "引导启动",
+      "system": "系统启动",
+      "automatic": "自动",
+      "manual": "手动",
+      "disabled": "已禁用",
+      "unavailable": "不可用"
+    }
+  },
+  "diagnostics": {
+    "lookupTitle": "端口与进程联合查询",
+    "lookupHelp": "支持单端口（8080）、列表（3000,5173）、范围（3000-3010）、pid:1234 或进程名。",
+    "lookupPlaceholder": "例如 3000、8080-8090、pid:4200、node",
+    "portZeroNotice": "端口 0 通常表示系统临时分配占位端口，而非固定服务监听端口。",
+    "lookupSummary": "共匹配 {{endpoints}} 个端点，涉及 {{processes}} 个进程。",
+    "lookupEmptyTitle": "未找到占用端点",
+    "lookupEmptyDesc": "当前活动 TCP/UDP 表中未找到与该查询匹配的端口或进程。",
+    "diagnoseTitle": "EADDRINUSE 与端口绑定诊断",
+    "diagnoseHelp": "检查 TCP/UDP 占用、TIME_WAIT 残留、Windows 动态端口区间及瞬时本机绑定探测。",
+    "inDynamicRange": "位于 Windows 动态端口范围内",
+    "bindOk": "可绑定",
+    "bindFailed": "绑定失败",
+    "dynamicRangeTcpV4": "TCP IPv4 动态端口范围",
+    "dynamicRangeUdpV4": "UDP IPv4 动态端口范围",
+    "observationsLabel": "实测事实",
+    "causesLabel": "可能原因",
+    "recommendationsLabel": "处理建议",
+    "occupyingProcesses": "当前占用进程",
+    "linkedServices": "关联 Windows 服务",
+    "observations": {
+      "ephemeralZero": "端口 0 为系统动态分配保留端口标识。",
+      "tcpListening": "检测到该端口存在活动 TCP LISTEN 监听。",
+      "udpBound": "检测到该端口存在已绑定的 UDP 端点。",
+      "residualTcpStates": "存在处于 TIME_WAIT / CLOSE_WAIT / FIN_WAIT 的残留 TCP 连接。",
+      "probeFailedWithoutOwner": "端口表中未见活动进程占用，但瞬时本机绑定探测仍失败。",
+      "inEphemeralRange": "目标端口落在 Windows 默认动态端口范围之内。",
+      "portCurrentlyBindable": "未发现冲突端点，且瞬时本机绑定探测均成功。"
+    },
+    "causes": {
+      "activeTcpListener": "有活动进程正在监听该 TCP 端口。",
+      "activeUdpEndpoint": "有活动进程已绑定该 UDP 端口。",
+      "timeWaitReuse": "近期关闭的 TCP 连接尚处于 TIME_WAIT 或半关闭清理期。",
+      "excludedRangeOrPrivilege": "该端口可能位于 Hyper-V / WinNAT 排除端口范围或需要管理员权限绑定。",
+      "ephemeralReservationConflict": "系统动态端口或虚拟化 NAT 保留区间可能与该端口冲突。"
+    },
+    "recommendations": {
+      "waitTimeWaitOrReuseAddr": "等待 TIME_WAIT 超时释放，或在本地服务中检查端口复用设置。",
+      "checkExcludedPortsOrChangePort": "可执行 netsh interface ipv4 show excludedportrange protocol=tcp 排查排除端口，或更换服务端口。",
+      "stopManagedService": "目标进程托管了 Windows 服务，建议优先停止对应服务而非直接强杀宿主进程。",
+      "closeOrTerminateOwner": "确认目标进程安全可关闭后，再执行优雅关闭或终止以释放端口。"
+    },
+    "limitations": {
+      "probeIsTransient": "绑定探测仅在本地环回地址进行瞬时试探并立即释放，不会长期占用端口。",
+      "excludedPortsRequireIpHelper": "Hyper-V / WSL 等系统排除端口列表需借助系统网络配置工具进一步核查完整区间。"
+    }
+  },
+  "release": {
+    "verifiedFree": "操作后二次复核确认：目标端口当前已完全释放。",
+    "verifiedStillOccupied": "操作后二次复核仍发现 {{count}} 个残留端点占用该端口。"
+  },
+  "inspector": {
+    "title": "进程检查器",
+    "exitedBannerTitle": "目标进程已退出",
+    "exitedBannerDesc": "该 PID 已结束或无法再打开句柄，仅展示最后采样缓存摘要。",
+    "sensitiveCmdline": "命令行中可能包含 Token、密码或含凭据的 URL。",
+    "maskedCmdline": "默认已隐藏疑似包含敏感参数的命令行内容",
+    "signatureDisclaimer": "数字签名有效仅证明文件来自签名者且未被篡改，不能证明程序本身安全。",
+    "parentProcess": "父进程",
+    "noParent": "无可用活动父进程信息",
+    "childProcesses": "子进程",
+    "noChildren": "无子进程",
+    "noEndpoints": "该进程当前无活动 TCP/UDP 端点",
+    "linkedServices": "托管的 Windows 服务",
+    "noServices": "该进程未托管任何 Windows 服务",
+    "tabs": {
+      "overview": "基础与资源",
+      "executable": "文件与签名",
+      "network": "网络端点",
+      "relations": "进程树与服务"
+    }
+  },
+  "safety": {
+    "selfProcess": "目标为本应用自身进程，禁止自我终止。",
+    "criticalSystem": "目标属于关键 Windows 系统进程，已拦截终止操作。",
+    "protectedProcess": "目标为受保护系统进程（PPL/Protected），普通用户权限受限。",
+    "sharedServiceHost": "目标为共享服务宿主进程（svchost），终止会影响其托管的所有服务。",
+    "hasHostedServices": "目标关联活动 Windows 服务，建议优先停止具体服务。",
+    "manyChildren": "该进程拥有多个子进程，关联操作可能一并受影响。",
+    "mayRequireElevation": "目标以高权限或其他账户运行，操作可能需要管理员权限。",
+    "hostedServicesImpactTitle": "受影响的托管服务",
+    "childImpactCount": "将一并影响 {{count}} 个经校验的子孙进程",
+    "targetExited": "目标进程在执行前已退出。"
+  },
+  "confirm": {
+    "closeTitle": "确认请求优雅关闭进程",
+    "closeDesc": "将向该进程的顶层窗口发送关闭请求（WM_CLOSE）。若应用内存在未保存内容，目标程序可能会弹窗拦截或拒绝退出。",
+    "terminateTitle": "确认强制终止进程",
+    "terminateDesc": "将校验 PID 与创建时间后立即强制结束进程，未保存的数据将丢失。",
+    "terminateTreeTitle": "确认终止整棵进程树",
+    "terminateTreeDesc": "将一并结束目标进程及所有经创建时间校验的子孙进程。",
+    "releasePortTitle": "确认释放端口 :{{port}}",
+    "releasePortDesc": "将对占用端口 :{{port}} 的目标执行 {{mode}} 操作，并在完成后二次复核端口是否释放。",
+    "stopServiceTitle": "确认停止 Windows 服务",
+    "stopServiceDesc": "将通过服务控制管理器 (SCM) 请求停止选定服务。"
+  },
+  "outcomes": {
+    "gracefulSignaled": "已向应用窗口发送关闭请求",
+    "gracefulExited": "目标进程已优雅退出",
+    "terminated": "进程已强制终止",
+    "treeTerminated": "进程树已终止",
+    "noCloseWindow": "目标进程无可供优雅关闭的顶层窗口",
+    "permissionDenied": "权限不足（可能需要管理员权限）",
+    "blockedCritical": "已拦截：不允许终止关键系统进程",
+    "processExited": "目标进程已先行退出",
+    "identityChanged": "已中止：PID 已被其他新进程复用",
+    "targetIdentityChanged": "已中止：PID 已被其他新进程复用",
+    "serviceRestarted": "关联服务已自动重启并重新占用端口",
+    "portStillOccupiedByOther": "端口仍被其他进程或端点占用",
+    "portNotYetReleased": "进程已结束，但套接字/TIME_WAIT 尚未完全释放",
+    "failed": "操作失败"
+  },
+  "watchlist": {
+    "title": "重点关注列表",
+    "description": "跟踪指定端口或开发进程，在其启动、退出或状态变化时给出提醒。",
+    "kindPort": "监听端口",
+    "kindProcessName": "进程名称",
+    "portPlaceholder": "端口号（如 3000）",
+    "processNamePlaceholder": "进程名（如 node.exe）",
+    "activeNow": "运行/占用中",
+    "inactiveNow": "未活动",
+    "emptyTitle": "关注列表为空",
+    "emptyDesc": "可通过上方表单或在列表右键菜单添加关注目标。",
+    "toggleNotify": "切换状态变更通知",
+    "addedToast": "已将 {{label}} 加入关注列表",
+    "alertTitle": "进程与端口关注提醒",
+    "becameActive": "{{label}} 已进入活动状态",
+    "becameInactive": "{{label}} 已停止或释放",
+    "kinds": {
+      "process_instance": "指定进程实例 (PID)",
+      "process_name": "进程名称",
+      "port": "端口"
+    }
+  },
+  "history": {
+    "title": "模块操作记录",
+    "retentionNote": "本地保留最近 {{days}} 天的模块操作记录。",
+    "localAuditDisclaimer": "本记录仅作本地操作便捷回溯（支持用户清空），不作为企业不可篡改安全审计日志。",
+    "clearAction": "清空记录",
+    "clearConfirmTitle": "确认清空模块操作记录？",
+    "clearConfirmDesc": "将永久清除当前模块记录的进程控制、端口释放、服务启停及导出日志。",
+    "emptyTitle": "暂无操作记录",
+    "emptyDesc": "关闭进程、终止进程树、端口释放、服务启停与导出操作会记录于此。"
+  },
+  "empty": {
+    "processesTitle": "未找到匹配进程",
+    "processesDesc": "请调整搜索关键词或快捷筛选条件。"
+  },
+  "export": {
+    "successTitle": "导出成功",
+    "successDesc": "已导出 {{count}} 条记录至 {{path}}"
+  },
+  "tasks": {
+    "exportTitle": "导出进程与端口快照"
+  },
+  "errors": {
+    "emptyQuery": "请输入端口号、端口范围、PID 或进程名称。",
+    "invalidPid": "PID 格式无效。",
+    "invalidPortRange": "端口必须在 1–65535 之间（单次范围最多 256 个端口）。",
+    "invalidPath": "目标可执行文件路径无效或不存在。",
+    "openLocationFailed": "无法在资源管理器中定位该文件。",
+    "serviceNotFound": "未找到指定的 Windows 服务。",
+    "exportWriteFailed": "写入导出文件失败。"
+  },
+  "settings": {
+    "defaultView": {
+      "title": "默认子视图",
+      "desc": "进入“端口及进程管理”模块时默认打开的标签页。"
+    },
+    "autoRefresh": {
+      "title": "自动刷新快照",
+      "desc": "窗口可见时按设定间隔自动刷新进程、端口与服务数据。"
+    },
+    "refreshInterval": {
+      "title": "自动刷新间隔",
+      "desc": "启用自动刷新时的轮询周期。"
+    },
+    "intervals": {
+      "1000": "1 秒",
+      "2000": "2 秒",
+      "3000": "3 秒（默认）",
+      "5000": "5 秒",
+      "10000": "10 秒"
+    },
+    "cpuDisplayMode": {
+      "title": "CPU 占比口径",
+      "desc": "选择按整机总算力百分比（0–100%）或按单核折算显示。"
+    },
+    "cpuModes": {
+      "total": "整机总算力 (%)",
+      "singleCore": "单核折算 (%)"
+    },
+    "memoryUnit": {
+      "title": "内存显示单位",
+      "desc": "切换二进制单位（MiB / GiB）与十进制单位（MB / GB）。"
+    },
+    "memoryUnits": {
+      "binary": "二进制 (MiB / GiB)",
+      "decimal": "十进制 (MB / GB)"
+    },
+    "showNativeIcons": {
+      "title": "显示原生应用图标",
+      "desc": "从本地可执行文件提取并缓存真实 Windows 应用图标。"
+    },
+    "watchlistNotifications": {
+      "title": "关注列表状态通知",
+      "desc": "当关注列表中的进程或端口状态发生变化时发送应用内提醒。"
+    },
+    "exportExcludeSensitive": {
+      "title": "导出默认排除命令行",
+      "desc": "导出 CSV/JSON 时默认脱敏排除完整命令行参数以降低凭据泄露风险。"
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "打开端口及进程管理",
+      "desc": "切换到端口及进程管理工作区。"
+    },
+    "portLookup": {
+      "title": "查询端口占用",
+      "desc": "跳转到端口与进程联合查询页面。"
+    },
+    "portDiagnose": {
+      "title": "诊断端口绑定冲突 (EADDRINUSE)",
+      "desc": "检查监听状态、TIME_WAIT 残留与本机绑定探测。"
+    },
+    "connections": {
+      "title": "查看 TCP / UDP 网络连接",
+      "desc": "检查活动 TCP 连接状态与 UDP 绑定端点。"
+    },
+    "services": {
+      "title": "查看 Windows 系统服务",
+      "desc": "浏览系统服务与关联宿主进程 PID。"
+    },
+    "refresh": {
+      "title": "立即刷新进程快照",
+      "desc": "立即采集最新进程、端口与服务列表。"
+    },
+    "pauseRefresh": {
+      "title": "暂停 / 恢复自动刷新",
+      "desc": "切换当前模块定时采集状态。"
+    },
+    "search": {
+      "title": "聚焦进程与端口搜索框",
+      "desc": "将焦点定位到当前列表搜索输入。"
+    },
+    "openDetails": {
+      "title": "打开所选进程详情",
+      "desc": "展开右侧检查器查看当前选中 PID 的详细信息。"
+    },
+    "openLocation": {
+      "title": "打开所选进程文件位置",
+      "desc": "在 Windows 资源管理器中选中该可执行文件。"
+    },
+    "terminate": {
+      "title": "终止所选进程...",
+      "desc": "打开二次确认弹窗以强制结束当前选中进程。"
+    },
+    "terminateTree": {
+      "title": "终止所选进程树...",
+      "desc": "打开二次确认弹窗以终止进程及所有子孙进程。"
+    },
+    "portRelease": {
+      "title": "释放被占用端口...",
+      "desc": "进入端口诊断与安全释放流程。"
+    }
+  }
+}

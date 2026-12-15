@@ -413,7 +413,9 @@
 }
 
 /* High-contrast accessibility adaptation */
-[data-contrast='high'] {
+[data-contrast='high'],
+[data-theme='light'][data-contrast='high'],
+[data-theme='light'] [data-contrast='high'] {
   --dt-focus-ring-width: 3px;
   --dt-border-subtle: oklch(0.2 0.02 255 / 32%);
   --dt-border-default: oklch(0.18 0.02 255 / 55%);

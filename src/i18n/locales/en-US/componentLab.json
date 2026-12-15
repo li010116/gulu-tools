@@ -1,0 +1,414 @@
+{
+  "header": {
+    "breadcrumbApp": "Desktop Tools",
+    "title": "Component Lab",
+    "description": "Developer workbench unifying Design System, live UI previews, prop controls, shaders, i18n, accessibility, and desktop diagnostics.",
+    "devOnlyBadge": "Dev Tools",
+    "isolatedBadge": "Sandbox Isolated",
+    "toggleInspector": "Inspector",
+    "toggleBottomPanel": "Bottom Panel",
+    "resetLayout": "Reset Layout"
+  },
+  "nav": {
+    "searchPlaceholder": "Search sections, components, tokens...",
+    "matchingComponents": "Matching Components",
+    "favorites": "Favorites"
+  },
+  "groups": {
+    "overview": "Overview",
+    "foundations": "Foundations",
+    "components": "Components & Icons",
+    "motionMaterials": "Motion & Materials",
+    "quality": "Quality & Layout",
+    "runtime": "Runtime & Performance"
+  },
+  "sections": {
+    "overview": {
+      "title": "Lab Overview",
+      "description": "Catalog metrics, quick jumps, pinned favorites, and recently inspected components."
+    },
+    "tokens": {
+      "title": "Design Tokens",
+      "description": "Search live computed CSS variables across color, typography, spacing, radius, shadow, density, and materials."
+    },
+    "themes": {
+      "title": "Theme Studio",
+      "description": "Preview Light, Dark, High Contrast, and brand accents in sandbox or explicitly promote to app settings."
+    },
+    "density": {
+      "title": "Density Studio",
+      "description": "Compare Compact, Standard, and Comfortable density tokens with live interactive spacing adjustments."
+    },
+    "uiGallery": {
+      "title": "UI Components",
+      "description": "Registry-driven stories, live property controls, state matrix, and usage documentation."
+    },
+    "devlGallery": {
+      "title": "Devl Registry",
+      "description": "Installed Devl primitives vs candidate backlog with official provenance, adapters, and license info."
+    },
+    "icons": {
+      "title": "Icon Studio",
+      "description": "Static Lucide icons, interactive animated icons, semantic status indicators, and glass icons."
+    },
+    "motion": {
+      "title": "Motion Studio",
+      "description": "Interactive duration, spring stiffness/damping, interruptibility tests, and Reduced Motion guardrails."
+    },
+    "materials": {
+      "title": "Material Studio",
+      "description": "Solid, CSS Frosted/Acrylic glass, WebGL refraction surfaces, and quality degradation previews."
+    },
+    "shaders": {
+      "title": "Shader Playground",
+      "description": "Live WebGL fragment preview with uniform sliders and dev-only bounded GLSL compile validator."
+    },
+    "localization": {
+      "title": "Localization Lab",
+      "description": "Isolated locale switching, pseudo-localization stress testing, Intl formatters, and namespace inventory."
+    },
+    "accessibility": {
+      "title": "Accessibility Lab",
+      "description": "DOM accessible-name scan, WCAG contrast probes, target-size warnings, and focus-restore verification."
+    },
+    "layout": {
+      "title": "Layout & DPI Lab",
+      "description": "Split panes, workspace tabs, narrow sidebars, overflow stress tests, and container/DPR telemetry."
+    },
+    "windows": {
+      "title": "Window Lab",
+      "description": "Multi-monitor state, native backdrop capability, and tracked dev test windows with automatic cleanup."
+    },
+    "desktop": {
+      "title": "Desktop & IPC Lab",
+      "description": "Global shortcuts, system tray, autostart guard, notification pipeline, and Rust IPC bridge diagnostics."
+    },
+    "performance": {
+      "title": "Performance Lab",
+      "description": "Real RAF FPS, Long Tasks, DOM node count, WebGL telemetry, and bounded stress test generator."
+    }
+  },
+  "overview": {
+    "heroTitle": "Unified Component & Foundations Workbench",
+    "heroDesc": "Inspect tokens, components, shaders, and native desktop integration in a sandbox isolated from formal app settings.",
+    "devBuildBadge": "Dev Build",
+    "unlockedBadge": "Developer Mode",
+    "isolationBadge": "Zero Formal Setting Mutation",
+    "metrics": {
+      "registeredComponents": "Registered Entries",
+      "registeredSub": "Real UI & Devl showcases",
+      "devlInstalled": "Devl Installed",
+      "devlSub": "Source-verified registry items",
+      "studios": "Lab Studios",
+      "studiosSub": "Unified foundation workbenches",
+      "plannedModules": "Deferred Modules",
+      "plannedSub": "Reserved for TASK-015+"
+    },
+    "quickJumpTitle": "Quick Jump",
+    "favoritesTitle": "Pinned Favorites",
+    "recentTitle": "Recently Inspected"
+  },
+  "toolbar": {
+    "theme": "Preview theme",
+    "themes": {
+      "inherit": "Theme: Inherit",
+      "light": "Light",
+      "dark": "Dark",
+      "high-contrast": "High Contrast"
+    },
+    "density": "Preview density",
+    "densities": {
+      "inherit": "Density: Inherit",
+      "compact": "Compact",
+      "standard": "Standard",
+      "comfortable": "Comfortable"
+    },
+    "locale": "Preview language",
+    "locales": {
+      "inherit": "Lang: Inherit",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "en-US": "English",
+      "pseudo": "Pseudo-i18n"
+    },
+    "motion": "Preview motion",
+    "motions": {
+      "inherit": "Motion: Inherit",
+      "full": "Full Motion",
+      "reduced": "Reduced",
+      "off": "Off"
+    },
+    "material": "Preview material",
+    "materials": {
+      "inherit": "Material: Inherit",
+      "solid": "Solid",
+      "css-glass": "CSS Glass",
+      "glsl-glass": "GLSL Glass"
+    },
+    "viewport": "Preview viewport",
+    "viewports": {
+      "auto": "Auto Fit",
+      "800x600": "800 × 600",
+      "1024x768": "1024 × 768",
+      "1280x800": "1280 × 800",
+      "1440x900": "1440 × 900",
+      "1920x1080": "1920 × 1080",
+      "custom": "Custom"
+    },
+    "customWidth": "Custom width",
+    "customHeight": "Custom height",
+    "background": "Canvas background",
+    "backgrounds": {
+      "app-canvas": "App Canvas",
+      "solid": "Solid Surface",
+      "grid": "Blueprint Grid",
+      "checkerboard": "Checkerboard",
+      "gradient": "Studio Gradient",
+      "local-image": "Local Backdrop"
+    },
+    "boundaries": "Toggle component boundaries",
+    "boundariesShort": "Bounds",
+    "grid": "Toggle 8px layout grid",
+    "gridShort": "Grid",
+    "remount": "Remount active preview",
+    "remountShort": "Remount",
+    "savePreset": "Save current sandbox preset",
+    "savePresetShort": "Save Preset",
+    "saved": "Saved",
+    "resetSandbox": "Reset preview environment",
+    "resetShort": "Reset",
+    "fullscreen": "Fullscreen preview",
+    "exitFullscreen": "Exit Fullscreen"
+  },
+  "sandbox": {
+    "isolationHint": "Sandbox overrides affect only this preview frame and never alter persisted global settings.",
+    "previewContainer": "Container",
+    "windowSize": "Window",
+    "monitorScale": "Scale"
+  },
+  "tokens": {
+    "searchPlaceholder": "Filter CSS variables by name or role...",
+    "copyValue": "Copy token reference",
+    "categories": {
+      "all": "All Tokens",
+      "color": "Color",
+      "typography": "Typography",
+      "spacing": "Spacing",
+      "radius-border": "Radius & Border",
+      "shadow-z": "Shadow & Z-Index",
+      "density": "Density",
+      "icon-motion-material": "Icon / Motion / Material"
+    }
+  },
+  "themeStudio": {
+    "isolatedTitle": "Sandbox Theme Preview Active",
+    "isolatedDesc": "Changes here stay inside the lab preview unless you explicitly apply them to formal app settings.",
+    "accentTesterLabel": "Preview Brand Accent",
+    "resetPreview": "Reset Preview Accent",
+    "copyConfig": "Copy Theme JSON",
+    "applyToApp": "Apply to App Settings",
+    "applyConfirmTitle": "Apply Theme to Formal App Settings?",
+    "applyConfirmDesc": "This will update your persisted global theme preference and synchronize across open windows."
+  },
+  "densityStudio": {
+    "localTunerTitle": "Scoped Density & Variable Inspector",
+    "localTunerDesc": "Preview local padding/font overrides inside this sandbox container without altering global window zoom.",
+    "resetTuner": "Reset Tuner"
+  },
+  "canvas": {
+    "favorite": "Pin Favorite",
+    "favorited": "Pinned",
+    "storiesLabel": "Stories",
+    "tabs": {
+      "canvas": "Live Canvas",
+      "stateMatrix": "State Matrix",
+      "planned": "Deferred Backlog"
+    },
+    "matrixNoticeTitle": "Interactive State vs Visual Token Matrix",
+    "matrixNoticeDesc": "Each tile distinguishes real interactive component props from simulated state tokens.",
+    "realStateBadge": "Real State",
+    "simulatedVisualBadge": "Simulated Visual",
+    "plannedDesc": "Heavy specialized components reserved for future business tasks (not installed prematurely)."
+  },
+  "controlsPanel": {
+    "count": "{{count}} controls",
+    "noControls": "No editable prop controls registered for this view.",
+    "resetProps": "Reset Props",
+    "copyProps": "Copy Props JSON",
+    "exportProps": "Export Config"
+  },
+  "inspector": {
+    "title": "Inspector",
+    "sourcePath": "Source",
+    "license": "License",
+    "status": "Status",
+    "sandboxStateTitle": "Active Sandbox Environment",
+    "savedPresets": "Saved Sandbox Presets"
+  },
+  "bottomPanel": {
+    "selectComponentHint": "Select a component in UI Components to inspect its generated code snippet and prop payload.",
+    "tabs": {
+      "code": "Code Snippet",
+      "props": "Props JSON",
+      "docs": "Docs & A11y",
+      "diagnostics": "Diagnostics"
+    }
+  },
+  "docsPanel": {
+    "useCases": "Use Cases",
+    "limitations": "Known Limitations",
+    "accessibility": "Accessibility & Keyboard",
+    "dependencies": "Dependencies",
+    "license": "License & Provenance",
+    "matrixSupport": "Theme / Density / i18n Support"
+  },
+  "devlGallery": {
+    "installedTitle": "Installed Devl Components",
+    "installedBadge": "Installed",
+    "notInstalledBadge": "Candidate Only",
+    "source": "Source Path",
+    "adapters": "Adapters",
+    "dependencies": "Dependencies",
+    "limitations": "Limitations",
+    "usedIn": "Used In",
+    "openInCanvas": "Open in Live Canvas",
+    "candidatesTitle": "Devl Candidate Backlog (Not Installed)",
+    "candidatesDesc": "Indexed from devl-catalog.md for future tasks; install cleanly on demand when the corresponding module begins."
+  },
+  "icons": {
+    "bannerTitle": "Unified Icon System Workbench",
+    "bannerDescription": "Static Lucide icons, Motion-powered AnimatedIcon triggers, semantic StatusIcon states, and GlassIcon/Jiggicon adapters.",
+    "motionActive": "Motion Enabled",
+    "reducedActive": "Reduced Motion Active"
+  },
+  "motionStudio": {
+    "playgroundTitle": "Interactive Motion Parameter Bench",
+    "playgroundDesc": "Adjust duration, spring stiffness/damping, and test interruptible animations in isolation.",
+    "replay": "Replay",
+    "pause": "Pause",
+    "resume": "Resume",
+    "interruptTest": "Trigger Interruptible Burst",
+    "triggerToggle": "Toggle Target",
+    "reducedToggle": "Simulate Reduced Motion",
+    "easing": "Easing Curve",
+    "resetParams": "Reset Parameters",
+    "copyConfig": "Copy Motion Config"
+  },
+  "materials": {
+    "bannerTitle": "Unified Glass & Material Workbench",
+    "bannerDescription": "Strict layer hierarchy separating Solid work surfaces, CSS Glass/Acrylic, WebGL backdrop refraction, and Windows DWM capabilities."
+  },
+  "shaderLab": {
+    "uniformsTitle": "Shader Uniform Controls",
+    "pause": "Pause Render",
+    "resume": "Resume Render",
+    "pausedBadge": "Paused",
+    "reset": "Reset Defaults",
+    "editorTitle": "Bounded Fragment Shader Editor (Dev Only)",
+    "editorDesc": "Validates and compiles fragment GLSL in a guarded WebGL context without mutating global app shaders.",
+    "validateCompile": "Compile & Preview",
+    "compiledOk": "Fragment shader compiled cleanly.",
+    "compileError": "Shader compile error"
+  },
+  "actions": {
+    "copySnippet": "Copy Import Snippet"
+  },
+  "localization": {
+    "sandboxTitle": "Isolated Locale & Pseudo-i18n Bench",
+    "sandboxDescription": "Switch sandbox language or enable pseudo-localization to stress truncation and wrapping without changing formal app language.",
+    "formatterBench": "Intl Formatters Live Check",
+    "dateLabel": "Date & Time",
+    "relativeLabel": "Relative Time",
+    "numberLabel": "Formatted Number",
+    "iecSiLabel": "IEC vs SI Size",
+    "rateLabel": "Bytes vs Bits Rate",
+    "cyclePayload": "Cycle Payload Size",
+    "cycleRate": "Cycle Rate",
+    "pseudoPreviewTitle": "Pseudo-i18n Expansion Preview",
+    "namespaceInventory": "Registered Namespace Key Inventory",
+    "colNamespace": "Namespace",
+    "colStatus": "Bundle Status",
+    "loaded": "Loaded",
+    "lazyPending": "Lazy / Unloaded"
+  },
+  "accessibility": {
+    "title": "Accessibility & Contrast Helper",
+    "description": "Inspect live focusable elements, WCAG contrast ratios, target dimensions, and dialog focus restoration.",
+    "toggleHighContrast": "High Contrast",
+    "toggleDarkCheck": "Dark Check",
+    "runScan": "Scan Active Sandbox",
+    "focusableNodes": "Focusable Elements",
+    "findingsCount": "Checks Flagged",
+    "lastFocused": "Last Focused Element",
+    "focusRestoreTestTitle": "Dialog Focus Trap & Restore Verification",
+    "openFocusDialog": "Open Focus-Restore Dialog",
+    "focusDialogTitle": "Focus Restoration Test Dialog",
+    "focusDialogDescription": "Closing this dialog must restore focus back to the trigger button cleanly.",
+    "disclaimer": "Automated DOM/contrast probes supplement—never replace—manual keyboard navigation and Windows Narrator testing.",
+    "contrastTableTitle": "Live Computed Contrast Probes",
+    "colPair": "Token Pair",
+    "colRatio": "Measured Ratio",
+    "colResult": "WCAG AA (4.5:1)",
+    "pairs": {
+      "primaryText": "Foreground / Background",
+      "mutedText": "Muted Foreground / Background",
+      "primaryAction": "Primary Button Ink / Primary Fill"
+    },
+    "scanResultsTitle": "Sandbox DOM Scan Findings",
+    "noFindings": "No missing accessible names or sub-24px clickable targets found in the current view.",
+    "colCategory": "Check",
+    "colElement": "Tag",
+    "colDetail": "Details"
+  },
+  "layout": {
+    "title": "Workspace Layout & DPI Simulator",
+    "description": "Test SplitPane proportions, narrow sidebars, WorkspaceTabs overflow, Inspector, and BottomPanel behavior.",
+    "narrowSidebar": "Compact Header / Narrow Nav",
+    "longTextOverflow": "Long-Text Overflow Stress",
+    "showInspector": "Show Sample Inspector",
+    "showBottomPanel": "Show Bottom Panel",
+    "dpiDisclaimer": "Viewport presets constrain the preview container cleanly; true Windows OS DPI scaling requires real monitor testing.",
+    "samplePageTitle": "Desktop Module Workspace",
+    "samplePageDesc": "Split-pane desktop tool shell supporting narrow viewports and localized text expansion.",
+    "toggleInspector": "Toggle Inspector",
+    "mockNav": "Module Sections",
+    "mainCanvas": "Primary Work Surface",
+    "mainCanvasHint": "Drag any SplitPane divider to test responsive wrapping and clipping behavior.",
+    "sampleInspector": "Detail Inspector",
+    "inspectorBody": "Selected item attributes, diagnostic payload, and contextual actions appear here."
+  },
+  "windows": {
+    "labBannerTitle": "Tracked Dev Test Window Harness",
+    "labBannerDesc": "Spawn isolated secondary utility windows and dispose of all lab-created windows cleanly on exit.",
+    "trackedCount": "{{count}} tracked windows",
+    "spawnTrackedWindow": "Spawn Tracked Test Window",
+    "cleanupTracked": "Close All Tracked Windows"
+  },
+  "desktop": {
+    "safetyTitle": "Desktop Integration & Autostart Safety Notice",
+    "safetyDescription": "Component Lab never registers OS autostart entries automatically. Autostart and shortcut writes occur only via explicit user interaction."
+  },
+  "performance": {
+    "title": "Runtime Telemetry & Stress Bench",
+    "description": "Displays genuine requestAnimationFrame FPS, Long Tasks, DOM node counts, and WebGL surface metrics.",
+    "realTelemetryBadge": "Real Measurements Only",
+    "resetCounters": "Reset Long Tasks",
+    "fps": "Measured FPS",
+    "frameTime": "Frame Time",
+    "longTasks": "Long Tasks",
+    "domNodes": "DOM Nodes",
+    "jsHeap": "JS Heap Used",
+    "webglSurfaces": "WebGL Surfaces",
+    "unavailable": "Unavailable",
+    "windowsCount": "{{count}} tracked windows",
+    "tasksCount": "{{count}} background tasks",
+    "noFakeHardwareNotice": "OS CPU/GPU/VRAM usage is intentionally omitted here until TASK-016 real telemetry.",
+    "stressBenchTitle": "Bounded Render Stress Bench",
+    "startStress": "Start Stress Bench",
+    "stopStress": "Stop & Clear",
+    "stressType": "Component Target",
+    "itemCount": "Instance Count",
+    "autoTick": "Auto-tick updates (350ms)",
+    "stressIdleHint": "Idle — press Start Stress Bench to mount up to {{max}} bounded elements; unmounting cleans up timers automatically."
+  }
+}

@@ -57,14 +57,20 @@ mod win_impl {
             .collect()
     }
 
-    fn json_filter_wide() -> Vec<u16> {
-        // Double-null terminated filter pairs: "JSON (*.json)\0*.json\0\0"
-        let mut buf: Vec<u16> = "JSON (*.json)\0*.json\0".encode_utf16().collect();
+    fn make_filter_wide(filter_label: &str, ext: &str) -> Vec<u16> {
+        let pattern = format!("{filter_label}\0*.{ext}\0");
+        let mut buf: Vec<u16> = pattern.encode_utf16().collect();
         buf.push(0);
         buf
     }
 
-    pub fn pick_json_file(save_mode: bool, title: &str, default_name: &str) -> Option<PathBuf> {
+    pub fn pick_file(
+        save_mode: bool,
+        title: &str,
+        default_name: &str,
+        filter_label: &str,
+        ext: &str,
+    ) -> Option<PathBuf> {
         let mut file_buf = vec![0u16; 4096];
         if save_mode && !default_name.is_empty() {
             let encoded: Vec<u16> = std::ffi::OsStr::new(default_name).encode_wide().collect();
@@ -72,9 +78,9 @@ mod win_impl {
             file_buf[..copy_len].copy_from_slice(&encoded[..copy_len]);
         }
 
-        let filter = json_filter_wide();
+        let filter = make_filter_wide(filter_label, ext);
         let title_w = to_wide_null(title);
-        let def_ext = to_wide_null("json");
+        let def_ext = to_wide_null(ext);
 
         let mut ofn = OpenFileNameW {
             l_struct_size: u32::try_from(std::mem::size_of::<OpenFileNameW>()).unwrap_or(152),
@@ -132,22 +138,31 @@ mod win_impl {
     }
 }
 
-pub fn pick_save_json_dialog(title: &str, default_name: &str) -> Option<PathBuf> {
+pub fn pick_save_file_dialog(
+    title: &str,
+    default_name: &str,
+    filter_label: &str,
+    ext: &str,
+) -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
-        win_impl::pick_json_file(true, title, default_name)
+        win_impl::pick_file(true, title, default_name, filter_label, ext)
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (title, default_name);
+        let _ = (title, default_name, filter_label, ext);
         None
     }
+}
+
+pub fn pick_save_json_dialog(title: &str, default_name: &str) -> Option<PathBuf> {
+    pick_save_file_dialog(title, default_name, "JSON (*.json)", "json")
 }
 
 pub fn pick_open_json_dialog(title: &str) -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
-        win_impl::pick_json_file(false, title, "")
+        win_impl::pick_file(false, title, "", "JSON (*.json)", "json")
     }
     #[cfg(not(target_os = "windows"))]
     {

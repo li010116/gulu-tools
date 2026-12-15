@@ -1,0 +1,500 @@
+{
+  "views": {
+    "overview": "概覽",
+    "processes": "系統處理程序",
+    "tree": "處理程序樹",
+    "ports": "監聽連接埠",
+    "connections": "網路連線",
+    "services": "系統服務",
+    "diagnostics": "連接埠診斷",
+    "watchlistHistory": "關注與紀錄"
+  },
+  "tabs": {
+    "processes": "系統處理程序",
+    "tree": "處理程序樹",
+    "ports": "監聽連接埠",
+    "services": "系統服務"
+  },
+  "desktopOnly": {
+    "title": "需要桌面原生執行環境",
+    "description": "即時 Windows 處理程序、連接埠端點與系統服務採集僅於 Tauri 桌面視窗中提供。"
+  },
+  "toolbar": {
+    "countMatches": "{{shown}} / {{total}}",
+    "columns": "欄位顯示"
+  },
+  "status": {
+    "self": "目前應用程式",
+    "critical": "關鍵系統處理程序",
+    "protected": "受保護",
+    "limited": "受限查詢",
+    "accessible": "可存取",
+    "elevated": "系統管理員權限",
+    "standardUser": "標準使用者權限",
+    "occupied": "已佔用",
+    "free": "閒置"
+  },
+  "availability": {
+    "available": "可用",
+    "unavailable": "無法使用",
+    "permissionDenied": "權限不足",
+    "sampling": "取樣中...",
+    "exited": "已結束"
+  },
+  "bindScope": {
+    "loopbackV4": "僅本機 (IPv4)",
+    "loopbackV6": "僅本機 (IPv6)",
+    "anyV4": "全網路介面 (0.0.0.0)",
+    "anyV6": "全網路介面 (::)",
+    "specific": "指定位址"
+  },
+  "port": {
+    "udpBoundLabel": "UDP 已繫結（無 LISTEN 狀態）"
+  },
+  "signature": {
+    "verified": "已簽署 (WinVerifyTrust)",
+    "unsigned": "未簽署",
+    "untrusted": "簽章不受信任",
+    "unavailable": "無法使用"
+  },
+  "values": {
+    "yes": "是",
+    "no": "否"
+  },
+  "fields": {
+    "name": "處理程序名稱",
+    "parentPid": "父處理程序 PID",
+    "user": "所屬使用者",
+    "sessionId": "工作階段 ID",
+    "arch": "架構",
+    "createdAt": "啟動時間",
+    "uptime": "執行時間",
+    "cpuTotal": "CPU（整機占比 %）",
+    "cpuSingleCore": "CPU（單核換算 %）",
+    "cpuShort": "CPU %",
+    "cpuSingleShort": "CPU (單核)",
+    "workingSet": "工作集記憶體",
+    "privateBytes": "私人記憶體",
+    "threads": "執行緒數",
+    "handles": "控制代碼數",
+    "ioRead": "磁碟讀取",
+    "ioWrite": "磁碟寫入",
+    "portsCount": "連接埠",
+    "status": "存取權限",
+    "exePath": "可執行檔路徑",
+    "commandLine": "命令列參數",
+    "fileVersion": "檔案版本",
+    "fileDescription": "檔案描述",
+    "productName": "產品名稱",
+    "companyName": "發行公司",
+    "signatureStatus": "數位簽章",
+    "elevated": "管理員提升",
+    "displayName": "顯示名稱",
+    "startType": "啟動類型",
+    "accountName": "執行帳戶",
+    "binaryPath": "服務路徑"
+  },
+  "columns": {
+    "protocol": "通訊協定",
+    "family": "位址族",
+    "localEndpoint": "本機端點",
+    "remoteEndpoint": "遠端端點",
+    "state": "狀態",
+    "bindScope": "繫結範圍",
+    "process": "所屬處理程序",
+    "serviceHint": "服務識別",
+    "firstObserved": "首次觀測",
+    "serviceName": "服務名稱",
+    "serviceType": "類型"
+  },
+  "filters": {
+    "searchProcessPlaceholder": "依名稱、PID、路徑、使用者或服務篩選...",
+    "minCpu": "最小 CPU",
+    "anyCpu": "全部 CPU",
+    "hasNetwork": "有網路活動",
+    "accessibleOnly": "僅可操作處理程序",
+    "allProtocols": "全部通訊協定",
+    "allFamilies": "IPv4 + IPv6",
+    "allScopes": "全部繫結範圍",
+    "loopbackOnly": "僅本機迴圈",
+    "wildcardAny": "萬用監聽 (0.0.0.0 / ::)",
+    "allStates": "全部狀態",
+    "withPidOnly": "僅關聯作用中 PID",
+    "allOperations": "全部操作"
+  },
+  "actions": {
+    "pauseRefresh": "暫停重新整理",
+    "resumeRefresh": "繼續重新整理",
+    "selectAll": "全選",
+    "selectedCount": "已選 {{count}} 項",
+    "clearSelection": "取消選取",
+    "exportSelected": "匯出所選",
+    "export": "匯出",
+    "views": "已儲存檢視",
+    "viewNamePlaceholder": "輸入檢視名稱...",
+    "columns": "欄位管理",
+    "details": "詳細資料",
+    "viewDetails": "檢視詳細資料",
+    "inspectProcess": "檢查處理程序",
+    "inspectPid": "檢查 PID",
+    "locateInTree": "於處理程序樹定位",
+    "viewPorts": "檢視連接埠佔用",
+    "openLocation": "開啟檔案所在位置",
+    "copyPid": "複製 PID",
+    "addWatchlist": "加入關注清單",
+    "addPortToWatchlist": "關注此連接埠",
+    "requestClose": "要求優雅關閉",
+    "gracefulClose": "要求優雅關閉",
+    "terminate": "強制終止",
+    "terminateTree": "終止處理程序樹",
+    "diagnosePort": "診斷連接埠",
+    "lookupPort": "查詢連接埠",
+    "queryNow": "查詢",
+    "runBindDiagnostic": "執行診斷",
+    "releasePort": "釋放連接埠",
+    "gracefulRelease": "優雅關閉並釋放",
+    "terminateAndRelease": "終止並釋放",
+    "startService": "啟動服務",
+    "stopService": "停止服務",
+    "reveal": "顯示",
+    "hide": "隱藏",
+    "selectRowPrompt": "請先選取一筆紀錄"
+  },
+  "overview": {
+    "metrics": {
+      "processes": "系統處理程序",
+      "accessibleThreads": "{{accessible}} 可存取 · {{threads}} 執行緒",
+      "listeningPorts": "監聽 / 繫結連接埠",
+      "logicalCores": "{{cores}} 個邏輯處理器",
+      "establishedTcp": "已建立 TCP 連線",
+      "runningServices": "執行中服務",
+      "elevated": "已提升權限執行",
+      "standardUser": "標準使用者權限執行"
+    },
+    "cpuSamplingHint": "正在採集首次 CPU 時間基準差值，下次快照後將顯示即時 CPU 占比。",
+    "quickActionsTitle": "連接埠與處理程序快速查詢",
+    "quickActionsDesc": "快速檢索指定連接埠佔用、範圍連接埠或依 PID 直接開啟檢查器。",
+    "quickPortPlaceholder": "連接埠（如 3000、8080、3000-3010）",
+    "quickPidPlaceholder": "輸入 PID（如 1234）",
+    "topCpuTitle": "CPU 佔用排行",
+    "topMemoryTitle": "記憶體工作集排行",
+    "noDataYet": "正在等待即時系統快照...",
+    "devEnvTitle": "偵測到的本機開發服務",
+    "devEnvEvidenceNote": "嚴格依據真實處理程序名稱、可執行檔路徑與繫結端點識別，絕不單憑連接埠號臆測。",
+    "noDevEnvDetected": "目前快照中未偵測到常見本機開發執行環境或代理服務。"
+  },
+  "tree": {
+    "searchPlaceholder": "依名稱、PID 或路徑搜尋處理程序樹...",
+    "expandAll": "全部展開",
+    "collapseAll": "全部摺疊",
+    "visibleCount": "顯示 {{count}} 個根節點",
+    "emptyTitle": "處理程序樹中無相符項目",
+    "pidReuseWarning": "父 PID 已被重複使用或建立時間不符"
+  },
+  "ports": {
+    "searchPlaceholder": "依連接埠、IP、PID、處理程序或提示篩選...",
+    "emptyTitle": "無相符網路端點",
+    "emptyDescription": "請嘗試調整通訊協定、位址族或搜尋條件。"
+  },
+  "notes": {
+    "listeningPortsSemantics": "TCP LISTENING 與 UDP 繫結端點分協定顯示。注意：0.0.0.0 / :: 僅代表本機 Socket 繫結範圍，不代表 Windows 防火牆允許區域網路連入；UDP 無連線且不存在 LISTEN 狀態。",
+    "connectionsObservedSemantics": "「首次觀測」記錄本工具首次擷取該端點的時間，不等同於作業系統核心建立 Socket 的時間。"
+  },
+  "services": {
+    "searchPlaceholder": "依服務名稱、顯示名稱或 PID 篩選...",
+    "emptyTitle": "無相符系統服務",
+    "emptyDescription": "請調整篩選條件或搜尋其他服務名稱。",
+    "detailsTitle": "服務詳細資料",
+    "selectPrompt": "選取一項 Windows 服務以檢視啟動類型、路徑與啟停控制。",
+    "otherStates": "暫止 / 已暫停",
+    "elevationHintTitle": "需要系統管理員權限",
+    "elevationHintDesc": "目前標準使用者權限不足以讀取受限 SCM 屬性或控制此系統服務。",
+    "startedTitle": "服務 {{name}} 已啟動",
+    "stoppedTitle": "服務 {{name}} 已停止",
+    "states": {
+      "running": "執行中",
+      "stopped": "已停止",
+      "startPending": "正在啟動",
+      "stopPending": "正在停止",
+      "paused": "已暫停",
+      "pausePending": "正在暫停",
+      "continuePending": "正在繼續",
+      "unknown": "未知"
+    },
+    "startTypes": {
+      "boot": "開機啟動",
+      "system": "系統啟動",
+      "automatic": "自動",
+      "manual": "手動",
+      "disabled": "已停用",
+      "unavailable": "無法使用"
+    }
+  },
+  "diagnostics": {
+    "lookupTitle": "連接埠與處理程序聯合查詢",
+    "lookupHelp": "支援單一連接埠（8080）、清單（3000,5173）、範圍（3000-3010）、pid:1234 或處理程序名稱。",
+    "lookupPlaceholder": "例如 3000、8080-8090、pid:4200、node",
+    "portZeroNotice": "連接埠 0 通常代表作業系統動態指派的暫時繫結佔位，而非固定監聽服務。",
+    "lookupSummary": "共相符 {{endpoints}} 個端點，橫跨 {{processes}} 個處理程序。",
+    "lookupEmptyTitle": "未找到佔用端點",
+    "lookupEmptyDesc": "目前作用中 TCP/UDP 表內未找到符合此查詢的端點。",
+    "diagnoseTitle": "EADDRINUSE 與連接埠繫結診斷",
+    "diagnoseHelp": "檢查 TCP/UDP 佔用、TIME_WAIT 殘留、Windows 動態連接埠範圍與瞬時本機繫結探測。",
+    "inDynamicRange": "位於 Windows 動態連接埠範圍內",
+    "bindOk": "可繫結",
+    "bindFailed": "繫結失敗",
+    "dynamicRangeTcpV4": "TCP IPv4 動態連接埠範圍",
+    "dynamicRangeUdpV4": "UDP IPv4 動態連接埠範圍",
+    "observationsLabel": "實測事實",
+    "causesLabel": "可能原因",
+    "recommendationsLabel": "處理建議",
+    "occupyingProcesses": "目前佔用處理程序",
+    "linkedServices": "關聯 Windows 服務",
+    "observations": {
+      "ephemeralZero": "連接埠 0 為系統動態配置保留連接埠識別。",
+      "tcpListening": "偵測到此連接埠存在作用中 TCP LISTEN 監聽。",
+      "udpBound": "偵測到此連接埠存在已繫結的 UDP 端點。",
+      "residualTcpStates": "存在處於 TIME_WAIT / CLOSE_WAIT / FIN_WAIT 的殘留 TCP 連線。",
+      "probeFailedWithoutOwner": "連接埠表中未見作用中佔用者，但瞬時本機繫結探測仍失敗。",
+      "inEphemeralRange": "目標連接埠落於 Windows 預設動態連接埠範圍內。",
+      "portCurrentlyBindable": "未發現衝突端點，且瞬時本機繫結探測皆成功。"
+    },
+    "causes": {
+      "activeTcpListener": "有作用中處理程序正在監聽此 TCP 連接埠。",
+      "activeUdpEndpoint": "有作用中處理程序已繫結此 UDP 連接埠。",
+      "timeWaitReuse": "近期關閉的 TCP 連線尚處於 TIME_WAIT 或半關閉清理階段。",
+      "excludedRangeOrPrivilege": "此連接埠可能位於 Hyper-V / WinNAT 排除連接埠範圍或需要管理員權限。",
+      "ephemeralReservationConflict": "系統動態連接埠或虛擬化 NAT 保留區間可能與此連接埠重疊。"
+    },
+    "recommendations": {
+      "waitTimeWaitOrReuseAddr": "等待 TIME_WAIT 逾時釋放，或於開發伺服器檢查連接埠重複使用設定。",
+      "checkExcludedPortsOrChangePort": "可執行 netsh interface ipv4 show excludedportrange protocol=tcp 排查排除連接埠，或更換連接埠。",
+      "stopManagedService": "目標處理程序代管了 Windows 服務，建議優先停止對應服務而非強制終止宿主程序。",
+      "closeOrTerminateOwner": "確認目標處理程序可安全關閉後，再執行優雅關閉或終止以釋放連接埠。"
+    },
+    "limitations": {
+      "probeIsTransient": "繫結探測僅於本機迴圈位址進行瞬時試探並立即釋放，不會長期佔用連接埠。",
+      "excludedPortsRequireIpHelper": "Hyper-V / WSL 等系統排除連接埠清單需透過系統網路工具進一步檢視完整區間。"
+    }
+  },
+  "release": {
+    "verifiedFree": "操作後二次複核確認：目標連接埠目前已經釋放。",
+    "verifiedStillOccupied": "操作後二次複核仍偵測到 {{count}} 個端點佔用此連接埠。"
+  },
+  "inspector": {
+    "title": "處理程序檢查器",
+    "exitedBannerTitle": "目標處理程序已結束",
+    "exitedBannerDesc": "此 PID 已退出或無法再開啟控制代碼，僅顯示最後取樣快取摘要。",
+    "sensitiveCmdline": "命令列可能包含 Token、密碼或含憑證的 URL。",
+    "maskedCmdline": "預設已隱藏疑似包含敏感參數的命令列內容",
+    "signatureDisclaimer": "數位簽章有效僅驗證發行者完整性，不代表程式執行一定安全。",
+    "parentProcess": "父處理程序",
+    "noParent": "無可用作用中父處理程序資訊",
+    "childProcesses": "子處理程序",
+    "noChildren": "無子處理程序",
+    "noEndpoints": "此處理程序目前無作用中 TCP/UDP 端點",
+    "linkedServices": "代管的 Windows 服務",
+    "noServices": "此處理程序未代管任何 Windows 服務",
+    "tabs": {
+      "overview": "基礎與資源",
+      "executable": "檔案與簽章",
+      "network": "網路端點",
+      "relations": "樹狀關聯與服務"
+    }
+  },
+  "safety": {
+    "selfProcess": "目標為本應用程式自身，已禁止自我終止。",
+    "criticalSystem": "目標屬於關鍵 Windows 系統處理程序，已攔截終止操作。",
+    "protectedProcess": "目標為受保護系統處理程序（PPL/Protected），標準使用者權限受限。",
+    "sharedServiceHost": "目標為共用服務宿主處理程序（svchost），終止將影響其代管的所有服務。",
+    "hasHostedServices": "目標關聯作用中 Windows 服務，建議優先停止個別服務。",
+    "manyChildren": "此處理程序擁有多個子處理程序，連帶操作可能一併受影響。",
+    "mayRequireElevation": "目標以較高權限或其他帳戶執行，操作可能需要系統管理員權限。",
+    "hostedServicesImpactTitle": "受影響的代管服務",
+    "childImpactCount": "將一併影響 {{count}} 個經校驗的子孫處理程序",
+    "targetExited": "目標處理程序於執行前已退出。"
+  },
+  "confirm": {
+    "closeTitle": "確認要求優雅關閉處理程序",
+    "closeDesc": "將向此處理程序的頂層視窗傳送關閉請求（WM_CLOSE）。若應用程式內有未儲存內容，對方可能會提示或拒絕結束。",
+    "terminateTitle": "確認強制終止處理程序",
+    "terminateDesc": "將校驗 PID 與建立時間後立即強制終止處理程序，未儲存狀態將遺失。",
+    "terminateTreeTitle": "確認終止整棵處理程序樹",
+    "terminateTreeDesc": "將一併終止目標處理程序與所有經建立時間校驗的子孫處理程序。",
+    "releasePortTitle": "確認釋放連接埠 :{{port}}",
+    "releasePortDesc": "將對佔用連接埠 :{{port}} 的目標執行 {{mode}} 操作，並於完成後複核連接埠釋放狀態。",
+    "stopServiceTitle": "確認停止 Windows 服務",
+    "stopServiceDesc": "將透過服務控制管理員 (SCM) 要求停止選取的服務。"
+  },
+  "outcomes": {
+    "gracefulSignaled": "已向應用程式視窗傳送關閉請求",
+    "gracefulExited": "目標處理程序已優雅結束",
+    "terminated": "處理程序已強制終止",
+    "treeTerminated": "處理程序樹已終止",
+    "noCloseWindow": "目標處理程序無可供優雅關閉的頂層視窗",
+    "permissionDenied": "權限不足（可能需要系統管理員權限）",
+    "blockedCritical": "已攔截：不允許終止關鍵系統處理程序",
+    "processExited": "目標處理程序已先行結束",
+    "identityChanged": "已中止：PID 已被其他新處理程序重複使用",
+    "targetIdentityChanged": "已中止：PID 已被其他新處理程序重複使用",
+    "serviceRestarted": "關聯服務已自動重啟並重新佔用連接埠",
+    "portStillOccupiedByOther": "連接埠仍被其他處理程序或端點佔用",
+    "portNotYetReleased": "處理程序已結束，但 Socket / TIME_WAIT 尚未完全釋放",
+    "failed": "操作失敗"
+  },
+  "watchlist": {
+    "title": "重點關注清單",
+    "description": "追蹤特定連接埠或開發處理程序，於啟動、結束或狀態變更時提醒。",
+    "kindPort": "監聽連接埠",
+    "kindProcessName": "處理程序名稱",
+    "portPlaceholder": "連接埠號（如 3000）",
+    "processNamePlaceholder": "處理程序名（如 node.exe）",
+    "activeNow": "執行/佔用中",
+    "inactiveNow": "未活動",
+    "emptyTitle": "關注清單為空",
+    "emptyDesc": "可透過上方表單或任一資料列右鍵選單新增關注目標。",
+    "toggleNotify": "切換狀態變更通知",
+    "addedToast": "已將 {{label}} 加入關注清單",
+    "alertTitle": "處理程序與連接埠關注提醒",
+    "becameActive": "{{label}} 已進入作用中狀態",
+    "becameInactive": "{{label}} 已停止或釋放",
+    "kinds": {
+      "process_instance": "指定處理程序執行個體 (PID)",
+      "process_name": "處理程序名稱",
+      "port": "連接埠"
+    }
+  },
+  "history": {
+    "title": "模組操作紀錄",
+    "retentionNote": "本機保留最近 {{days}} 天的模組操作紀錄。",
+    "localAuditDisclaimer": "本紀錄僅供本機操作回溯便利使用（允許使用者清除），不作為企業不可竄改安全稽核日誌。",
+    "clearAction": "清除紀錄",
+    "clearConfirmTitle": "確認清除模組操作紀錄？",
+    "clearConfirmDesc": "將永久清除目前模組記錄的處理程序控制、連接埠釋放、服務啟停及匯出紀錄。",
+    "emptyTitle": "尚無操作紀錄",
+    "emptyDesc": "關閉處理程序、終止處理程序樹、連接埠釋放、服務啟停與匯出操作會記錄於此。"
+  },
+  "empty": {
+    "processesTitle": "未找到相符處理程序",
+    "processesDesc": "請調整搜尋關鍵字或快速篩選條件。"
+  },
+  "export": {
+    "successTitle": "匯出成功",
+    "successDesc": "已匯出 {{count}} 筆資料至 {{path}}"
+  },
+  "tasks": {
+    "exportTitle": "匯出處理程序與連接埠快照"
+  },
+  "errors": {
+    "emptyQuery": "請輸入連接埠號、連接埠範圍、PID 或處理程序名稱。",
+    "invalidPid": "PID 格式無效。",
+    "invalidPortRange": "連接埠必須介於 1–65535 之間（單次範圍最多 256 個連接埠）。",
+    "invalidPath": "目標可執行檔路徑無效或不存在。",
+    "openLocationFailed": "無法於檔案總管中定位該檔案。",
+    "serviceNotFound": "找不到指定的 Windows 服務。",
+    "exportWriteFailed": "寫入匯出檔案失敗。"
+  },
+  "settings": {
+    "defaultView": {
+      "title": "預設子檢視",
+      "desc": "進入「連接埠及處理程序管理」模組時預設開啟的分頁。"
+    },
+    "autoRefresh": {
+      "title": "自動重新整理快照",
+      "desc": "視窗可見時依設定間隔自動更新處理程序、連接埠與服務資料。"
+    },
+    "refreshInterval": {
+      "title": "自動重新整理間隔",
+      "desc": "啟用自動重新整理時的輪詢週期。"
+    },
+    "intervals": {
+      "1000": "1 秒",
+      "2000": "2 秒",
+      "3000": "3 秒（預設）",
+      "5000": "5 秒",
+      "10000": "10 秒"
+    },
+    "cpuDisplayMode": {
+      "title": "CPU 占比計算口徑",
+      "desc": "選擇依整機總算力百分比（0–100%）或單核換算顯示。"
+    },
+    "cpuModes": {
+      "total": "整機總算力 (%)",
+      "singleCore": "單核換算 (%)"
+    },
+    "memoryUnit": {
+      "title": "記憶體顯示單位",
+      "desc": "切換二進位單位（MiB / GiB）與十進位單位（MB / GB）。"
+    },
+    "memoryUnits": {
+      "binary": "二進位 (MiB / GiB)",
+      "decimal": "十進位 (MB / GB)"
+    },
+    "showNativeIcons": {
+      "title": "顯示原生應用程式圖示",
+      "desc": "從本機可執行檔擷取並快取真實 Windows 應用程式圖示。"
+    },
+    "watchlistNotifications": {
+      "title": "關注清單狀態通知",
+      "desc": "當關注清單內的處理程序或連接埠狀態變更時發送應用程式內通知。"
+    },
+    "exportExcludeSensitive": {
+      "title": "匯出預設排除命令列",
+      "desc": "匯出 CSV/JSON 時預設排除完整命令列參數，降低憑證外洩風險。"
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "開啟連接埠及處理程序管理",
+      "desc": "切換至連接埠及處理程序管理工作區。"
+    },
+    "portLookup": {
+      "title": "查詢連接埠佔用",
+      "desc": "跳轉至連接埠與處理程序聯合查詢頁面。"
+    },
+    "portDiagnose": {
+      "title": "診斷連接埠繫結衝突 (EADDRINUSE)",
+      "desc": "檢查監聽狀態、TIME_WAIT 殘留與本機繫結探測。"
+    },
+    "connections": {
+      "title": "檢視 TCP / UDP 網路連線",
+      "desc": "檢查作用中 TCP 連線狀態與 UDP 繫結端點。"
+    },
+    "services": {
+      "title": "檢視 Windows 系統服務",
+      "desc": "瀏覽系統服務與關聯宿主程序 PID。"
+    },
+    "refresh": {
+      "title": "立即重新整理處理程序快照",
+      "desc": "立即採集最新處理程序、連接埠與服務清單。"
+    },
+    "pauseRefresh": {
+      "title": "暫停 / 繼續自動重新整理",
+      "desc": "切換目前模組定時採集狀態。"
+    },
+    "search": {
+      "title": "聚焦處理程序與連接埠搜尋框",
+      "desc": "將焦點定位至目前清單搜尋輸入框。"
+    },
+    "openDetails": {
+      "title": "開啟所選處理程序詳細資料",
+      "desc": "展開右側檢查器檢視目前選取 PID 的詳細資訊。"
+    },
+    "openLocation": {
+      "title": "開啟所選處理程序檔案位置",
+      "desc": "於 Windows 檔案總管中選取該可執行檔。"
+    },
+    "terminate": {
+      "title": "終止所選處理程序...",
+      "desc": "開啟二次確認對話框以強制結束目前選取處理程序。"
+    },
+    "terminateTree": {
+      "title": "終止所選處理程序樹...",
+      "desc": "開啟二次確認對話框以終止處理程序及所有子孫處理程序。"
+    },
+    "portRelease": {
+      "title": "釋放被佔用連接埠...",
+      "desc": "進入連接埠診斷與安全釋放流程。"
+    }
+  }
+}

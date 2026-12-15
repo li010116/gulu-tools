@@ -322,6 +322,17 @@ pub fn task_create_dev_sample(
     fail_mode: bool,
     indeterminate: bool,
 ) -> AppResult<TaskItemSnapshot> {
+    if !cfg!(debug_assertions) {
+        let settings_state = app.state::<crate::core::settings::SettingsManagerState>();
+        let dev_enabled = settings_state
+            .snapshot(None)
+            .map(|s| s.developer.developer_mode_enabled)
+            .unwrap_or(false);
+        if !dev_enabled {
+            return Err(AppError::new(ErrorCode::PermissionDenied));
+        }
+    }
+
     let mut guard = state
         .inner
         .lock()

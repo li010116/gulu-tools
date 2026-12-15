@@ -1,0 +1,414 @@
+{
+  "header": {
+    "breadcrumbApp": "Desktop Tools",
+    "title": "元件實驗室",
+    "description": "面向開發者的內建實驗室工作臺，統一整合 Design System、元件即時預覽、屬性調節、Shader、i18n、無障礙與桌面診斷。",
+    "devOnlyBadge": "僅開發模式",
+    "isolatedBadge": "沙盒隔離",
+    "toggleInspector": "屬性檢查器",
+    "toggleBottomPanel": "底部面板",
+    "resetLayout": "重設版面"
+  },
+  "nav": {
+    "searchPlaceholder": "搜尋專區、元件、Token...",
+    "matchingComponents": "符合元件",
+    "favorites": "已釘選收藏"
+  },
+  "groups": {
+    "overview": "實驗室總覽",
+    "foundations": "基礎設計系統",
+    "components": "元件與圖示",
+    "motionMaterials": "動態與材質",
+    "quality": "品質與版面",
+    "runtime": "視窗與效能"
+  },
+  "sections": {
+    "overview": {
+      "title": "實驗室總覽",
+      "description": "彙總註冊元件數量、快捷跳轉入口、收藏元件與最近檢視記錄。"
+    },
+    "tokens": {
+      "title": "設計變數",
+      "description": "檢索並複製色彩、排版、間距、圓角、陰影、密度與材質 CSS 變數目前解析值。"
+    },
+    "themes": {
+      "title": "主題工作室",
+      "description": "在隔離沙盒內預覽亮色、暗色、高對比與品牌強調色，支援明確確認後套用到全域設定。"
+    },
+    "density": {
+      "title": "密度工作室",
+      "description": "對比 Compact / Standard / Comfortable 三段密度及控制項/表格尺寸 Token 變化。"
+    },
+    "uiGallery": {
+      "title": "公共元件庫",
+      "description": "基於註冊表的真實元件 Stories、即時屬性控制、狀態矩陣對比與文件說明。"
+    },
+    "devlGallery": {
+      "title": "Devl 元件目錄",
+      "description": "明確區分已安裝真實原始碼元件與候選未安裝清單，展示來源、轉接器與授權資訊。"
+    },
+    "icons": {
+      "title": "圖示工作室",
+      "description": "Lucide 靜態圖示、Motion 互動動態圖示、語意狀態圖示與玻璃圖示偵錯預覽。"
+    },
+    "motion": {
+      "title": "動態效果工作室",
+      "description": "互動式調節時長、彈簧剛度/阻尼、快速連續中斷測試與 Reduced Motion 無障礙驗證。"
+    },
+    "materials": {
+      "title": "材質工作室",
+      "description": "區分 Solid 不透明工作區、CSS 玻璃、WebGL 折射材質與降級階梯行為預覽。"
+    },
+    "shaders": {
+      "title": "Shader 實驗場",
+      "description": "即時 WebGL 片段著色與 Uniform 參數調節，並在開發模式下提供受限 GLSL 編譯校驗。"
+    },
+    "localization": {
+      "title": "國際化實驗室",
+      "description": "支援獨立語言沙盒切換、偽在地化長文字壓力測試、Intl 格式化與命名空間鍵統計。"
+    },
+    "accessibility": {
+      "title": "無障礙實驗室",
+      "description": "輔助偵測可存取名稱缺失、WCAG 對比度、點擊熱區尺寸警告與對話框焦點恢復。"
+    },
+    "layout": {
+      "title": "版面與 DPI 實驗室",
+      "description": "驗證 SplitPane 分欄比例、窄側邊欄、頁籤溢位、檢查器與長文字換行相容表現。"
+    },
+    "windows": {
+      "title": "視窗實驗室",
+      "description": "檢視多顯示器、原生材質支援狀態，並支援建立與一鍵清理實驗室追蹤的測試視窗。"
+    },
+    "desktop": {
+      "title": "桌面能力與 IPC",
+      "description": "偵錯全域快捷鍵、系統匣、開機自啟安全閘道、通知流與 Rust IPC 通訊橋接。"
+    },
+    "performance": {
+      "title": "效能實驗室",
+      "description": "展示真實 RAF 幀率、Long Tasks、DOM 節點數與 WebGL 遙測，提供有上限的壓力測試臺。"
+    }
+  },
+  "overview": {
+    "heroTitle": "桌面工具箱統一元件與基礎能力實驗臺",
+    "heroDesc": "在與正式應用程式設定完全隔離的沙盒環境中偵錯 Token、元件、Shader 與桌面原生能力。",
+    "devBuildBadge": "開發建置",
+    "unlockedBadge": "開發者模式已解鎖",
+    "isolationBadge": "不影響正式設定",
+    "metrics": {
+      "registeredComponents": "已註冊元件項目",
+      "registeredSub": "真實 UI 與 Devl 展示",
+      "devlInstalled": "Devl 已安裝",
+      "devlSub": "官方原始碼註冊安裝",
+      "studios": "實驗專區",
+      "studiosSub": "涵蓋全基礎系統能力",
+      "plannedModules": "未來保留元件",
+      "plannedSub": "留待 TASK-015+ 按需引入"
+    },
+    "quickJumpTitle": "快捷直達",
+    "favoritesTitle": "已釘選元件",
+    "recentTitle": "最近檢視"
+  },
+  "toolbar": {
+    "theme": "預覽主題",
+    "themes": {
+      "inherit": "主題: 繼承應用",
+      "light": "亮色",
+      "dark": "暗色",
+      "high-contrast": "高對比"
+    },
+    "density": "預覽密度",
+    "densities": {
+      "inherit": "密度: 繼承應用",
+      "compact": "緊湊",
+      "standard": "標準",
+      "comfortable": "寬鬆"
+    },
+    "locale": "預覽語言",
+    "locales": {
+      "inherit": "語言: 繼承應用",
+      "zh-CN": "简体中文",
+      "zh-TW": "繁體中文",
+      "en-US": "English",
+      "pseudo": "偽在地化"
+    },
+    "motion": "預覽動態",
+    "motions": {
+      "inherit": "動態: 繼承應用",
+      "full": "完整動態",
+      "reduced": "精簡動態",
+      "off": "關閉動態"
+    },
+    "material": "預覽材質",
+    "materials": {
+      "inherit": "材質: 繼承應用",
+      "solid": "Solid 不透明",
+      "css-glass": "CSS 玻璃",
+      "glsl-glass": "GLSL 玻璃"
+    },
+    "viewport": "預覽檢視區",
+    "viewports": {
+      "auto": "自適應容器",
+      "800x600": "800 × 600",
+      "1024x768": "1024 × 768",
+      "1280x800": "1280 × 800",
+      "1440x900": "1440 × 900",
+      "1920x1080": "1920 × 1080",
+      "custom": "自訂"
+    },
+    "customWidth": "自訂寬度",
+    "customHeight": "自訂高度",
+    "background": "畫布背景",
+    "backgrounds": {
+      "app-canvas": "應用程式背景",
+      "solid": "純色表面",
+      "grid": "格線背景",
+      "checkerboard": "棋盤格背景",
+      "gradient": "漸層背景",
+      "local-image": "本機測試紋理"
+    },
+    "boundaries": "切換元件邊界線",
+    "boundariesShort": "邊界",
+    "grid": "切換 8px 版面格線",
+    "gridShort": "格線",
+    "remount": "重新掛載目前預覽",
+    "remountShort": "重掛載",
+    "savePreset": "儲存目前沙盒預設",
+    "savePresetShort": "儲存預設",
+    "saved": "已儲存",
+    "resetSandbox": "重設沙盒環境",
+    "resetShort": "重設",
+    "fullscreen": "全螢幕預覽",
+    "exitFullscreen": "結束全螢幕"
+  },
+  "sandbox": {
+    "isolationHint": "沙盒切換僅作用於目前預覽容器，絕不修改應用程式正式組態與永續化設定。",
+    "previewContainer": "容器尺寸",
+    "windowSize": "視窗尺寸",
+    "monitorScale": "縮放倍率"
+  },
+  "tokens": {
+    "searchPlaceholder": "依 CSS 變數名稱或用途篩選...",
+    "copyValue": "複製 Token 變數名稱",
+    "categories": {
+      "all": "全部變數",
+      "color": "色彩",
+      "typography": "排版",
+      "spacing": "間距",
+      "radius-border": "圓角與描邊",
+      "shadow-z": "陰影與層級",
+      "density": "密度尺寸",
+      "icon-motion-material": "圖示 / 動態 / 材質"
+    }
+  },
+  "themeStudio": {
+    "isolatedTitle": "沙盒主題預覽已啟用",
+    "isolatedDesc": "此處偵錯僅影響實驗室預覽；點擊右側按鈕並在確認後才會寫入正式全域主題設定。",
+    "accentTesterLabel": "預覽品牌強調色",
+    "resetPreview": "重設預覽色",
+    "copyConfig": "複製主題設定",
+    "applyToApp": "套用到全域設定",
+    "applyConfirmTitle": "確認將預覽主題寫入正式應用程式設定？",
+    "applyConfirmDesc": "這將覆寫目前全域永續化的主題與強調色偏好設定，並同步至所有已開啟視窗。"
+  },
+  "densityStudio": {
+    "localTunerTitle": "局部密度變數調節器",
+    "localTunerDesc": "僅在目前沙盒容器內預覽間距與字號變數覆寫，嚴禁透過縮放整個視窗模擬密度。",
+    "resetTuner": "重設調節"
+  },
+  "canvas": {
+    "favorite": "釘選元件",
+    "favorited": "已釘選",
+    "storiesLabel": "Stories 變體",
+    "tabs": {
+      "canvas": "即時預覽",
+      "stateMatrix": "狀態矩陣",
+      "planned": "保留元件清單"
+    },
+    "matrixNoticeTitle": "真實狀態與視覺模擬區分說明",
+    "matrixNoticeDesc": "矩陣中明確區分可直接切換的真實互動屬性與用於對比 Token 表現的模擬狀態樣式。",
+    "realStateBadge": "真實狀態",
+    "simulatedVisualBadge": "視覺模擬",
+    "plannedDesc": "以下重型專業元件將在對應業務模組任務按需安裝，目前嚴禁提前引入。"
+  },
+  "controlsPanel": {
+    "count": "{{count}} 個參數",
+    "noControls": "目前檢視尚未註冊可調屬性控制項。",
+    "resetProps": "重設屬性",
+    "copyProps": "複製 Props JSON",
+    "exportProps": "匯出設定"
+  },
+  "inspector": {
+    "title": "檢查器",
+    "sourcePath": "原始碼路徑",
+    "license": "授權條款",
+    "status": "開發狀態",
+    "sandboxStateTitle": "目前沙盒環境參數",
+    "savedPresets": "已儲存沙盒預設"
+  },
+  "bottomPanel": {
+    "selectComponentHint": "請在「公共元件庫」中選擇元件，以檢視對應的程式碼範例與序列化屬性。",
+    "tabs": {
+      "code": "程式碼範例",
+      "props": "屬性載荷",
+      "docs": "文件與無障礙",
+      "diagnostics": "執行診斷"
+    }
+  },
+  "docsPanel": {
+    "useCases": "適用場景",
+    "limitations": "已知限制",
+    "accessibility": "無障礙與鍵盤互動",
+    "dependencies": "核心相依性",
+    "license": "來源與授權",
+    "matrixSupport": "主題 / 密度 / 國際化相容"
+  },
+  "devlGallery": {
+    "installedTitle": "已安裝 Devl 真實元件",
+    "installedBadge": "已安裝",
+    "notInstalledBadge": "候選未安裝",
+    "source": "原始碼路徑",
+    "adapters": "系統適配",
+    "dependencies": "相依項目",
+    "limitations": "使用限制",
+    "usedIn": "已接入位置",
+    "openInCanvas": "在畫布中偵錯",
+    "candidatesTitle": "Devl 候選元件清單（未安裝）",
+    "candidatesDesc": "索引自 devl-catalog.md，僅作技術選型參考，將在對應業務任務啟動時按需安裝。"
+  },
+  "icons": {
+    "bannerTitle": "統一圖示系統工作臺",
+    "bannerDescription": "彙整 Lucide 靜態圖示、Motion 驅動 AnimatedIcon、語意 StatusIcon 與 GlassIcon / Jiggicon 轉接器。",
+    "motionActive": "動態效果開啟",
+    "reducedActive": "已啟用減動態效果"
+  },
+  "motionStudio": {
+    "playgroundTitle": "互動式動態參數測試臺",
+    "playgroundDesc": "即時調節過渡時長、彈簧剛度/阻尼參數，並支援連續中斷觸發與 Reduced Motion 降級預覽。",
+    "replay": "重播",
+    "pause": "暫停",
+    "resume": "繼續",
+    "interruptTest": "連續中斷測試",
+    "triggerToggle": "切換目標狀態",
+    "reducedToggle": "模擬減動態效果",
+    "easing": "緩動曲線",
+    "resetParams": "重設參數",
+    "copyConfig": "複製動態設定"
+  },
+  "materials": {
+    "bannerTitle": "統一玻璃與材質工作臺",
+    "bannerDescription": "嚴格區分 Solid 不透明資料區、CSS 玻璃、WebGL 紋理折射與 Windows DWM 原生能力邊界。"
+  },
+  "shaderLab": {
+    "uniformsTitle": "Shader Uniform 參數",
+    "pause": "暫停算繪",
+    "resume": "恢復算繪",
+    "pausedBadge": "已暫停",
+    "reset": "重設預設值",
+    "editorTitle": "受限片段著色器編輯校驗（僅開發模式）",
+    "editorDesc": "在獨立 WebGL 上下文中校驗並試編譯 Fragment GLSL，絕不影響全域材質引擎。",
+    "validateCompile": "編譯並預覽",
+    "compiledOk": "片段著色器編譯通過。",
+    "compileError": "Shader 編譯失敗"
+  },
+  "actions": {
+    "copySnippet": "複製引入片段"
+  },
+  "localization": {
+    "sandboxTitle": "獨立語言與偽在地化壓力測試臺",
+    "sandboxDescription": "在沙盒內切換語言或偽在地化模式檢查超長文字截斷與換行，絕不變更正式語言設定。",
+    "formatterBench": "Intl 格式化即時驗證",
+    "dateLabel": "日期時間",
+    "relativeLabel": "相對時間",
+    "numberLabel": "在地化數字",
+    "iecSiLabel": "IEC 與 SI 檔案大小",
+    "rateLabel": "位元組與位元網路速率",
+    "cyclePayload": "切換樣本大小",
+    "cycleRate": "切換速率樣本",
+    "pseudoPreviewTitle": "偽在地化文字膨脹預覽",
+    "namespaceInventory": "已註冊命名空間鍵清單",
+    "colNamespace": "命名空間",
+    "colStatus": "載入狀態",
+    "loaded": "已載入",
+    "lazyPending": "按需 / 未載入"
+  },
+  "accessibility": {
+    "title": "無障礙與對比度輔助偵測",
+    "description": "輔助偵測沙盒 DOM 元素的可存取名稱、WCAG 對比度、點擊目標尺寸及焦點恢復行為。",
+    "toggleHighContrast": "高對比度",
+    "toggleDarkCheck": "暗色檢查",
+    "runScan": "掃描目前沙盒",
+    "focusableNodes": "可聚焦節點數",
+    "findingsCount": "待檢查警示",
+    "lastFocused": "最近聚焦元素",
+    "focusRestoreTestTitle": "Dialog 焦點捕獲與恢復驗證",
+    "openFocusDialog": "開啟焦點恢復驗證對話框",
+    "focusDialogTitle": "焦點恢復測試對話框",
+    "focusDialogDescription": "關閉此對話框時，鍵盤焦點必須準確返回到觸發按鈕上。",
+    "disclaimer": "自動化 DOM 與對比度檢查僅作為輔助工具，不能取代真實鍵盤導覽與 Windows 朗讀程式測試。",
+    "contrastTableTitle": "即時計算對比度探測",
+    "colPair": "色彩組合",
+    "colRatio": "實測對比度",
+    "colResult": "WCAG AA (4.5:1)",
+    "pairs": {
+      "primaryText": "主文字 / 背景表面",
+      "mutedText": "次要文字 / 背景表面",
+      "primaryAction": "主按鈕文字 / 主按鈕底色"
+    },
+    "scanResultsTitle": "沙盒 DOM 掃描結果",
+    "noFindings": "目前檢視未偵測到缺少可存取名稱或小於 24px 的互動控制項。",
+    "colCategory": "偵測項目",
+    "colElement": "標籤",
+    "colDetail": "詳細資料"
+  },
+  "layout": {
+    "title": "工作區版面與 DPI 模擬器",
+    "description": "測試 SplitPane 分欄拖曳、窄側邊欄、WorkspaceTabs 溢位、檢查器與超長文案換行。",
+    "narrowSidebar": "緊湊頂欄 / 窄導覽",
+    "longTextOverflow": "超長文案溢位壓力",
+    "showInspector": "顯示範例檢查器",
+    "showBottomPanel": "顯示底部面板",
+    "dpiDisclaimer": "檢視區預設僅控制預覽容器尺寸，真實的 Windows 系統 DPI 縮放請以原生顯示器實測為準。",
+    "samplePageTitle": "桌面模組工作區範例",
+    "samplePageDesc": "支援窄視窗與多語言文字膨脹的桌面分欄工具殼結構。",
+    "toggleInspector": "切換檢查器",
+    "mockNav": "模組導覽",
+    "mainCanvas": "主工作畫布",
+    "mainCanvasHint": "拖曳任意 SplitPane 分隔條驗證自適應摺疊與防裁剪效果。",
+    "sampleInspector": "詳情檢查器",
+    "inspectorBody": "所選物件的屬性詳情、診斷資訊與上下文操作展示在此區域。"
+  },
+  "windows": {
+    "labBannerTitle": "可追蹤開發測試視窗管理",
+    "labBannerDesc": "建立獨立開發測試浮窗並自動記錄標籤，離開頁面或點擊按鈕即可統一銷毀釋放。",
+    "trackedCount": "已追蹤 {{count}} 個測試視窗",
+    "spawnTrackedWindow": "建立測試視窗",
+    "cleanupTracked": "清理全部測試視窗"
+  },
+  "desktop": {
+    "safetyTitle": "桌面整合與開機自啟安全保護",
+    "safetyDescription": "Component Lab 開啟或預覽時絕不自動修改系統開機自啟，僅在明確操作開關時執行真實註冊。"
+  },
+  "performance": {
+    "title": "執行階段遙測與受控壓力測試臺",
+    "description": "展示真實 requestAnimationFrame 幀率、Long Tasks、DOM 節點數與 WebGL 引擎統計。",
+    "realTelemetryBadge": "僅展示真實測量值",
+    "resetCounters": "歸零 Long Tasks",
+    "fps": "實測 FPS",
+    "frameTime": "幀耗時",
+    "longTasks": "長任務數",
+    "domNodes": "DOM 節點數",
+    "jsHeap": "JS 堆積記憶體",
+    "webglSurfaces": "WebGL 表面數",
+    "unavailable": "目前環境不可用",
+    "windowsCount": "作用中視窗 {{count}}",
+    "tasksCount": "背景任務 {{count}}",
+    "noFakeHardwareNotice": "不偽造系統 CPU/GPU/VRAM 佔用資料，真實硬體指標將在 TASK-016 接入。",
+    "stressBenchTitle": "有上限的算繪壓力測試臺",
+    "startStress": "啟動壓力測試",
+    "stopStress": "停止並清空",
+    "stressType": "測試元件類型",
+    "itemCount": "執行個體數量",
+    "autoTick": "定時數值更新 (350ms)",
+    "stressIdleHint": "目前空閒 — 點擊啟動最多掛載 {{max}} 個受控執行個體；切換頁面將自動清理計時器。"
+  }
+}

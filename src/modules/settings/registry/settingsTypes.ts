@@ -40,6 +40,7 @@ export interface SettingDescriptor {
   readonly descriptionKey: string;
   readonly valueType: SettingValueType;
   readonly defaultValue: unknown;
+  readonly options?: readonly { readonly value: string | number; readonly labelKey: string }[];
   readonly applyMode: SettingApplyMode;
   readonly requiresPermission?: boolean;
   readonly sensitive?: boolean;

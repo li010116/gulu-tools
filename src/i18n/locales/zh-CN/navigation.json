@@ -21,7 +21,7 @@
     "capture": "截图录屏",
     "settings": "全局设置",
     "about": "关于应用",
-    "devtools": "组件与窗口实验室",
+    "devtools": "组件实验室",
     "ipc": "IPC 通信",
     "designSystem": "设计系统",
     "themeWindow": "主题同步验证",
@@ -38,7 +38,7 @@
     "capture": "区域/窗口截图、画笔标注以及本地录屏控制浮窗。",
     "settings": "统一外观主题、多语言区域、界面密度、动效模式与玻璃材质设置。",
     "about": "查看应用运行时版本、操作系统架构与多显示器窗口环境信息。",
-    "devtools": "聚合窗口管理预览、Design System、材质实验室、动效、图标与 IPC 诊断。"
+    "devtools": "集成 Design System、组件工作台、实时属性、Shader、动效、无障碍与桌面能力实验。"
   },
   "titlebar": {
     "commandEntry": "快速搜索模块或命令...",
@@ -112,6 +112,7 @@
     "openDevtools": "开发实验室",
     "resetLayout": "重置布局",
     "shellReadyBadge": "主框架就绪",
+    "activeBadge": "已就绪",
     "pinnedTitle": "收藏工具",
     "pinnedEmpty": "右键侧边栏模块或点击下方收藏按钮，即可将常用工具固定到此处。",
     "recentTitle": "最近访问",

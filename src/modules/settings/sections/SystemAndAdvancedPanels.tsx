@@ -516,6 +516,8 @@ export function DataStoragePanel({
 export function ModuleSettingsPanel(): ReactElement {
   const { t } = useTranslation('settingsCenter');
   const contributions = getRegisteredModuleContributions();
+  const moduleSettingsMap = useSettingsStore((s) => s.moduleSettings);
+  const updateModuleConfig = useSettingsStore((s) => s.updateModuleConfig);
 
   return (
     <div className="space-y-(--dt-space-section)">
@@ -524,6 +526,89 @@ export function ModuleSettingsPanel(): ReactElement {
         <AlertTitle>{t('modules.registryTitle')}</AlertTitle>
         <AlertDescription>{t('modules.registryDesc')}</AlertDescription>
       </Alert>
+
+      {contributions
+        .filter((item) => item.implemented && item.settings.length > 0)
+        .map((item) => {
+          const currentMap =
+            moduleSettingsMap[item.moduleId] && typeof moduleSettingsMap[item.moduleId] === 'object'
+              ? (moduleSettingsMap[item.moduleId] as Record<string, unknown>)
+              : {};
+
+          const patchField = (settingKey: string, value: unknown) => {
+            const fieldName = settingKey.startsWith(`${item.moduleId}.`)
+              ? settingKey.slice(item.moduleId.length + 1)
+              : settingKey;
+            void updateModuleConfig(item.moduleId, {
+              ...currentMap,
+              [fieldName]: value,
+            });
+          };
+
+          return (
+            <SettingSection
+              description={translateDynamicKey(item.descriptionKey)}
+              key={`active-${item.moduleId}`}
+              title={translateDynamicKey(item.titleKey)}
+            >
+              {item.settings.map((desc) => {
+                const fieldName = desc.key.startsWith(`${item.moduleId}.`)
+                  ? desc.key.slice(item.moduleId.length + 1)
+                  : desc.key;
+                const currentValue =
+                  currentMap[fieldName] !== undefined ? currentMap[fieldName] : desc.defaultValue;
+                const isModified = currentValue !== desc.defaultValue;
+
+                return (
+                  <SettingRow
+                    description={translateDynamicKey(desc.descriptionKey)}
+                    id={`setting-${item.moduleId}-${fieldName}`}
+                    key={desc.key}
+                    modified={isModified}
+                    onReset={() => patchField(desc.key, desc.defaultValue)}
+                    title={translateDynamicKey(desc.titleKey)}
+                  >
+                    {desc.valueType === 'boolean' ? (
+                      <Switch
+                        checked={Boolean(currentValue)}
+                        onCheckedChange={(checked) => patchField(desc.key, checked)}
+                      />
+                    ) : desc.valueType === 'enum' && desc.options ? (
+                      <Select
+                        onValueChange={(val) => {
+                          if (!val) return;
+                          const matched = desc.options?.find((opt) => String(opt.value) === val);
+                          patchField(desc.key, matched ? matched.value : val);
+                        }}
+                        value={String(currentValue)}
+                      >
+                        <SelectTrigger className="w-44" size="sm">
+                          <SelectValue>
+                            {(() => {
+                              const matched = desc.options?.find(
+                                (opt) => String(opt.value) === String(currentValue),
+                              );
+                              return matched
+                                ? translateDynamicKey(matched.labelKey)
+                                : String(currentValue);
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {desc.options.map((opt) => (
+                            <SelectItem key={String(opt.value)} value={String(opt.value)}>
+                              {translateDynamicKey(opt.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    ) : null}
+                  </SettingRow>
+                );
+              })}
+            </SettingSection>
+          );
+        })}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {contributions.map((item) => (
