@@ -14,6 +14,8 @@ export type AppEventName =
   | 'app:window-focused'
   | 'app:window-state-changed'
   | 'monitor:snapshot'
+  | 'monitor:sample'
+  | 'monitor:alert'
   | 'frp:status-changed'
   | 'clipboard:changed';
 

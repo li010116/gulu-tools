@@ -19,6 +19,8 @@ pub const EVENT_HIDDEN_TO_TRAY: &str = "app:window-hidden-to-tray";
 pub const EVENT_TASK_UPDATED: &str = "app:task-updated";
 pub const EVENT_SERVICE_UPDATED: &str = "app:service-updated";
 pub const EVENT_COMMAND_TRIGGERED: &str = "app:command-triggered";
+pub const EVENT_MONITOR_SAMPLE: &str = "monitor:sample";
+pub const EVENT_MONITOR_ALERT: &str = "monitor:alert";
 
 /// Typed event payload envelope aligned with frontend event protocol.
 #[derive(Debug, Clone, Serialize)]

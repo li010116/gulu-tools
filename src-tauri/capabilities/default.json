@@ -9,6 +9,7 @@
     "dev-*",
     "launcher",
     "clipboard",
+    "floating-monitor",
     "theme-sync-preview",
     "locale-sync-preview"
   ],

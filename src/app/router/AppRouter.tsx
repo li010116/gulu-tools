@@ -27,6 +27,16 @@ const LazyProcessPage = lazy(async () => {
   return { default: mod.ProcessPage };
 });
 
+const LazyMonitorPage = lazy(async () => {
+  const mod = await import('@/modules/monitor');
+  return { default: mod.MonitorPage };
+});
+
+const LazyFloatingMonitorPage = lazy(async () => {
+  const mod = await import('@/modules/monitor');
+  return { default: mod.FloatingMonitorPage };
+});
+
 function DevOnlyRoute({ children }: { readonly children: ReactElement }): ReactElement {
   const developerModeEnabled = useSettingsStore((s) => s.developer.developerModeEnabled);
   if (!isDeveloperRoutesAllowed(developerModeEnabled)) {
@@ -51,6 +61,14 @@ export function AppRouter(): ReactElement {
       <Route path="/utility-window" element={<UtilityWindowPage />} />
       <Route path="/theme-window" element={<ThemeSyncWindowPage />} />
       <Route path="/i18n-window" element={<LocaleSyncWindowPage />} />
+      <Route
+        path="/floating-monitor"
+        element={
+          <Suspense fallback={<LoadingState />}>
+            <LazyFloatingMonitorPage />
+          </Suspense>
+        }
+      />
 
       {/* Main Desktop App Shell */}
       <Route element={<AppShell />}>
@@ -66,7 +84,14 @@ export function AppRouter(): ReactElement {
             </Suspense>
           }
         />
-        <Route path="monitor" element={<ModulePlaceholderPage moduleId="monitor" />} />
+        <Route
+          path="monitor"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazyMonitorPage />
+            </Suspense>
+          }
+        />
         <Route path="frp" element={<ModulePlaceholderPage moduleId="frp" />} />
         <Route path="api" element={<ModulePlaceholderPage moduleId="api" />} />
         <Route path="clipboard" element={<ModulePlaceholderPage moduleId="clipboard" />} />

@@ -234,9 +234,10 @@ impl LocaleManagerState {
 pub fn apply_native_chrome_locale_to_window(window: &WebviewWindow, locale: SupportedLocale) {
     let labels = NativeChromeLabels::for_locale(locale);
     let title = match window.label() {
+        crate::core::window::MAIN_WINDOW_LABEL => labels.main_window_title,
         THEME_PREVIEW_WINDOW_LABEL => labels.theme_preview_window_title,
         LOCALE_PREVIEW_WINDOW_LABEL => labels.locale_preview_window_title,
-        _ => labels.main_window_title,
+        _ => return,
     };
 
     if let Err(err) = window.set_title(title) {

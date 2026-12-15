@@ -140,6 +140,10 @@ pub fn request_clean_exit(app: &AppHandle, force: bool) {
         tasks.cancel_all_for_exit();
     }
 
+    if let Some(monitor) = app.try_state::<crate::modules::monitor::MonitorModuleState>() {
+        monitor.shutdown();
+    }
+
     unregister_all_global_shortcuts(app);
     destroy_system_tray(app);
 
@@ -258,6 +262,10 @@ pub fn run() {
             app.manage(task_state);
             app.manage(lifecycle_state);
             app.manage(crate::modules::process::ProcessModuleState::default());
+            app.manage(crate::modules::monitor::MonitorModuleState::default());
+            if let Some(mon) = app.try_state::<crate::modules::monitor::MonitorModuleState>() {
+                mon.initialize(app.handle());
+            }
 
             let tray_status = ensure_system_tray(app.handle(), general_prefs.tray_enabled);
             if let Some(shortcuts) = app.try_state::<ShortcutManagerState>() {
@@ -499,6 +507,7 @@ pub fn run() {
             crate::core::window::window_minimize,
             crate::core::window::window_toggle_maximize,
             crate::core::window::window_set_always_on_top,
+            crate::core::window::window_set_ignore_cursor_events,
             crate::core::window::window_set_bounds,
             crate::core::window::window_get_state,
             crate::core::window::window_list,
@@ -561,6 +570,33 @@ pub fn run() {
             crate::modules::process::commands::process_list_operations,
             crate::modules::process::commands::process_clear_operations,
             crate::modules::process::commands::process_export_data,
+            crate::modules::monitor::commands::monitor_get_static_info,
+            crate::modules::monitor::commands::monitor_get_snapshot,
+            crate::modules::monitor::commands::monitor_set_subscription,
+            crate::modules::monitor::commands::monitor_remove_subscription,
+            crate::modules::monitor::commands::monitor_configure_runtime,
+            crate::modules::monitor::commands::monitor_query_history,
+            crate::modules::monitor::commands::monitor_query_traffic_summary,
+            crate::modules::monitor::commands::monitor_get_db_stats,
+            crate::modules::monitor::commands::monitor_clear_history,
+            crate::modules::monitor::commands::monitor_export_report,
+            crate::modules::monitor::commands::monitor_list_alert_rules,
+            crate::modules::monitor::commands::monitor_upsert_alert_rule,
+            crate::modules::monitor::commands::monitor_delete_alert_rule,
+            crate::modules::monitor::commands::monitor_list_alert_history,
+            crate::modules::monitor::commands::monitor_acknowledge_alert,
+            crate::modules::monitor::commands::monitor_clear_alert_history,
+            crate::modules::monitor::commands::monitor_list_quality_targets,
+            crate::modules::monitor::commands::monitor_upsert_quality_target,
+            crate::modules::monitor::commands::monitor_delete_quality_target,
+            crate::modules::monitor::commands::monitor_get_network_route_overview,
+            crate::modules::monitor::commands::monitor_resolve_best_route,
+            crate::modules::monitor::commands::monitor_run_ping,
+            crate::modules::monitor::commands::monitor_run_tcp_check,
+            crate::modules::monitor::commands::monitor_run_dns_lookup,
+            crate::modules::monitor::commands::monitor_run_traceroute,
+            crate::modules::monitor::commands::monitor_cancel_diagnostic,
+            crate::modules::monitor::commands::monitor_get_performance_telemetry,
             app_request_exit,
             app_get_lifecycle_status,
         ]);

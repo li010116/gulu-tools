@@ -1,0 +1,323 @@
+{
+  "availability": {
+    "available": "Available",
+    "zero": "0",
+    "firstSample": "Sampling…",
+    "unavailable": "Unavailable",
+    "unsupportedHardware": "Unsupported",
+    "permissionDenied": "Permission required",
+    "collectionFailed": "Collection failed",
+    "deviceDisconnected": "Disconnected",
+    "stale": "Stale"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "cpuGpu": "CPU & GPU",
+    "memoryStorage": "Memory & Disk",
+    "network": "Network & Traffic",
+    "hardware": "Hardware & Power",
+    "diagnostics": "Diagnostics",
+    "historyAlerts": "History & Alerts"
+  },
+  "intervals": {
+    "500": "500 ms",
+    "1000": "1 s",
+    "2000": "2 s",
+    "5000": "5 s"
+  },
+  "retention": {
+    "7": "7 days",
+    "14": "14 days",
+    "30": "30 days",
+    "90": "90 days"
+  },
+  "actions": {
+    "resume": "Resume",
+    "pause": "Pause",
+    "refresh": "Refresh",
+    "floatingWindow": "Floating Monitor",
+    "inspect": "Inspect",
+    "openProcessManager": "Process Manager",
+    "viewConnections": "Active Connections",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "runtime": {
+    "browserTitle": "Desktop Runtime Required for Native Telemetry",
+    "browserDesc": "Browser preview does not expose Windows PDH, DXGI, SMBIOS, or ICMP probes. Run inside the Tauri desktop app for live system data."
+  },
+  "overview": {
+    "cpuCard": "CPU",
+    "total": "Total",
+    "cores": "{{physical}}P / {{logical}}L",
+    "uptime": "Uptime",
+    "memoryCard": "Memory",
+    "physical": "In Use",
+    "available": "Available",
+    "committed": "Committed",
+    "gpuCard": "GPU",
+    "compute": "Engine",
+    "networkCard": "Network",
+    "cpuAndMemTrend": "CPU & Memory Trend",
+    "collectorTiming": "Collector {{ms}}",
+    "storageAndSystem": "Storage & Host Summary",
+    "processes": "Processes",
+    "sockets": "TCP Sockets",
+    "listening": "listening",
+    "established": "established",
+    "topCpuProcesses": "Top CPU Processes",
+    "self": "Self",
+    "topMemoryProcesses": "Top Memory Processes"
+  },
+  "cpu": {
+    "realtimeChart": "CPU Utilization Breakdown",
+    "specsAndBreakdown": "Processor Specifications",
+    "total": "Total",
+    "user": "User",
+    "kernel": "Kernel",
+    "model": "Model",
+    "topology": "Cores / Threads",
+    "frequency": "Frequency",
+    "base": "base",
+    "utility": "Processor Utility",
+    "dpcInterrupt": "DPC / Interrupt",
+    "caches": "L1 / L2 / L3 Cache",
+    "virtualization": "Firmware Virtualization",
+    "perCoreTitle": "Logical Processor Utilization"
+  },
+  "gpu": {
+    "title": "GPU Telemetry",
+    "noneDetected": "No DXGI graphics adapter detected",
+    "vram": "Dedicated VRAM",
+    "details": "Adapter Details",
+    "vendor": "Vendor",
+    "sharedMem": "Shared Memory",
+    "temperature": "Temperature",
+    "power": "Power Draw",
+    "clocks": "Core / Mem Clock",
+    "driver": "Driver Version"
+  },
+  "memory": {
+    "compositionAndTrend": "Physical Memory Composition & Trend",
+    "inUse": "Process In Use",
+    "kernel": "Kernel Pools",
+    "cached": "Standby / Cache",
+    "available": "Available",
+    "details": "Memory & Commit Details",
+    "totalPhysical": "Total Physical",
+    "commitCharge": "Committed",
+    "commitPeak": "Commit Peak",
+    "pageFile": "Page File",
+    "pools": "Paged / Non-paged",
+    "hardwareReserved": "Hardware Reserved",
+    "dimmSlots": "SMBIOS Physical Memory Modules (Type 17)",
+    "locator": "Slot",
+    "type": "Type",
+    "capacity": "Capacity",
+    "speed": "Speed",
+    "manufacturer": "Manufacturer",
+    "emptySlot": "Empty"
+  },
+  "storage": {
+    "readWrite": "Disk Read / Write",
+    "peakActive": "Peak Disk Active",
+    "ioTrend": "Physical Disk Throughput",
+    "read": "Read",
+    "write": "Write",
+    "physicalDisks": "Physical Disks",
+    "active": "Active",
+    "latency": "Avg Latency",
+    "logicalVolumes": "Logical Volumes",
+    "freeOf": "free of"
+  },
+  "network": {
+    "noActiveAdapter": "No active physical adapter",
+    "upload": "Upload",
+    "download": "Download",
+    "throughputTrend": "Real-time Network Throughput",
+    "trafficSummary": "Recorded Adapter Traffic",
+    "gapsDetected": "App offline gaps",
+    "todayDown": "Today Download",
+    "todayUp": "Today Upload",
+    "monthDown": "Month Download",
+    "monthUp": "Month Upload",
+    "trafficAccuracyNote": "Traffic totals accumulate from Windows interface byte counters while Desktop Tools is running.",
+    "adapters": "Network Adapters",
+    "showVirtual": "Show virtual/loopback",
+    "adapterDetails": "Adapter Details",
+    "description": "Description",
+    "gateways": "Gateways",
+    "linkSpeedMtu": "Link / MTU",
+    "sessionCounters": "OS Boot Totals",
+    "signal": "Signal",
+    "routingAndHosts": "Routing Table & Hosts (Read-Only)",
+    "routesTab": "Routes",
+    "hostsTab": "Hosts",
+    "family": "Family",
+    "destination": "Destination",
+    "nextHop": "Next Hop",
+    "ifIndex": "IF#",
+    "metric": "Metric",
+    "hostnames": "Hostnames",
+    "line": "Line"
+  },
+  "hardware": {
+    "systemBoard": "System, Motherboard & BIOS",
+    "hostName": "Host Name",
+    "os": "Operating System",
+    "systemModel": "System Model",
+    "motherboard": "Motherboard"
+  },
+  "power": {
+    "title": "Power & Battery",
+    "acDesktop": "AC Power (Desktop)",
+    "acLine": "Power Source",
+    "acOnline": "AC Connected",
+    "onBattery": "On Battery",
+    "estimatedTime": "Estimated Remaining",
+    "capacity": "Remaining / Full Capacity",
+    "chargeRate": "Charge / Discharge Rate",
+    "desktopNoBattery": "No system battery detected on this Windows machine.",
+    "queryFailed": "Failed to query Windows power status.",
+    "osEstimateNote": "Power readings reflect Windows Battery Status and ACPI estimates.",
+    "status": {
+      "charging": "Charging",
+      "discharging": "Discharging",
+      "acFull": "AC / Charged",
+      "idle": "Idle",
+      "noBattery": "No Battery",
+      "unknown": "Unknown"
+    }
+  },
+  "sensors": {
+    "title": "Hardware Sensors",
+    "noKernelDriverNote": "CPU package temperatures and motherboard fans require a vendor or signed kernel sensor driver; Desktop Tools runs without unverified drivers."
+  },
+  "diag": {
+    "pingTitle": "ICMP Ping Probe",
+    "hostPlaceholder": "IP or hostname (e.g. 127.0.0.1)",
+    "runPing": "Ping",
+    "loss": "Loss",
+    "tcpAndRouteTitle": "TCP Port & Best Route Check",
+    "tcpPortCheck": "TCP Connect Check",
+    "checkPort": "Check Port",
+    "reachable": "Connected",
+    "unreachable": "Failed",
+    "bestRouteLookup": "Windows Best Route Lookup",
+    "resolveRoute": "Resolve",
+    "dnsTitle": "DNS Lookup (RFC 1035)",
+    "customDnsPlaceholder": "Custom DNS (optional)",
+    "lookupDns": "Query",
+    "dnsName": "Name",
+    "dnsType": "Type",
+    "dnsValue": "Data",
+    "tracerouteTitle": "ICMP Traceroute",
+    "runTraceroute": "Trace"
+  },
+  "quality": {
+    "title": "Custom Network Quality Targets",
+    "note": "Disabled by default until you add targets (min 5s interval).",
+    "labelPlaceholder": "Label",
+    "addTarget": "Add Target",
+    "empty": "No custom monitoring targets configured."
+  },
+  "history": {
+    "title": "Historical Metrics Explorer",
+    "clear": "Clear",
+    "granularity": "Granularity",
+    "dbSize": "DB Size",
+    "rows": "{{raw}} raw · {{rollup}} rolled-up",
+    "noSamplesYet": "No samples recorded in this range yet.",
+    "clearConfirmTitle": "Clear Monitor History Database?",
+    "clearConfirmDesc": "All stored time-series samples and daily network traffic records will be permanently deleted."
+  },
+  "export": {
+    "redact": "Redact host/IP/SSID",
+    "doneTitle": "Monitor Report Exported",
+    "doneDesc": "Saved {{count}} records to {{path}}"
+  },
+  "alerts": {
+    "rulesTitle": "Alert Rules",
+    "ruleNamePlaceholder": "Rule name",
+    "durationSec": "Breach duration (seconds)",
+    "addRule": "Add Rule",
+    "noRules": "No alert rules configured.",
+    "historyTitle": "Alert Event History",
+    "ackAll": "Acknowledge All",
+    "noEvents": "No alert events recorded.",
+    "ack": "Ack",
+    "severity": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "states": {
+      "normal": "Normal",
+      "pending": "Pending",
+      "firing": "Firing",
+      "recovering": "Recovering",
+      "recovered": "Recovered",
+      "unknown": "Unknown",
+      "disabled": "Disabled"
+    },
+    "metrics": {
+      "cpu_usage": "CPU Usage (%)",
+      "memory_usage": "Memory Usage (%)",
+      "gpu_usage": "GPU Usage (%)",
+      "gpu_temp": "GPU Temp (°C)",
+      "disk_active": "Max Disk Active (%)",
+      "disk_free_min_pct": "Min Volume Free (%)",
+      "net_up_mbps": "Net Upload (Mbps)",
+      "net_down_mbps": "Net Download (Mbps)",
+      "battery_pct": "Battery Level (%)"
+    }
+  },
+  "floating": {
+    "title": "Monitor",
+    "cycleStyle": "Switch compact / mini-chart / panel layout",
+    "clickThroughHint": "Enable mouse click-through (restore from System Tray)",
+    "clickThroughActiveHint": "Click-through active · Restore via Tray",
+    "trayRestoreHint": "Drag title · Right-click Tray to restore",
+    "opacity": "Floating monitor opacity"
+  },
+  "settings": {
+    "interval": {
+      "title": "Default Sampling Interval",
+      "desc": "Base cadence when the System & Network Monitor view is active."
+    },
+    "historyRecording": {
+      "title": "Record SQLite History",
+      "desc": "Persist time-series metrics and daily adapter traffic locally."
+    },
+    "retentionDays": {
+      "title": "History Retention Window",
+      "desc": "Automatically roll up and prune records older than this limit."
+    },
+    "traySummary": {
+      "title": "Show Live Summary in Tray Tooltip",
+      "desc": "Update the Windows tray hover tooltip with CPU, RAM, and network rates."
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "Open System & Network Monitor",
+      "desc": "View live CPU, GPU, memory, disk, network telemetry and diagnostics."
+    },
+    "floating": {
+      "title": "Toggle Floating Resource Monitor",
+      "desc": "Show or hide the always-on-top desktop floating monitor window."
+    },
+    "restoreInput": {
+      "title": "Restore Floating Monitor Mouse Input",
+      "desc": "Disable click-through on the floating monitor window."
+    },
+    "diagnostics": {
+      "title": "Open Network Diagnostics (Ping / DNS / Trace)",
+      "desc": "Jump to Ping, TCP port probe, DNS lookup, and traceroute tools."
+    },
+    "historyAlerts": {
+      "title": "Open Monitor History & Alerts",
+      "desc": "Inspect SQLite metric history, exports, and threshold alert rules."
+    }
+  }
+}

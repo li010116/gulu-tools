@@ -130,6 +130,7 @@ export type WindowKind =
   | 'clipboard'
   | 'capture-overlay'
   | 'recording-control'
+  | 'floating-monitor'
   | 'preview'
   | 'developer';
 

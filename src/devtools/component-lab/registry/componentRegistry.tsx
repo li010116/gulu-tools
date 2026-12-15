@@ -1,4 +1,5 @@
 import { Activity, Bell, Check, Download, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { CoreUsageGrid, RealtimeChart, ResourceGauge, Sparkline } from '@/components/charts';
 import {
   DataGrid,
   EmptyState,
@@ -1677,6 +1678,93 @@ const INITIAL_COMPONENTS: readonly ComponentRegistryEntry[] = [
       );
     },
   },
+  {
+    id: 'monitor-charts',
+    name: 'RealtimeChart, Gauge & Sparkline',
+    category: 'data-display',
+    description:
+      'Tree-shaken ECharts visualizations with Design Token theme/density adapters, ResizeObserver, Reduced Motion, and explicit sample fixtures.',
+    source: 'desktop-tools',
+    keywords: ['chart', 'echarts', 'gauge', 'sparkline', 'realtime', 'monitor'],
+    defaultProps: {
+      gaugeValue: 64,
+      showArea: true,
+      enableZoom: false,
+    },
+    controls: [
+      { name: 'gaugeValue', label: 'Fixture Gauge %', type: 'number', defaultValue: 64 },
+      { name: 'showArea', label: 'Fill Area', type: 'boolean', defaultValue: true },
+      { name: 'enableZoom', label: 'DataZoom Slider', type: 'boolean', defaultValue: false },
+    ],
+    stories: [
+      {
+        id: 'default',
+        name: 'Telemetry Fixtures',
+        description:
+          'Demonstrates RealtimeChart, ResourceGauge, Sparkline, and CoreUsageGrid using explicit static fixtures.',
+        props: { gaugeValue: 64, showArea: true, enableZoom: false },
+        codeSnippet: `<RealtimeChart labels={labels} series={[{ id: 'cpu', name: 'Fixture CPU', data, area: true }]} />`,
+      },
+    ],
+    stateMatrix: [
+      { state: 'normal', label: 'Nominal Load', propsPatch: { gaugeValue: 42 } },
+      { state: 'warning', label: 'Warning Load', propsPatch: { gaugeValue: 82 } },
+      { state: 'critical', label: 'Critical Load', propsPatch: { gaugeValue: 95 } },
+    ],
+    docs: {
+      useCases: [
+        'Real-time CPU/GPU/Memory/Network curves',
+        'Compact overview sparklines and gauges',
+      ],
+      limitations: [
+        'Uses explicit fixture arrays in Component Lab; live telemetry runs in /monitor.',
+      ],
+      importPath:
+        "import { RealtimeChart, ResourceGauge, Sparkline, CoreUsageGrid } from '@/components/charts';",
+      sourcePath: 'src/components/charts/RealtimeChart.tsx',
+      dependencies: ['echarts', '@/design-system/themes', '@/design-system/density'],
+      license: 'Apache-2.0 (ECharts)',
+      themeAware: true,
+      densityAware: true,
+      i18nAware: true,
+      accessibilityNotes:
+        'Includes tabular numeric tooltips and Reduced Motion toggle disabling animations.',
+      developmentStatus: 'stable',
+    },
+    render: (props) => {
+      const fixtureLabels = ['00:01', '00:02', '00:03', '00:04', '00:05', '00:06', '00:07'];
+      const fixtureCpu = [28, 34, 49, 64, 58, 72, Number(props.gaugeValue ?? 64)];
+      const fixtureMem = [51, 52, 53, 55, 54, 56, 57];
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <ResourceGauge value={Number(props.gaugeValue ?? 64)} label="Fixture CPU" size={116} />
+            <div className="min-w-44 flex-1">
+              <Sparkline values={fixtureCpu} max={100} height={44} />
+            </div>
+          </div>
+          <RealtimeChart
+            labels={fixtureLabels}
+            height={170}
+            min={0}
+            max={100}
+            unit="%"
+            enableZoom={Boolean(props.enableZoom)}
+            series={[
+              {
+                id: 'fix-cpu',
+                name: 'Fixture CPU',
+                data: fixtureCpu,
+                area: Boolean(props.showArea),
+              },
+              { id: 'fix-mem', name: 'Fixture Mem', data: fixtureMem },
+            ]}
+          />
+          <CoreUsageGrid perCorePercent={[24, 48, 66, Number(props.gaugeValue ?? 64)]} />
+        </div>
+      );
+    },
+  },
 ];
 
 const dynamicComponents: ComponentRegistryEntry[] = [...INITIAL_COMPONENTS];
@@ -1796,12 +1884,6 @@ export const DEVL_GALLERY_ITEMS: readonly DevlGalleryItem[] = [
 ];
 
 export const PLANNED_FUTURE_COMPONENTS: readonly PlannedComponentNote[] = [
-  {
-    name: 'RealtimeChart, Sparkline & Gauge',
-    category: 'System & Network Monitor',
-    targetTask: 'TASK-016',
-    reason: 'ECharts telemetry visualizations land with System & Network Monitor.',
-  },
   {
     name: 'ConfigEditor & LogStream',
     category: 'FRP Manager',

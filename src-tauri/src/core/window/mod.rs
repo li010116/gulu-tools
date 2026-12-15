@@ -39,6 +39,7 @@ pub enum WindowKind {
     Clipboard,
     CaptureOverlay,
     RecordingControl,
+    FloatingMonitor,
     Preview,
     Developer,
 }
@@ -52,13 +53,14 @@ impl WindowKind {
                 | Self::Clipboard
                 | Self::CaptureOverlay
                 | Self::RecordingControl
+                | Self::FloatingMonitor
         )
     }
 
     pub const fn persists_bounds(self) -> bool {
         matches!(
             self,
-            Self::Main | Self::Utility | Self::Preview | Self::Developer
+            Self::Main | Self::Utility | Self::Preview | Self::Developer | Self::FloatingMonitor
         )
     }
 
@@ -70,6 +72,7 @@ impl WindowKind {
             Self::Clipboard => (480, 620),
             Self::CaptureOverlay => (960, 640),
             Self::RecordingControl => (420, 120),
+            Self::FloatingMonitor => (320, 148),
             Self::Preview => (760, 560),
             Self::Developer => (960, 680),
         }
@@ -80,6 +83,7 @@ impl WindowKind {
             Self::Main => (800, 600),
             Self::Launcher => (520, 320),
             Self::RecordingControl => (320, 88),
+            Self::FloatingMonitor => (200, 38),
             _ => (420, 340),
         }
     }
@@ -306,7 +310,9 @@ impl WindowManagerState {
         }
 
         let snapshot = guard.placement.clone();
-        if let Some(ref config_dir) = guard.config_dir {
+        let cfg = guard.config_dir.clone();
+        drop(guard);
+        if let Some(ref config_dir) = cfg {
             let _ = update_settings(config_dir, |s| {
                 s.window_placement = snapshot;
             });
@@ -315,14 +321,16 @@ impl WindowManagerState {
 
     pub fn build_state_dto(&self, window: &WebviewWindow) -> Option<WindowStateDto> {
         let label = window.label().to_string();
-        let guard = self.inner.lock().ok()?;
-        let rec = guard.windows.get(&label)?;
+        let rec = {
+            let guard = self.inner.lock().ok()?;
+            guard.windows.get(&label)?.clone()
+        };
         let bounds = read_window_logical_bounds(window).unwrap_or(rec.last_bounds);
         Some(WindowStateDto {
             label,
             kind: rec.kind,
-            title: rec.title.clone(),
-            route: rec.route.clone(),
+            title: rec.title,
+            route: rec.route,
             visible: window.is_visible().unwrap_or(true),
             focused: window.is_focused().unwrap_or(false),
             maximized: window.is_maximized().unwrap_or(false),
@@ -586,7 +594,7 @@ fn emit_window_state(app: &AppHandle, state: &WindowStateDto) {
 }
 
 #[tauri::command]
-pub fn window_open(
+pub async fn window_open(
     app: AppHandle,
     caller_window: WebviewWindow,
     window_mgr: State<'_, WindowManagerState>,
@@ -620,6 +628,7 @@ pub fn window_open(
                 WindowKind::Clipboard => "clipboard",
                 WindowKind::CaptureOverlay => "capture-overlay",
                 WindowKind::RecordingControl => "recording-control",
+                WindowKind::FloatingMonitor => "floating-monitor",
                 WindowKind::Preview => "preview-win",
                 WindowKind::Developer => "dev-win",
                 WindowKind::Utility | WindowKind::Main => "utility-win",
@@ -682,16 +691,28 @@ pub fn window_open(
         .native_backdrop
         .unwrap_or(NativeWindowBackdrop::None);
 
-    let webview_url = WebviewUrl::App(format!("index.html#{safe_route}").into());
+    let route_json =
+        serde_json::to_string(&safe_route).unwrap_or_else(|_| "\"/overview\"".to_string());
+    let init_route_script = format!("window.__DT_INITIAL_ROUTE__ = {route_json};");
+    let webview_url = WebviewUrl::App("index.html".into());
+    let needs_transparent = matches!(
+        request.kind,
+        WindowKind::CaptureOverlay | WindowKind::RecordingControl
+    );
     let mut builder = WebviewWindowBuilder::new(&app, &requested_label, webview_url)
+        .initialization_script(&init_route_script)
         .title(&title)
         .inner_size(f64::from(clamped.width), f64::from(clamped.height))
         .min_inner_size(f64::from(min_w), f64::from(min_h))
         .resizable(true)
         .decorations(decorations)
-        .transparent(true)
+        .transparent(needs_transparent)
         .always_on_top(always_on_top)
         .center();
+
+    if request.kind == WindowKind::FloatingMonitor {
+        builder = builder.skip_taskbar(true);
+    }
 
     let theme_snap = theme_mgr.snapshot(None)?;
     if let Some(native_theme) = theme_snap.mode.to_tauri_theme() {
@@ -913,6 +934,20 @@ pub fn window_set_always_on_top(
 }
 
 #[tauri::command]
+pub fn window_set_ignore_cursor_events(
+    app: AppHandle,
+    caller_window: WebviewWindow,
+    label: Option<String>,
+    ignore: bool,
+) -> AppResult<bool> {
+    let target = resolve_target_window(&app, &caller_window, label)?;
+    target
+        .set_ignore_cursor_events(ignore)
+        .map_err(|err| AppError::new(ErrorCode::InternalError).with_source(err))?;
+    Ok(ignore)
+}
+
+#[tauri::command]
 pub fn window_set_bounds(
     app: AppHandle,
     caller_window: WebviewWindow,
@@ -1010,6 +1045,7 @@ pub fn window_set_native_material(
 ) -> AppResult<NativeMaterialSupportDto> {
     let target = resolve_target_window(&app, &caller_window, label)?;
     let target_label = target.label().to_string();
+
     let theme_snap = theme_mgr.snapshot(None)?;
     let effective =
         apply_native_window_backdrop(&target, backdrop, theme_snap.mode, theme_snap.system_theme);

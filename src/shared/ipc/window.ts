@@ -146,3 +146,15 @@ export function invokeLayoutUpdateModuleState(
 export function invokeLayoutResetDefault(options?: IpcInvokeOptions): Promise<LayoutStateDto> {
   return invokeIpc<LayoutStateDto>('layout_reset_default', undefined, options);
 }
+
+export function invokeWindowSetIgnoreCursorEvents(
+  ignore: boolean,
+  label?: string,
+  options?: IpcInvokeOptions,
+): Promise<boolean> {
+  return invokeIpc<boolean, { readonly label?: string; readonly ignore: boolean }>(
+    'window_set_ignore_cursor_events',
+    { label, ignore },
+    options,
+  );
+}

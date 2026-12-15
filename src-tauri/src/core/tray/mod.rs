@@ -37,6 +37,9 @@ pub struct TrayManagerState {
 
 struct TrayCopy {
     show_main: &'static str,
+    monitor: &'static str,
+    floating_monitor: &'static str,
+    restore_floating_input: &'static str,
     command_palette: &'static str,
     settings: &'static str,
     status_line: String,
@@ -47,6 +50,9 @@ fn localized_tray_copy(locale: &str, active_tasks: usize, autostart_enabled: boo
     match locale {
         "zh-CN" => TrayCopy {
             show_main: "打开主窗口",
+            monitor: "系统及网络监控",
+            floating_monitor: "打开 / 隐藏悬浮监控",
+            restore_floating_input: "恢复悬浮窗鼠标交互",
             command_palette: "命令面板",
             settings: "全局设置",
             status_line: format!(
@@ -62,6 +68,9 @@ fn localized_tray_copy(locale: &str, active_tasks: usize, autostart_enabled: boo
         },
         "zh-TW" => TrayCopy {
             show_main: "開啟主視窗",
+            monitor: "系統及網路監控",
+            floating_monitor: "開啟 / 隱藏懸浮監控",
+            restore_floating_input: "恢復懸浮窗滑鼠互動",
             command_palette: "命令面板",
             settings: "全域設定",
             status_line: format!(
@@ -77,6 +86,9 @@ fn localized_tray_copy(locale: &str, active_tasks: usize, autostart_enabled: boo
         },
         _ => TrayCopy {
             show_main: "Open Main Window",
+            monitor: "System & Network Monitor",
+            floating_monitor: "Toggle Floating Monitor",
+            restore_floating_input: "Restore Floating Window Input",
             command_palette: "Command Palette",
             settings: "Settings",
             status_line: format!(
@@ -97,6 +109,21 @@ fn build_tray_menu(
 ) -> tauri::Result<Menu<tauri::Wry>> {
     let copy = localized_tray_copy(locale, active_tasks, autostart_enabled);
     let show_item = MenuItem::with_id(app, "tray.show", copy.show_main, true, None::<&str>)?;
+    let monitor_item = MenuItem::with_id(app, "tray.monitor", copy.monitor, true, None::<&str>)?;
+    let floating_item = MenuItem::with_id(
+        app,
+        "tray.floatingMonitor",
+        copy.floating_monitor,
+        true,
+        None::<&str>,
+    )?;
+    let restore_floating_item = MenuItem::with_id(
+        app,
+        "tray.disableClickThrough",
+        copy.restore_floating_input,
+        true,
+        None::<&str>,
+    )?;
     let palette_item = MenuItem::with_id(
         app,
         "tray.palette",
@@ -109,6 +136,7 @@ fn build_tray_menu(
     let quit_item = MenuItem::with_id(app, "tray.quit", copy.quit, true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
+    let sep3 = PredefinedMenuItem::separator(app)?;
 
     Menu::with_items(
         app,
@@ -117,8 +145,12 @@ fn build_tray_menu(
             &palette_item,
             &settings_item,
             &sep1,
-            &status_item,
+            &monitor_item,
+            &floating_item,
+            &restore_floating_item,
             &sep2,
+            &status_item,
+            &sep3,
             &quit_item,
         ],
     )
@@ -207,6 +239,21 @@ pub fn ensure_system_tray(app: &AppHandle, enabled: bool) -> TrayStatusDto {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray.show" => wake_main_window(app),
+            "tray.monitor" => {
+                wake_main_window(app);
+                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "module.openMonitor");
+            }
+            "tray.floatingMonitor" => {
+                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.toggleFloating");
+            }
+            "tray.disableClickThrough" => {
+                if let Some(win) = app.get_webview_window("floating-monitor") {
+                    let _ = win.set_ignore_cursor_events(false);
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
+                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.restoreFloatingInput");
+            }
             "tray.palette" => {
                 wake_main_window(app);
                 let _ = app.emit(EVENT_COMMAND_TRIGGERED, "app.openCommandPalette");
@@ -302,6 +349,17 @@ pub fn refresh_tray_menu(app: &AppHandle) {
             }
         }
     }
+}
+
+pub fn update_monitor_tray_status(app: &AppHandle, summary: Option<String>) {
+    let Some(tray) = app.tray_by_id(MAIN_TRAY_ID) else {
+        return;
+    };
+    let text = match summary {
+        Some(s) if !s.trim().is_empty() => format!("Desktop Tools — {s}"),
+        _ => "Desktop Tools".to_string(),
+    };
+    let _ = tray.set_tooltip(Some(&text));
 }
 
 pub fn destroy_system_tray(app: &AppHandle) {

@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { registerCoreCommands } from '@/app/commands/registerCoreCommands';
+import { ensureMonitorModuleSettingsRegistered, registerMonitorCommands } from '@/modules/monitor';
 import { ensureProcessModuleSettingsRegistered, registerProcessCommands } from '@/modules/process';
 import { CommandPalette, type CommandPaletteEntry } from '@/components/commands';
 import { ExitConfirmationDialog } from '@/components/desktop';
@@ -84,10 +85,14 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
   // Register core commands, module settings/commands & Toast bridge cleanly.
   useEffect(() => {
     ensureProcessModuleSettingsRegistered();
+    ensureMonitorModuleSettingsRegistered();
     const unregisterCore = registerCoreCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
     const unregisterProcess = registerProcessCommands((...args) =>
+      navigateRef.current(...(args as Parameters<typeof navigate>)),
+    );
+    const unregisterMonitor = registerMonitorCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
 
@@ -106,6 +111,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     });
 
     return () => {
+      unregisterMonitor();
       unregisterProcess();
       unregisterCore();
       registerNotificationToastBridge(null);

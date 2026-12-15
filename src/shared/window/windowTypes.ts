@@ -51,6 +51,13 @@ export const WINDOW_KIND_SPECS: Record<WindowKind, WindowDescriptorSpec> = {
     defaultWidth: 420,
     defaultHeight: 120,
   },
+  'floating-monitor': {
+    kind: 'floating-monitor',
+    singleInstance: true,
+    persistsBounds: true,
+    defaultWidth: 320,
+    defaultHeight: 148,
+  },
   preview: {
     kind: 'preview',
     singleInstance: false,

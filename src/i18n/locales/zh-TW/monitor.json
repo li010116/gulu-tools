@@ -1,0 +1,323 @@
+{
+  "availability": {
+    "available": "可用",
+    "zero": "0",
+    "firstSample": "取樣中…",
+    "unavailable": "無法取得",
+    "unsupportedHardware": "硬體不支援",
+    "permissionDenied": "權限不足",
+    "collectionFailed": "採集失敗",
+    "deviceDisconnected": "裝置已中斷連線",
+    "stale": "資料過期"
+  },
+  "tabs": {
+    "overview": "監控概覽",
+    "cpuGpu": "CPU 與 GPU",
+    "memoryStorage": "記憶體與磁碟",
+    "network": "網路與流量",
+    "hardware": "硬體與電源",
+    "diagnostics": "網路診斷",
+    "historyAlerts": "歷史與警示"
+  },
+  "intervals": {
+    "500": "500 ms",
+    "1000": "1 秒",
+    "2000": "2 秒",
+    "5000": "5 秒"
+  },
+  "retention": {
+    "7": "7 天",
+    "14": "14 天",
+    "30": "30 天",
+    "90": "90 天"
+  },
+  "actions": {
+    "resume": "繼續",
+    "pause": "暫停",
+    "refresh": "重新整理",
+    "floatingWindow": "懸浮監控",
+    "inspect": "檢視詳情",
+    "openProcessManager": "處理程序管理",
+    "viewConnections": "網路連線",
+    "cancel": "取消",
+    "delete": "刪除"
+  },
+  "runtime": {
+    "browserTitle": "系統監控需要桌面原生執行環境",
+    "browserDesc": "純瀏覽器預覽無法存取 Windows PDH、DXGI、SMBIOS 與 ICMP 介面，請在 Tauri 桌面用戶端中檢視即時系統監控資料。"
+  },
+  "overview": {
+    "cpuCard": "CPU 處理器",
+    "total": "總使用率",
+    "cores": "{{physical}} 核心 / {{logical}} 執行緒",
+    "uptime": "執行時間",
+    "memoryCard": "實體記憶體",
+    "physical": "使用中",
+    "available": "可用記憶體",
+    "committed": "已認可",
+    "gpuCard": "GPU 顯示卡",
+    "compute": "引擎負載",
+    "networkCard": "網路吞吐",
+    "cpuAndMemTrend": "CPU 與記憶體即時趨勢",
+    "collectorTiming": "採集耗時 {{ms}}",
+    "storageAndSystem": "儲存與系統摘要",
+    "processes": "系統處理程序",
+    "sockets": "TCP 通訊端",
+    "listening": "接聽中",
+    "established": "已連線",
+    "topCpuProcesses": "CPU 使用率排行",
+    "self": "本應用",
+    "topMemoryProcesses": "記憶體使用量排行"
+  },
+  "cpu": {
+    "realtimeChart": "CPU 使用率細分趨勢",
+    "specsAndBreakdown": "處理器規格與分佈",
+    "total": "總計",
+    "user": "使用者模式",
+    "kernel": "核心模式",
+    "model": "型號",
+    "topology": "核心 / 執行緒",
+    "frequency": "目前頻率",
+    "base": "基礎",
+    "utility": "處理器效能",
+    "dpcInterrupt": "DPC / 中斷",
+    "caches": "L1 / L2 / L3 快取",
+    "virtualization": "韌體虛擬化",
+    "perCoreTitle": "各邏輯核心即時負載"
+  },
+  "gpu": {
+    "title": "GPU 顯示卡監控",
+    "noneDetected": "未偵測到 DXGI 圖形介面卡",
+    "vram": "專用顯示記憶體",
+    "details": "介面卡詳細資訊",
+    "vendor": "廠商",
+    "sharedMem": "共用系統記憶體",
+    "temperature": "核心溫度",
+    "power": "功耗",
+    "clocks": "核心 / 記憶體時脈",
+    "driver": "驅動程式版本"
+  },
+  "memory": {
+    "compositionAndTrend": "實體記憶體組成與即時趨勢",
+    "inUse": "處理程序使用中",
+    "kernel": "核心集區",
+    "cached": "待命 / 快取",
+    "available": "可用空間",
+    "details": "記憶體與認可詳情",
+    "totalPhysical": "實體記憶體總量",
+    "commitCharge": "已認可 / 上限",
+    "commitPeak": "認可峰值",
+    "pageFile": "分頁檔案",
+    "pools": "分頁集區 / 非分頁集區",
+    "hardwareReserved": "硬體保留",
+    "dimmSlots": "SMBIOS 實體記憶體插槽 (Type 17)",
+    "locator": "插槽",
+    "type": "類型",
+    "capacity": "容量",
+    "speed": "速率",
+    "manufacturer": "製造商",
+    "emptySlot": "空插槽"
+  },
+  "storage": {
+    "readWrite": "磁碟讀寫速率",
+    "peakActive": "磁碟峰值活動",
+    "ioTrend": "實體磁碟吞吐趨勢",
+    "read": "讀取",
+    "write": "寫入",
+    "physicalDisks": "實體磁碟狀態",
+    "active": "活動時間",
+    "latency": "平均回應",
+    "logicalVolumes": "邏輯磁碟區容量",
+    "freeOf": "可用，總計"
+  },
+  "network": {
+    "noActiveAdapter": "無作用中實體介面卡",
+    "upload": "上傳",
+    "download": "下載",
+    "throughputTrend": "即時網路速率趨勢",
+    "trafficSummary": "本地累計流量統計",
+    "gapsDetected": "存在離線空檔",
+    "todayDown": "今日下載",
+    "todayUp": "今日上傳",
+    "monthDown": "本月下載",
+    "monthUp": "本月上傳",
+    "trafficAccuracyNote": "流量統計僅累計本應用執行期間 Windows 網路介面卡位元組計數器增量。",
+    "adapters": "網路介面卡",
+    "showVirtual": "顯示虛擬/迴環",
+    "adapterDetails": "介面卡詳情",
+    "description": "裝置描述",
+    "gateways": "預設閘道",
+    "linkSpeedMtu": "連線速率 / MTU",
+    "sessionCounters": "開機累計位元組",
+    "signal": "訊號品質",
+    "routingAndHosts": "系統路由表與 Hosts（唯讀）",
+    "routesTab": "路由表",
+    "hostsTab": "Hosts 對應",
+    "family": "通訊協定族",
+    "destination": "目標首碼",
+    "nextHop": "下一個躍點",
+    "ifIndex": "介面索引",
+    "metric": "計量",
+    "hostnames": "主機名稱",
+    "line": "行號"
+  },
+  "hardware": {
+    "systemBoard": "主機、主機板與 BIOS 資訊",
+    "hostName": "主機名稱",
+    "os": "作業系統",
+    "systemModel": "整機型號",
+    "motherboard": "主機板型號"
+  },
+  "power": {
+    "title": "電源與電池",
+    "acDesktop": "交流電（桌上型裝置）",
+    "acLine": "供電來源",
+    "acOnline": "外接電源",
+    "onBattery": "電池供電",
+    "estimatedTime": "預估剩餘時間",
+    "capacity": "目前 / 滿充容量",
+    "chargeRate": "充放電功率",
+    "desktopNoBattery": "目前 Windows 裝置未偵測到系統電池。",
+    "queryFailed": "取得 Windows 電源狀態失敗。",
+    "osEstimateNote": "電池容量與剩餘時間來自 Windows 電源管理介面估算。",
+    "status": {
+      "charging": "充電中",
+      "discharging": "放電中",
+      "acFull": "交流供電",
+      "idle": "閒置",
+      "noBattery": "無電池",
+      "unknown": "未知"
+    }
+  },
+  "sensors": {
+    "title": "硬體感測器狀態",
+    "noKernelDriverNote": "CPU 封裝溫度與主機板風扇轉速通常需要廠商專用驅動或核心層級感測器驅動；本工具預設不安裝未經簽章的驅動程式。"
+  },
+  "diag": {
+    "pingTitle": "ICMP Ping 探測",
+    "hostPlaceholder": "輸入 IP 或網域名稱（如 127.0.0.1）",
+    "runPing": "開始 Ping",
+    "loss": "遺失",
+    "tcpAndRouteTitle": "TCP 連接埠連通性與最佳路由",
+    "tcpPortCheck": "TCP 交握探測",
+    "checkPort": "探測連接埠",
+    "reachable": "連接埠可達",
+    "unreachable": "連線失敗",
+    "bestRouteLookup": "Windows 最佳路由查詢",
+    "resolveRoute": "解析路由",
+    "dnsTitle": "DNS 解析查詢 (RFC 1035)",
+    "customDnsPlaceholder": "自訂 DNS（選填）",
+    "lookupDns": "查詢記錄",
+    "dnsName": "網域名稱",
+    "dnsType": "類型",
+    "dnsValue": "解析值",
+    "tracerouteTitle": "ICMP 路由追蹤",
+    "runTraceroute": "開始追蹤"
+  },
+  "quality": {
+    "title": "自訂網路品質目標",
+    "note": "預設不主動探測任何外部節點，依需求新增（最短 5 秒間隔）。",
+    "labelPlaceholder": "目標名稱",
+    "addTarget": "新增目標",
+    "empty": "尚未設定自訂監控目標。"
+  },
+  "history": {
+    "title": "SQLite 歷史監控曲線",
+    "clear": "清除",
+    "granularity": "採樣粒度",
+    "dbSize": "資料庫大小",
+    "rows": "原始 {{raw}} 筆 · 彙總 {{rollup}} 筆",
+    "noSamplesYet": "目前時間範圍內尚無歷史採樣記錄。",
+    "clearConfirmTitle": "確認清除監控歷史資料庫？",
+    "clearConfirmDesc": "已儲存的所有時間序列採樣與每日網路介面卡流量記錄將被永久刪除。"
+  },
+  "export": {
+    "redact": "遮罩主機名稱/IP/SSID",
+    "doneTitle": "監控報告已匯出",
+    "doneDesc": "已儲存 {{count}} 筆記錄至 {{path}}"
+  },
+  "alerts": {
+    "rulesTitle": "閾值警示規則",
+    "ruleNamePlaceholder": "規則名稱",
+    "durationSec": "持續觸發時長（秒）",
+    "addRule": "新增規則",
+    "noRules": "尚未設定警示規則。",
+    "historyTitle": "警示事件記錄",
+    "ackAll": "全部已讀",
+    "noEvents": "尚無警示觸發記錄。",
+    "ack": "已讀",
+    "severity": {
+      "info": "提示",
+      "warning": "警告",
+      "critical": "嚴重"
+    },
+    "states": {
+      "normal": "正常",
+      "pending": "待觸發",
+      "firing": "警示中",
+      "recovering": "恢復中",
+      "recovered": "已恢復",
+      "unknown": "資料缺失",
+      "disabled": "已停用"
+    },
+    "metrics": {
+      "cpu_usage": "CPU 使用率 (%)",
+      "memory_usage": "記憶體使用率 (%)",
+      "gpu_usage": "GPU 使用率 (%)",
+      "gpu_temp": "GPU 溫度 (°C)",
+      "disk_active": "磁碟最高活動率 (%)",
+      "disk_free_min_pct": "磁碟最低剩餘空間 (%)",
+      "net_up_mbps": "網路上傳速率 (Mbps)",
+      "net_down_mbps": "網路下載速率 (Mbps)",
+      "battery_pct": "電池電量 (%)"
+    }
+  },
+  "floating": {
+    "title": "資源浮窗",
+    "cycleStyle": "切換精簡 / 迷你趨勢 / 面板模式",
+    "clickThroughHint": "開啟滑鼠穿透（可在系統匣恢復）",
+    "clickThroughActiveHint": "已開啟滑鼠穿透 · 右鍵系統匣可恢復",
+    "trayRestoreHint": "拖曳標題列移動 · 右鍵系統匣可恢復互動",
+    "opacity": "懸浮窗不透明度"
+  },
+  "settings": {
+    "interval": {
+      "title": "預設採樣頻率",
+      "desc": "系統及網路監控頁面處於可見狀態時的採樣重新整理間隔。"
+    },
+    "historyRecording": {
+      "title": "開啟 SQLite 歷史記錄",
+      "desc": "在本機持久化儲存效能歷史趨勢與按日流量統計。"
+    },
+    "retentionDays": {
+      "title": "歷史資料保留天數",
+      "desc": "定期自動彙總舊樣本並清理超過保留週期的記錄。"
+    },
+    "traySummary": {
+      "title": "系統匣懸停顯示即時摘要",
+      "desc": "在 Windows 系統匣圖示懸停提示中展示 CPU、記憶體與網速摘要。"
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "開啟系統及網路監控",
+      "desc": "檢視即時 CPU、GPU、記憶體、磁碟、網路狀態及網路診斷工具。"
+    },
+    "floating": {
+      "title": "切換桌面懸浮監控窗",
+      "desc": "開啟或隱藏始終置頂的桌面即時資源懸浮窗。"
+    },
+    "restoreInput": {
+      "title": "恢復懸浮監控窗滑鼠互動",
+      "desc": "關閉懸浮監控窗的滑鼠穿透狀態。"
+    },
+    "diagnostics": {
+      "title": "開啟網路診斷工具",
+      "desc": "快速進入 Ping、TCP 連接埠偵測、DNS 查詢與路由追蹤。"
+    },
+    "historyAlerts": {
+      "title": "檢視監控歷史與警示",
+      "desc": "查詢 SQLite 歷史監控曲線、匯出報告與管理警示規則。"
+    }
+  }
+}

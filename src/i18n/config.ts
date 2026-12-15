@@ -20,6 +20,7 @@ export const I18N_NAMESPACES = [
   'desktopIntegration',
   'componentLab',
   'process',
+  'monitor',
 ] as const;
 export type I18nNamespace = (typeof I18N_NAMESPACES)[number];
 

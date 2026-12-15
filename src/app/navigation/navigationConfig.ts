@@ -92,6 +92,7 @@ export const MODULE_NAVIGATION_ITEMS: readonly ModuleNavigationItem[] = [
     descriptionKey: 'navigation:descriptions.monitor',
     isBusinessModule: true,
     supportsUtilityWindow: true,
+    implemented: true,
   },
   {
     id: 'frp',

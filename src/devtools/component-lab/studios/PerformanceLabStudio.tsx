@@ -16,6 +16,12 @@ import {
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { sharedWebGLGlassEngine, type WebGLTelemetrySnapshot } from '@/shared/rendering';
+import {
+  invokeMonitorGetPerformanceTelemetry,
+  isTauriRuntime,
+  type MonitorPerformanceTelemetryDto,
+} from '@/shared/ipc';
+import { formatFileSize, formatLatencyMs } from '@/i18n/formatters';
 import { useTaskStore, useWindowStore } from '@/stores';
 
 type StressKind = 'buttons' | 'icons' | 'badges' | 'animated-numbers';
@@ -28,7 +34,7 @@ interface PerformanceMemoryLike {
 }
 
 export function PerformanceLabStudio(): ReactElement {
-  const { t } = useTranslation(['componentLab', 'common']);
+  const { t, i18n } = useTranslation(['componentLab', 'common']);
   const windowsCount = useWindowStore((s) => s.windows.length);
   const tasksCount = useTaskStore((s) => s.tasks.length);
 
@@ -46,6 +52,30 @@ export function PerformanceLabStudio(): ReactElement {
   const [stressCount, setStressCount] = useState<number>(48);
   const [autoTick, setAutoTick] = useState<boolean>(false);
   const [tickValue, setTickValue] = useState<number>(1);
+  const [hostTelemetry, setHostTelemetry] = useState<MonitorPerformanceTelemetryDto | null>(null);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) {
+      return undefined;
+    }
+    let disposed = false;
+    const poll = async () => {
+      try {
+        const res = await invokeMonitorGetPerformanceTelemetry();
+        if (!disposed) {
+          setHostTelemetry(res);
+        }
+      } catch {
+        // Ignore transient IPC cancellation during teardown
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 2000);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, []);
   const stressAreaRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -178,6 +208,48 @@ export function PerformanceLabStudio(): ReactElement {
           </Badge>
           <span>{t('componentLab:performance.noFakeHardwareNotice')}</span>
         </div>
+
+        {hostTelemetry ? (
+          <div className="space-y-2 border-t border-(--dt-border-subtle) pt-3">
+            <div className="text-xs font-medium text-foreground">
+              {t('componentLab:performance.hostTitle')}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <MetricTile
+                label={t('componentLab:performance.hostCpu')}
+                value={
+                  hostTelemetry.cpuTotalPercent !== null
+                    ? `${hostTelemetry.cpuTotalPercent.toFixed(1)}%`
+                    : t('componentLab:performance.unavailable')
+                }
+              />
+              <MetricTile
+                label={t('componentLab:performance.hostMemory')}
+                value={`${hostTelemetry.memoryUsedPercent.toFixed(1)}%`}
+              />
+              <MetricTile
+                label={t('componentLab:performance.selfWorkingSet')}
+                value={
+                  hostTelemetry.selfWorkingSetBytes !== null
+                    ? formatFileSize(hostTelemetry.selfWorkingSetBytes, i18n.language)
+                    : t('componentLab:performance.unavailable')
+                }
+              />
+              <MetricTile
+                label={t('componentLab:performance.webviewWorkingSet')}
+                value={`${formatFileSize(hostTelemetry.webviewWorkingSetBytes, i18n.language)} (${hostTelemetry.webviewProcessCount})`}
+              />
+              <MetricTile
+                label={t('componentLab:performance.collectorLatency')}
+                value={formatLatencyMs(hostTelemetry.collectorAvgMs, i18n.language)}
+              />
+              <MetricTile
+                label={t('componentLab:performance.sqliteHistoryDb')}
+                value={`${formatFileSize(hostTelemetry.dbSizeBytes, i18n.language)} (${hostTelemetry.dbRawRows})`}
+              />
+            </div>
+          </div>
+        ) : null}
       </Panel>
 
       <Panel className="space-y-4 p-(--dt-space-panel)">

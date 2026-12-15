@@ -1,0 +1,323 @@
+{
+  "availability": {
+    "available": "可用",
+    "zero": "0",
+    "firstSample": "采样中…",
+    "unavailable": "不可用",
+    "unsupportedHardware": "硬件不支持",
+    "permissionDenied": "权限不足",
+    "collectionFailed": "采集失败",
+    "deviceDisconnected": "设备已断开",
+    "stale": "数据过期"
+  },
+  "tabs": {
+    "overview": "监控概览",
+    "cpuGpu": "CPU 与 GPU",
+    "memoryStorage": "内存与磁盘",
+    "network": "网络与流量",
+    "hardware": "硬件与电源",
+    "diagnostics": "网络诊断",
+    "historyAlerts": "历史与告警"
+  },
+  "intervals": {
+    "500": "500 ms",
+    "1000": "1 秒",
+    "2000": "2 秒",
+    "5000": "5 秒"
+  },
+  "retention": {
+    "7": "7 天",
+    "14": "14 天",
+    "30": "30 天",
+    "90": "90 天"
+  },
+  "actions": {
+    "resume": "继续",
+    "pause": "暂停",
+    "refresh": "刷新",
+    "floatingWindow": "悬浮监控",
+    "inspect": "查看详情",
+    "openProcessManager": "进程管理",
+    "viewConnections": "网络连接",
+    "cancel": "取消",
+    "delete": "删除"
+  },
+  "runtime": {
+    "browserTitle": "系统监控需要桌面原生运行时",
+    "browserDesc": "纯浏览器预览无法访问 Windows PDH、DXGI、SMBIOS 与 ICMP 接口，请在 Tauri 桌面客户端中查看真实系统监控数据。"
+  },
+  "overview": {
+    "cpuCard": "CPU 处理器",
+    "total": "总占用",
+    "cores": "{{physical}} 核 / {{logical}} 线程",
+    "uptime": "运行时间",
+    "memoryCard": "物理内存",
+    "physical": "已使用",
+    "available": "可用内存",
+    "committed": "已提交",
+    "gpuCard": "GPU 显卡",
+    "compute": "引擎负载",
+    "networkCard": "网络吞吐",
+    "cpuAndMemTrend": "CPU 与内存实时趋势",
+    "collectorTiming": "采集耗时 {{ms}}",
+    "storageAndSystem": "存储与系统摘要",
+    "processes": "系统进程",
+    "sockets": "TCP 套接字",
+    "listening": "监听",
+    "established": "已连接",
+    "topCpuProcesses": "CPU 占用排行",
+    "self": "本应用",
+    "topMemoryProcesses": "内存占用排行"
+  },
+  "cpu": {
+    "realtimeChart": "CPU 使用率细分趋势",
+    "specsAndBreakdown": "处理器规格与分布",
+    "total": "总计",
+    "user": "用户态",
+    "kernel": "内核态",
+    "model": "型号",
+    "topology": "核心 / 线程",
+    "frequency": "当前频率",
+    "base": "基准",
+    "utility": "处理器效能",
+    "dpcInterrupt": "DPC / 中断",
+    "caches": "L1 / L2 / L3 缓存",
+    "virtualization": "固件虚拟化",
+    "perCoreTitle": "各逻辑核心实时负载"
+  },
+  "gpu": {
+    "title": "GPU 显卡监控",
+    "noneDetected": "未检测到 DXGI 图形适配器",
+    "vram": "专用显存",
+    "details": "显卡详细信息",
+    "vendor": "厂商",
+    "sharedMem": "共享系统内存",
+    "temperature": "核心温度",
+    "power": "板卡功耗",
+    "clocks": "核心 / 显存频率",
+    "driver": "驱动版本"
+  },
+  "memory": {
+    "compositionAndTrend": "物理内存构成与实时趋势",
+    "inUse": "进程占用",
+    "kernel": "内核池",
+    "cached": "备用 / 缓存",
+    "available": "可用空间",
+    "details": "内存与虚拟提交详情",
+    "totalPhysical": "物理内存总量",
+    "commitCharge": "已提交 / 上限",
+    "commitPeak": "提交峰值",
+    "pageFile": "页面文件",
+    "pools": "分页池 / 非分页池",
+    "hardwareReserved": "硬件保留",
+    "dimmSlots": "SMBIOS 物理内存插槽 (Type 17)",
+    "locator": "插槽",
+    "type": "类型",
+    "capacity": "容量",
+    "speed": "速率",
+    "manufacturer": "制造商",
+    "emptySlot": "空插槽"
+  },
+  "storage": {
+    "readWrite": "磁盘读写速率",
+    "peakActive": "磁盘峰值活动",
+    "ioTrend": "物理磁盘吞吐趋势",
+    "read": "读取",
+    "write": "写入",
+    "physicalDisks": "物理磁盘状态",
+    "active": "活动时间",
+    "latency": "平均响应",
+    "logicalVolumes": "逻辑卷容量",
+    "freeOf": "可用，总计"
+  },
+  "network": {
+    "noActiveAdapter": "无活跃物理网卡",
+    "upload": "上传",
+    "download": "下载",
+    "throughputTrend": "实时网络速率趋势",
+    "trafficSummary": "本地累计流量统计",
+    "gapsDetected": "存在离线空档",
+    "todayDown": "今日下载",
+    "todayUp": "今日上传",
+    "monthDown": "本月下载",
+    "monthUp": "本月上传",
+    "trafficAccuracyNote": "流量统计仅累计本应用运行期间 Windows 网卡字节计数器增量。",
+    "adapters": "网络适配器",
+    "showVirtual": "显示虚拟/回环",
+    "adapterDetails": "适配器详情",
+    "description": "设备描述",
+    "gateways": "默认网关",
+    "linkSpeedMtu": "链路速率 / MTU",
+    "sessionCounters": "开机累计字节",
+    "signal": "信号强度",
+    "routingAndHosts": "系统路由表与 Hosts（只读）",
+    "routesTab": "路由表",
+    "hostsTab": "Hosts 映射",
+    "family": "协议族",
+    "destination": "目标前缀",
+    "nextHop": "下一跳",
+    "ifIndex": "接口索引",
+    "metric": "跃点数",
+    "hostnames": "主机名",
+    "line": "行号"
+  },
+  "hardware": {
+    "systemBoard": "主机、主板与 BIOS 信息",
+    "hostName": "主机名",
+    "os": "操作系统",
+    "systemModel": "整机型号",
+    "motherboard": "主板型号"
+  },
+  "power": {
+    "title": "电源与电池",
+    "acDesktop": "交流电（桌面设备）",
+    "acLine": "供电来源",
+    "acOnline": "外接电源",
+    "onBattery": "电池供电",
+    "estimatedTime": "预计可用时间",
+    "capacity": "当前 / 满充容量",
+    "chargeRate": "充放电功率",
+    "desktopNoBattery": "当前 Windows 设备未检测到系统电池。",
+    "queryFailed": "获取 Windows 电源状态失败。",
+    "osEstimateNote": "电池容量与剩余时间来自 Windows 电源管理接口估算。",
+    "status": {
+      "charging": "充电中",
+      "discharging": "放电中",
+      "acFull": "交流供电",
+      "idle": "空闲",
+      "noBattery": "无电池",
+      "unknown": "未知"
+    }
+  },
+  "sensors": {
+    "title": "硬件传感器状态",
+    "noKernelDriverNote": "CPU 封装温度与主板风扇转速通常需要厂商专用驱动或内核级传感器驱动；本工具默认不安装未经签名的驱动。"
+  },
+  "diag": {
+    "pingTitle": "ICMP Ping 探测",
+    "hostPlaceholder": "输入 IP 或域名（如 127.0.0.1）",
+    "runPing": "开始 Ping",
+    "loss": "丢包",
+    "tcpAndRouteTitle": "TCP 端口连通性与最佳路由",
+    "tcpPortCheck": "TCP 握手探测",
+    "checkPort": "探测端口",
+    "reachable": "端口可达",
+    "unreachable": "连接失败",
+    "bestRouteLookup": "Windows 最佳路由查询",
+    "resolveRoute": "解析路由",
+    "dnsTitle": "DNS 解析查询 (RFC 1035)",
+    "customDnsPlaceholder": "自定义 DNS（可选）",
+    "lookupDns": "查询记录",
+    "dnsName": "域名",
+    "dnsType": "类型",
+    "dnsValue": "解析值",
+    "tracerouteTitle": "ICMP 路由追踪",
+    "runTraceroute": "开始追踪"
+  },
+  "quality": {
+    "title": "自定义网络质量目标",
+    "note": "默认不主动探测任何外部节点，按需添加（最短 5 秒间隔）。",
+    "labelPlaceholder": "目标名称",
+    "addTarget": "添加目标",
+    "empty": "暂未配置自定义监控目标。"
+  },
+  "history": {
+    "title": "SQLite 历史监控曲线",
+    "clear": "清空",
+    "granularity": "采样粒度",
+    "dbSize": "数据库体积",
+    "rows": "原始 {{raw}} 条 · 聚合 {{rollup}} 条",
+    "noSamplesYet": "当前时间范围内暂无历史采样记录。",
+    "clearConfirmTitle": "确认清空监控历史数据库？",
+    "clearConfirmDesc": "已保存的所有时间序列采样与每日网卡流量记录将被永久清除。"
+  },
+  "export": {
+    "redact": "脱敏主机名/IP/SSID",
+    "doneTitle": "监控报告已导出",
+    "doneDesc": "已保存 {{count}} 条记录至 {{path}}"
+  },
+  "alerts": {
+    "rulesTitle": "阈值告警规则",
+    "ruleNamePlaceholder": "规则名称",
+    "durationSec": "持续触发时长（秒）",
+    "addRule": "添加规则",
+    "noRules": "暂未配置告警规则。",
+    "historyTitle": "告警事件记录",
+    "ackAll": "全部已读",
+    "noEvents": "暂无告警触发记录。",
+    "ack": "已读",
+    "severity": {
+      "info": "提示",
+      "warning": "警告",
+      "critical": "严重"
+    },
+    "states": {
+      "normal": "正常",
+      "pending": "待触发",
+      "firing": "告警中",
+      "recovering": "恢复中",
+      "recovered": "已恢复",
+      "unknown": "数据缺失",
+      "disabled": "已禁用"
+    },
+    "metrics": {
+      "cpu_usage": "CPU 使用率 (%)",
+      "memory_usage": "内存使用率 (%)",
+      "gpu_usage": "GPU 使用率 (%)",
+      "gpu_temp": "GPU 温度 (°C)",
+      "disk_active": "磁盘最高活动率 (%)",
+      "disk_free_min_pct": "磁盘最低剩余空间 (%)",
+      "net_up_mbps": "网络上传速率 (Mbps)",
+      "net_down_mbps": "网络下载速率 (Mbps)",
+      "battery_pct": "电池电量 (%)"
+    }
+  },
+  "floating": {
+    "title": "资源浮窗",
+    "cycleStyle": "切换紧凑 / 迷你趋势 / 面板模式",
+    "clickThroughHint": "开启鼠标穿透（可在系统托盘恢复）",
+    "clickThroughActiveHint": "已开启鼠标穿透 · 右键托盘可恢复",
+    "trayRestoreHint": "拖动标题栏移动 · 右键托盘可恢复交互",
+    "opacity": "悬浮窗不透明度"
+  },
+  "settings": {
+    "interval": {
+      "title": "默认采样频率",
+      "desc": "系统及网络监控页面处于可见状态时的采样刷新间隔。"
+    },
+    "historyRecording": {
+      "title": "开启 SQLite 历史记录",
+      "desc": "在本地持久化保存性能历史趋势与按日流量统计。"
+    },
+    "retentionDays": {
+      "title": "历史数据保留天数",
+      "desc": "定期自动聚合旧样本并清理超过保留周期的记录。"
+    },
+    "traySummary": {
+      "title": "系统托盘悬停显示实时摘要",
+      "desc": "在 Windows 系统托盘图标悬停提示中展示 CPU、内存与网速摘要。"
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "打开系统及网络监控",
+      "desc": "查看实时 CPU、GPU、内存、磁盘、网络状态及网络诊断工具。"
+    },
+    "floating": {
+      "title": "切换桌面悬浮监控窗",
+      "desc": "打开或隐藏始终置顶的桌面实时资源悬浮窗。"
+    },
+    "restoreInput": {
+      "title": "恢复悬浮监控窗鼠标交互",
+      "desc": "关闭悬浮监控窗的鼠标穿透状态。"
+    },
+    "diagnostics": {
+      "title": "打开网络诊断工具",
+      "desc": "快速进入 Ping、TCP 端口检测、DNS 查询与路由追踪。"
+    },
+    "historyAlerts": {
+      "title": "查看监控历史与告警",
+      "desc": "查询 SQLite 历史监控曲线、导出报告与管理告警规则。"
+    }
+  }
+}
