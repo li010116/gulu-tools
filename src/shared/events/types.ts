@@ -17,7 +17,8 @@ export type AppEventName =
   | 'monitor:sample'
   | 'monitor:alert'
   | 'frp:status-changed'
-  | 'clipboard:changed';
+  | 'clipboard:changed'
+  | 'clipboard:status';
 
 export interface AppEventEnvelope<TPayload = unknown> {
   readonly event: AppEventName;

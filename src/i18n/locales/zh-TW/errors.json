@@ -44,8 +44,8 @@
   "shortcuts": {
     "invalidFormat": "快速鍵格式無效，請至少包含修飾鍵或功能鍵。",
     "reservedSystem": "該組合屬於 Windows 系統保留快速鍵，禁止註冊。",
-    "osRegistrationConflict": "系統全域熱鍵註冊失敗，可能已被其他執行中的程式佔用。",
-    "osRegistrationConflictReverted": "系統全域熱鍵註冊失敗（可能已被其他程式佔用），已自動回滾至原有效綁定。",
+    "osRegistrationConflict": "Windows 無法註冊此快速鍵，可能已被其他程式占用。請錄製其他組合後再試一次。",
+    "osRegistrationConflictReverted": "Windows 無法註冊新的快速鍵，已還原原有的按鍵設定。請試著錄製其他組合。",
     "unknownId": "未知的全域快速鍵識別碼。",
     "internalConflict": "與工具箱內其他已啟用的全域快速鍵衝突。"
   }

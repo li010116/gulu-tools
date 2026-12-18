@@ -1,4 +1,4 @@
-import { Activity, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { Activity, Pause, Play, RotateCcw, Square, Trash2, X } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/data-display';
@@ -6,15 +6,15 @@ import { StatusIcon, type IconStatus } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Drawer,
-  DrawerClose,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerPanel,
-  DrawerPopup,
-  DrawerTitle,
-} from '@/components/ui/drawer';
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/progress';
 import type { ServiceStatusSnapshotDto, TaskItemSnapshotDto, TaskRunStatus } from '@/shared/ipc';
 import { getTaskProgressPercent, isActiveTaskStatus, isTerminalTaskStatus } from '@/shared/tasks';
@@ -104,19 +104,27 @@ export function TaskCenterDrawer({
   );
 
   return (
-    <Drawer open={open} position="right" onOpenChange={onOpenChange}>
-      <DrawerPopup showCloseButton className="max-w-lg">
-        <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
-            <Activity aria-hidden="true" className="size-4 text-(--dt-brand-primary)" />
-            <span>{t('desktopIntegration:tasks.center.title')}</span>
-            {activeCount > 0 ? (
-              <Badge size="sm" variant="info">
-                {activeCount}
-              </Badge>
-            ) : null}
-          </DrawerTitle>
-          <DrawerDescription>{t('desktopIntegration:tasks.center.description')}</DrawerDescription>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup position="right" showCloseButton={false} className="max-w-lg">
+        <DialogHeader className="min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <DialogTitle className="flex items-center gap-2">
+              <Activity aria-hidden="true" className="size-4 text-(--dt-brand-primary)" />
+              <span>{t('desktopIntegration:tasks.center.title')}</span>
+              {activeCount > 0 ? (
+                <Badge size="sm" variant="info">
+                  {activeCount}
+                </Badge>
+              ) : null}
+            </DialogTitle>
+            <DialogClose
+              aria-label={t('common:actions.close')}
+              render={<Button size="icon-xs" variant="ghost" />}
+            >
+              <X aria-hidden="true" className="size-4" />
+            </DialogClose>
+          </div>
+          <DialogDescription>{t('desktopIntegration:tasks.center.description')}</DialogDescription>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -143,9 +151,9 @@ export function TaskCenterDrawer({
               </Button>
             ) : null}
           </div>
-        </DrawerHeader>
+        </DialogHeader>
 
-        <DrawerPanel>
+        <DialogPanel scrollFade={false}>
           <div className="flex flex-col gap-4">
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
@@ -332,14 +340,14 @@ export function TaskCenterDrawer({
               )}
             </section>
           </div>
-        </DrawerPanel>
+        </DialogPanel>
 
-        <DrawerFooter>
-          <DrawerClose render={<Button variant="outline" />}>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>
             {t('common:actions.close')}
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerPopup>
-    </Drawer>
+          </DialogClose>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }

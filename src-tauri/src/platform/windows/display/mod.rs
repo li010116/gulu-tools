@@ -93,8 +93,9 @@ pub fn clamp_bounds_to_monitors(
     min_logical_width: u32,
     min_logical_height: u32,
 ) -> WindowLogicalBounds {
-    let safe_min_w = min_logical_width.max(320);
-    let safe_min_h = min_logical_height.max(240);
+    // Compact overlays supply their own minimum dimensions in logical pixels.
+    let safe_min_w = min_logical_width.max(1);
+    let safe_min_h = min_logical_height.max(1);
 
     let Some(target_monitor) = select_target_monitor(requested, monitors) else {
         return WindowLogicalBounds {
@@ -230,6 +231,23 @@ mod tests {
                 is_current: false,
             },
         ]
+    }
+
+    #[test]
+    fn keeps_compact_overlay_dimensions_near_hidpi_work_area_edge() {
+        let bounds = clamp_bounds_to_monitors(
+            WindowLogicalBounds {
+                x: -1600,
+                y: 2040,
+                width: 240,
+                height: 48,
+            },
+            &sample_monitors(),
+            220,
+            44,
+        );
+        assert_eq!((bounds.width, bounds.height), (240, 48));
+        assert_eq!((bounds.x, bounds.y), (-1600, 2088 - 72));
     }
 
     #[test]

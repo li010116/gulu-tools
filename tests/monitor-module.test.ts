@@ -110,6 +110,7 @@ describe('Monitor module settings, commands, and store', () => {
         traySummaryEnabled: false,
         floatingPrefs: {
           style: 'mini-chart',
+          optics: 'blur',
           opacity: 0.1,
           alwaysOnTop: false,
         },
@@ -121,7 +122,16 @@ describe('Monitor module settings, commands, and store', () => {
     expect(parsed.maxDbMb).toBe(16);
     expect(parsed.traySummaryEnabled).toBe(false);
     expect(parsed.floatingPrefs.style).toBe('mini-chart');
+    expect(parsed.floatingPrefs.optics).toBe('blur');
     expect(parsed.floatingPrefs.opacity).toBe(0.45);
+    expect(parsed.floatingPrefs.alwaysOnTop).toBe(false);
+
+    const fallbackOptics = readMonitorModuleSettings({
+      monitor: {
+        floatingPrefs: { optics: 'invalid-mode' },
+      },
+    });
+    expect(fallbackOptics.floatingPrefs.optics).toBe('frost');
   });
 
   it('registers monitor settings and commands cleanly', () => {
@@ -170,5 +180,30 @@ describe('Monitor module settings, commands, and store', () => {
       ),
     );
     expect(html).toContain('tabs.overview');
+  });
+
+  it('renders FloatingMonitorPage with all eight resize handles', async () => {
+    const i18n = await initI18n();
+    const { FloatingMonitorPage } = await import('@/modules/monitor');
+    const html = renderToStaticMarkup(
+      createElement(
+        I18nextProvider,
+        { i18n },
+        createElement(
+          ToastProvider,
+          null,
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/floating-monitor'] },
+            createElement(FloatingMonitorPage),
+          ),
+        ),
+      ),
+    );
+    expect(html).toContain('data-material-path="css-glass"');
+    expect(html).not.toContain('data-shader-layer="true"');
+    for (const edge of ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']) {
+      expect(html).toContain(`data-edge="${edge}"`);
+    }
   });
 });

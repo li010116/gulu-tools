@@ -134,7 +134,7 @@
       "unsupportedKey": "目前按鍵不支援綁定為快速鍵。",
       "notFound": "找不到對應的快速鍵設定項目。",
       "conflict": "與目前已啟用的其他快速鍵衝突。",
-      "osRegistrationFailed": "系統全域快速鍵註冊失敗（可能已被其他程式佔用），已自動回滾至原綁定。"
+      "osRegistrationFailed": "Windows 無法啟用此全域快速鍵。請試著錄製其他組合。"
     },
     "recorder": {
       "listening": "請按下快速鍵...",

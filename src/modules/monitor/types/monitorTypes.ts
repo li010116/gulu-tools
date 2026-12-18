@@ -11,8 +11,11 @@ export type HistoryRangeKey = '15m' | '1h' | '6h' | '24h' | '7d' | '30d';
 
 export type FloatingMonitorStyle = 'compact' | 'bar' | 'panel' | 'mini-chart';
 
+export type FloatingMonitorOptics = 'frost' | 'blur' | 'clear';
+
 export interface FloatingMonitorPrefs {
   readonly style: FloatingMonitorStyle;
+  readonly optics: FloatingMonitorOptics;
   readonly opacity: number;
   readonly alwaysOnTop: boolean;
   readonly clickThrough: boolean;
@@ -52,7 +55,8 @@ export const DEFAULT_MONITOR_CONFIG: MonitorModuleConfig = {
   maxDbMb: 128,
   traySummaryEnabled: true,
   floatingPrefs: {
-    style: 'panel',
+    style: 'bar',
+    optics: 'frost',
     opacity: 0.92,
     alwaysOnTop: true,
     clickThrough: false,

@@ -144,6 +144,14 @@ pub fn request_clean_exit(app: &AppHandle, force: bool) {
         monitor.shutdown();
     }
 
+    if let Some(frp) = app.try_state::<crate::modules::frp::FrpModuleState>() {
+        frp.shutdown();
+    }
+
+    if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
+        clip.shutdown();
+    }
+
     unregister_all_global_shortcuts(app);
     destroy_system_tray(app);
 
@@ -266,6 +274,14 @@ pub fn run() {
             if let Some(mon) = app.try_state::<crate::modules::monitor::MonitorModuleState>() {
                 mon.initialize(app.handle());
             }
+            app.manage(crate::modules::frp::FrpModuleState::default());
+            if let Some(frp) = app.try_state::<crate::modules::frp::FrpModuleState>() {
+                frp.initialize(app.handle());
+            }
+            app.manage(crate::modules::clipboard::ClipboardModuleState::default());
+            if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
+                clip.initialize(app.handle());
+            }
 
             let tray_status = ensure_system_tray(app.handle(), general_prefs.tray_enabled);
             if let Some(shortcuts) = app.try_state::<ShortcutManagerState>() {
@@ -369,6 +385,11 @@ pub fn run() {
                         let is_maximized = web_win.is_maximized().unwrap_or(false);
                         if !is_minimized {
                             if let Some(window_mgr) = app_handle.try_state::<WindowManagerState>() {
+                                if label == "floating-monitor"
+                                    && window_mgr.floating_frame_interacting()
+                                {
+                                    return;
+                                }
                                 if let Some(bounds) = read_window_logical_bounds(&web_win) {
                                     window_mgr.record_window_bounds(&label, bounds, is_maximized);
                                 }
@@ -597,6 +618,95 @@ pub fn run() {
             crate::modules::monitor::commands::monitor_run_traceroute,
             crate::modules::monitor::commands::monitor_cancel_diagnostic,
             crate::modules::monitor::commands::monitor_get_performance_telemetry,
+            crate::modules::frp::commands::frp_get_workspace_snapshot,
+            crate::modules::frp::commands::frp_save_server,
+            crate::modules::frp::commands::frp_delete_server,
+            crate::modules::frp::commands::frp_save_profile,
+            crate::modules::frp::commands::frp_delete_profile,
+            crate::modules::frp::commands::frp_save_credential,
+            crate::modules::frp::commands::frp_reveal_credential,
+            crate::modules::frp::commands::frp_delete_credential,
+            crate::modules::frp::commands::frp_get_version_capabilities,
+            crate::modules::frp::commands::frp_fetch_releases,
+            crate::modules::frp::commands::frp_probe_mirrors,
+            crate::modules::frp::commands::frp_download_install_version,
+            crate::modules::frp::commands::frp_download_by_version,
+            crate::modules::frp::commands::frp_import_local_binary,
+            crate::modules::frp::commands::frp_get_default_binaries_dir,
+            crate::modules::frp::commands::frp_validate_binaries_dir,
+            crate::modules::frp::commands::frp_pick_binaries_directory,
+            crate::modules::frp::commands::frp_migrate_binaries,
+            crate::modules::frp::commands::frp_set_default_version,
+            crate::modules::frp::commands::frp_remove_version,
+            crate::modules::frp::commands::frp_check_binary_health,
+            crate::modules::frp::commands::frp_render_profile_source,
+            crate::modules::frp::commands::frp_validate_profile,
+            crate::modules::frp::commands::frp_preview_import_source,
+            crate::modules::frp::commands::frp_pick_and_preview_import_file,
+            crate::modules::frp::commands::frp_commit_import,
+            crate::modules::frp::commands::frp_export_profile,
+            crate::modules::frp::commands::frp_start_profile,
+            crate::modules::frp::commands::frp_stop_profile,
+            crate::modules::frp::commands::frp_restart_profile,
+            crate::modules::frp::commands::frp_reload_profile,
+            crate::modules::frp::commands::frp_batch_profile_action,
+            crate::modules::frp::commands::frp_get_logs,
+            crate::modules::frp::commands::frp_clear_logs,
+            crate::modules::frp::commands::frp_export_logs,
+            crate::modules::frp::commands::frp_run_diagnostics,
+            crate::modules::frp::commands::frp_fetch_server_dashboard,
+            crate::modules::frp::commands::frp_test_server_dashboard,
+            crate::modules::frp::commands::frp_fetch_proxy_traffic,
+            crate::modules::frp::commands::frp_list_templates,
+            crate::modules::frp::commands::frp_list_profile_history,
+            crate::modules::frp::commands::frp_mark_last_known_good,
+            crate::modules::frp::commands::frp_restore_config_history,
+            crate::modules::frp::commands::frp_pick_directory,
+            crate::modules::frp::commands::frp_open_data_dir,
+            crate::modules::frp::commands::frp_get_service_status,
+            crate::modules::frp::commands::frp_service_action,
+            crate::modules::frp::commands::frp_scan_external_processes,
+            crate::modules::clipboard::commands::clipboard_get_status,
+            crate::modules::clipboard::commands::clipboard_get_settings,
+            crate::modules::clipboard::commands::clipboard_update_settings,
+            crate::modules::clipboard::commands::clipboard_set_paused,
+            crate::modules::clipboard::commands::clipboard_list_items,
+            crate::modules::clipboard::commands::clipboard_get_item_detail,
+            crate::modules::clipboard::commands::clipboard_create_manual_item,
+            crate::modules::clipboard::commands::clipboard_paste_item,
+            crate::modules::clipboard::commands::clipboard_paste_raw_text,
+            crate::modules::clipboard::commands::clipboard_merge_and_paste,
+            crate::modules::clipboard::commands::clipboard_update_flags,
+            crate::modules::clipboard::commands::clipboard_update_tags_and_notes,
+            crate::modules::clipboard::commands::clipboard_edit_item_text,
+            crate::modules::clipboard::commands::clipboard_soft_delete_items,
+            crate::modules::clipboard::commands::clipboard_restore_items,
+            crate::modules::clipboard::commands::clipboard_permanent_delete_items,
+            crate::modules::clipboard::commands::clipboard_empty_trash,
+            crate::modules::clipboard::commands::clipboard_clear_all_history,
+            crate::modules::clipboard::commands::clipboard_list_collections,
+            crate::modules::clipboard::commands::clipboard_save_collection,
+            crate::modules::clipboard::commands::clipboard_delete_collection,
+            crate::modules::clipboard::commands::clipboard_list_tags,
+            crate::modules::clipboard::commands::clipboard_list_snippets,
+            crate::modules::clipboard::commands::clipboard_save_snippet,
+            crate::modules::clipboard::commands::clipboard_delete_snippet,
+            crate::modules::clipboard::commands::clipboard_render_and_paste_snippet,
+            crate::modules::clipboard::commands::clipboard_list_transforms,
+            crate::modules::clipboard::commands::clipboard_execute_transform,
+            crate::modules::clipboard::commands::clipboard_convert_image,
+            crate::modules::clipboard::commands::clipboard_save_image_with_dialog,
+            crate::modules::clipboard::commands::clipboard_open_file_location,
+            crate::modules::clipboard::commands::clipboard_list_paste_queue,
+            crate::modules::clipboard::commands::clipboard_set_paste_queue,
+            crate::modules::clipboard::commands::clipboard_advance_paste_queue,
+            crate::modules::clipboard::commands::clipboard_clear_paste_queue,
+            crate::modules::clipboard::commands::clipboard_get_stats,
+            crate::modules::clipboard::commands::clipboard_export_with_dialog,
+            crate::modules::clipboard::commands::clipboard_pick_and_preview_import,
+            crate::modules::clipboard::commands::clipboard_preview_import,
+            crate::modules::clipboard::commands::clipboard_commit_import,
+            crate::modules::clipboard::commands::clipboard_open_data_dir,
             app_request_exit,
             app_get_lifecycle_status,
         ]);

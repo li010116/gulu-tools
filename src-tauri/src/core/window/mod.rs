@@ -1,14 +1,17 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::core::error::{AppError, AppResult, ErrorCode};
 use crate::core::events::{
-    EVENT_LAYOUT_CHANGED, EVENT_WINDOW_CLOSED, EVENT_WINDOW_CREATED, EVENT_WINDOW_FOCUSED,
-    EVENT_WINDOW_STATE_CHANGED,
+    EVENT_COMMAND_TRIGGERED, EVENT_LAYOUT_CHANGED, EVENT_WINDOW_CLOSED, EVENT_WINDOW_CREATED,
+    EVENT_WINDOW_FOCUSED, EVENT_WINDOW_STATE_CHANGED,
 };
 use crate::core::locale::LocaleManagerState;
 use crate::core::logging::{log_event, LogLevel};
@@ -21,13 +24,15 @@ use crate::platform::windows::material::{
     NativeWindowBackdrop,
 };
 use crate::platform::windows::window::{
-    apply_clamped_window_bounds, current_monitor_id, read_window_logical_bounds,
+    apply_clamped_window_bounds, current_monitor_id, install_floating_frame,
+    read_window_logical_bounds,
 };
 use crate::storage::settings::{
     load_settings, update_settings, AppLayoutPreferences, AppSettings, WindowPlacementSettings,
 };
 
 pub const MAIN_WINDOW_LABEL: &str = "main";
+pub const CLIPBOARD_WINDOW_LABEL: &str = "clipboard";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -72,7 +77,7 @@ impl WindowKind {
             Self::Clipboard => (480, 620),
             Self::CaptureOverlay => (960, 640),
             Self::RecordingControl => (420, 120),
-            Self::FloatingMonitor => (320, 148),
+            Self::FloatingMonitor => (360, 62),
             Self::Preview => (760, 560),
             Self::Developer => (960, 680),
         }
@@ -83,8 +88,15 @@ impl WindowKind {
             Self::Main => (800, 600),
             Self::Launcher => (520, 320),
             Self::RecordingControl => (320, 88),
-            Self::FloatingMonitor => (200, 38),
+            Self::FloatingMonitor => (220, 44),
             _ => (420, 340),
+        }
+    }
+
+    pub const fn max_size(self) -> Option<(u32, u32)> {
+        match self {
+            Self::FloatingMonitor => Some((720, 180)),
+            _ => None,
         }
     }
 }
@@ -200,6 +212,7 @@ struct WindowManagerInner {
 #[derive(Debug)]
 pub struct WindowManagerState {
     inner: Mutex<WindowManagerInner>,
+    floating_interaction: AtomicBool,
 }
 
 impl WindowManagerState {
@@ -236,7 +249,12 @@ impl WindowManagerState {
                 windows,
                 instance_seq: 1,
             }),
+            floating_interaction: AtomicBool::new(false),
         }
+    }
+
+    pub fn floating_frame_interacting(&self) -> bool {
+        self.floating_interaction.load(Ordering::Relaxed)
     }
 
     pub fn saved_main_placement(&self) -> WindowPlacementSettings {
@@ -597,16 +615,30 @@ fn emit_window_state(app: &AppHandle, state: &WindowStateDto) {
 pub async fn window_open(
     app: AppHandle,
     caller_window: WebviewWindow,
-    window_mgr: State<'_, WindowManagerState>,
-    theme_mgr: State<'_, ThemeManagerState>,
-    locale_mgr: State<'_, LocaleManagerState>,
+    _window_mgr: State<'_, WindowManagerState>,
+    _theme_mgr: State<'_, ThemeManagerState>,
+    _locale_mgr: State<'_, LocaleManagerState>,
     request: OpenWindowRequest,
 ) -> AppResult<WindowStateDto> {
+    execute_window_open(app, caller_window, request).await
+}
+
+pub async fn execute_window_open(
+    app: AppHandle,
+    caller_window: WebviewWindow,
+    request: OpenWindowRequest,
+) -> AppResult<WindowStateDto> {
+    let window_mgr = app.state::<WindowManagerState>();
+    let theme_mgr = app.state::<ThemeManagerState>();
+    let locale_mgr = app.state::<LocaleManagerState>();
     if request.kind == WindowKind::Main {
         if let Some(main_win) = app.get_webview_window(MAIN_WINDOW_LABEL) {
             let _ = main_win.unminimize();
             let _ = main_win.show();
             let _ = main_win.set_focus();
+            if request.route.trim() == "/monitor" {
+                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "module.openMonitor");
+            }
             if let Some(dto) = window_mgr.build_state_dto(&main_win) {
                 return Ok(dto);
             }
@@ -649,8 +681,18 @@ pub async fn window_open(
         }
     };
 
+    // Capture external target foreground window & previous clipboard BEFORE creating/focusing the quick-paste window.
+    if request.kind == WindowKind::Clipboard {
+        if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
+            clip.capture_quick_paste_target();
+        }
+    }
+
     // Single-instance reuse: focus and restore existing window instead of duplicating
     if let Some(existing) = app.get_webview_window(&requested_label) {
+        if request.kind == WindowKind::Clipboard {
+            reposition_quick_paste_window(&app, &existing, &window_mgr);
+        }
         let _ = existing.unminimize();
         let _ = existing.show();
         let _ = existing.set_focus();
@@ -668,13 +710,25 @@ pub async fn window_open(
         .ok()
         .and_then(|g| g.placement.utility_bounds.get(&requested_label).copied());
 
-    let raw_bounds = saved_bounds.unwrap_or(WindowLogicalBounds {
+    let mut raw_bounds = saved_bounds.unwrap_or(WindowLogicalBounds {
         x: 160,
         y: 110,
         width: request.width.unwrap_or(default_w),
         height: request.height.unwrap_or(default_h),
     });
 
+    // Migrate legacy fixed-size floating monitor bounds (488x92) to the compact resizable default,
+    // while preserving user-resized dimensions and monitor placement afterwards.
+    if request.kind == WindowKind::FloatingMonitor
+        && raw_bounds.width == 488
+        && raw_bounds.height == 92
+    {
+        (raw_bounds.width, raw_bounds.height) = (default_w, default_h);
+    }
+    if let Some((max_w, max_h)) = request.kind.max_size() {
+        raw_bounds.width = raw_bounds.width.min(max_w);
+        raw_bounds.height = raw_bounds.height.min(max_h);
+    }
     let monitors = collect_monitor_infos(&caller_window);
     let clamped = clamp_bounds_to_monitors(raw_bounds, &monitors, min_w, min_h);
 
@@ -697,7 +751,7 @@ pub async fn window_open(
     let webview_url = WebviewUrl::App("index.html".into());
     let needs_transparent = matches!(
         request.kind,
-        WindowKind::CaptureOverlay | WindowKind::RecordingControl
+        WindowKind::CaptureOverlay | WindowKind::RecordingControl | WindowKind::FloatingMonitor
     );
     let mut builder = WebviewWindowBuilder::new(&app, &requested_label, webview_url)
         .initialization_script(&init_route_script)
@@ -710,13 +764,24 @@ pub async fn window_open(
         .always_on_top(always_on_top)
         .center();
 
+    if let Some((max_w, max_h)) = request.kind.max_size() {
+        builder = builder.max_inner_size(f64::from(max_w), f64::from(max_h));
+    }
+
     if request.kind == WindowKind::FloatingMonitor {
-        builder = builder.skip_taskbar(true);
+        builder = builder.skip_taskbar(true).resizable(true).shadow(false);
+    } else if request.kind == WindowKind::Clipboard {
+        builder = builder
+            .skip_taskbar(true)
+            .resizable(true)
+            .always_on_top(true);
     }
 
     let theme_snap = theme_mgr.snapshot(None)?;
-    if let Some(native_theme) = theme_snap.mode.to_tauri_theme() {
-        builder = builder.theme(Some(native_theme));
+    if request.kind != WindowKind::FloatingMonitor {
+        if let Some(native_theme) = theme_snap.mode.to_tauri_theme() {
+            builder = builder.theme(Some(native_theme));
+        }
     }
 
     let created = builder.build().map_err(|err| {
@@ -728,7 +793,33 @@ pub async fn window_open(
         AppError::new(ErrorCode::InternalError).with_source(err)
     })?;
 
-    if saved_bounds.is_some() {
+    if request.kind == WindowKind::FloatingMonitor {
+        window_mgr
+            .floating_interaction
+            .store(false, Ordering::Relaxed);
+        let overlay = created.clone();
+        install_floating_frame(&created, move |interacting| {
+            let manager = overlay.state::<WindowManagerState>();
+            if manager
+                .floating_interaction
+                .swap(interacting, Ordering::Relaxed)
+                == interacting
+            {
+                return;
+            }
+            if interacting {
+                return;
+            }
+            if let Some(state) = manager.build_state_dto(&overlay) {
+                manager.record_window_bounds(overlay.label(), state.bounds, false);
+                emit_window_state(overlay.app_handle(), &state);
+            }
+        });
+    }
+
+    if request.kind == WindowKind::Clipboard {
+        reposition_quick_paste_window(&app, &created, &window_mgr);
+    } else if saved_bounds.is_some() {
         apply_clamped_window_bounds(&created, clamped);
     }
 
@@ -776,6 +867,156 @@ pub async fn window_open(
     );
 
     Ok(dto)
+}
+
+fn reposition_quick_paste_window(
+    app: &AppHandle,
+    win: &WebviewWindow,
+    window_mgr: &WindowManagerState,
+) {
+    use crate::modules::clipboard::models::QuickPastePositionMode;
+    use crate::platform::windows::clipboard::win32_io::get_cursor_physical_pos;
+
+    let pos_mode = app
+        .try_state::<crate::modules::clipboard::ClipboardModuleState>()
+        .and_then(|c| c.get_settings().ok())
+        .map(|s| s.quick_paste_position)
+        .unwrap_or(QuickPastePositionMode::CursorMonitorCenter);
+
+    let monitors = collect_monitor_infos(win);
+    if monitors.is_empty() {
+        return;
+    }
+
+    let (default_w, default_h) = WindowKind::Clipboard.default_size();
+    let (min_w, min_h) = WindowKind::Clipboard.min_size();
+    let saved_bounds = window_mgr.inner.lock().ok().and_then(|g| {
+        g.placement
+            .utility_bounds
+            .get(CLIPBOARD_WINDOW_LABEL)
+            .copied()
+    });
+    let cur_w = saved_bounds.map(|b| b.width).unwrap_or(default_w);
+    let cur_h = saved_bounds.map(|b| b.height).unwrap_or(default_h);
+
+    let cursor = get_cursor_physical_pos();
+    let target_monitor = match pos_mode {
+        QuickPastePositionMode::PrimaryCenter => monitors
+            .iter()
+            .find(|m| m.is_primary)
+            .or_else(|| monitors.first()),
+        QuickPastePositionMode::MainWindowMonitor => app
+            .get_webview_window(MAIN_WINDOW_LABEL)
+            .and_then(|m| {
+                let m_list = collect_monitor_infos(&m);
+                m_list.into_iter().find(|info| info.is_current)
+            })
+            .and_then(|cur| monitors.iter().find(|m| m.id == cur.id))
+            .or_else(|| monitors.iter().find(|m| m.is_primary))
+            .or_else(|| monitors.first()),
+        _ => cursor
+            .and_then(|(cx, cy)| {
+                monitors.iter().find(|m| {
+                    cx >= m.x
+                        && cx < m.x + m.width as i32
+                        && cy >= m.y
+                        && cy < m.y + m.height as i32
+                })
+            })
+            .or_else(|| monitors.iter().find(|m| m.is_primary))
+            .or_else(|| monitors.first()),
+    };
+
+    let Some(mon) = target_monitor else {
+        return;
+    };
+
+    let scale = if mon.scale_factor.is_finite() && mon.scale_factor > 0.25 {
+        mon.scale_factor
+    } else {
+        1.0
+    };
+    let phys_w = ((f64::from(cur_w)) * scale).round() as i32;
+    let phys_h = ((f64::from(cur_h)) * scale).round() as i32;
+
+    let raw_bounds = match pos_mode {
+        QuickPastePositionMode::NearCursor => {
+            if let Some((cx, cy)) = cursor {
+                WindowLogicalBounds {
+                    x: cx + 16,
+                    y: cy + 16,
+                    width: cur_w,
+                    height: cur_h,
+                }
+            } else {
+                WindowLogicalBounds {
+                    x: mon.work_x + ((mon.work_width as i32 - phys_w) / 2).max(0),
+                    y: mon.work_y + ((mon.work_height as i32 - phys_h) / 2).max(0),
+                    width: cur_w,
+                    height: cur_h,
+                }
+            }
+        }
+        QuickPastePositionMode::SavedPosition => saved_bounds.unwrap_or(WindowLogicalBounds {
+            x: mon.work_x + ((mon.work_width as i32 - phys_w) / 2).max(0),
+            y: mon.work_y + ((mon.work_height as i32 - phys_h) / 2).max(0),
+            width: cur_w,
+            height: cur_h,
+        }),
+        _ => WindowLogicalBounds {
+            x: mon.work_x + ((mon.work_width as i32 - phys_w) / 2).max(0),
+            y: mon.work_y + ((mon.work_height as i32 - phys_h) / 2).max(0),
+            width: cur_w,
+            height: cur_h,
+        },
+    };
+
+    let clamped = clamp_bounds_to_monitors(raw_bounds, &monitors, min_w, min_h);
+    apply_clamped_window_bounds(win, clamped);
+}
+
+pub fn toggle_or_open_quick_paste(app: &AppHandle) {
+    if let Some(existing) = app.get_webview_window(CLIPBOARD_WINDOW_LABEL) {
+        let visible = existing.is_visible().unwrap_or(false);
+        let focused = existing.is_focused().unwrap_or(false);
+        if visible && focused {
+            let _ = existing.hide();
+            return;
+        }
+        if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
+            clip.capture_quick_paste_target();
+        }
+        if let Some(win_mgr) = app.try_state::<WindowManagerState>() {
+            reposition_quick_paste_window(app, &existing, &win_mgr);
+        }
+        let _ = existing.unminimize();
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return;
+    }
+
+    let Some(main_or_any) = app
+        .get_webview_window(MAIN_WINDOW_LABEL)
+        .or_else(|| app.webview_windows().into_values().next())
+    else {
+        return;
+    };
+
+    let req = OpenWindowRequest {
+        kind: WindowKind::Clipboard,
+        route: "/quick-paste".to_string(),
+        label: Some(CLIPBOARD_WINDOW_LABEL.to_string()),
+        title: Some("Quick Paste".to_string()),
+        width: Some(500),
+        height: Some(600),
+        always_on_top: Some(true),
+        decorations: Some(false),
+        native_backdrop: None,
+    };
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = execute_window_open(app_clone, main_or_any, req).await;
+    });
 }
 
 fn resolve_target_window(
@@ -963,13 +1204,17 @@ pub fn window_set_bounds(
         .and_then(|g| g.windows.get(&target_label).map(|r| r.kind))
         .unwrap_or(WindowKind::Utility);
     let (min_w, min_h) = kind.min_size();
+    let (req_w, req_h) = match kind.max_size() {
+        Some((max_w, max_h)) => (request.width.min(max_w), request.height.min(max_h)),
+        None => (request.width, request.height),
+    };
     let monitors = collect_monitor_infos(&target);
     let clamped = clamp_bounds_to_monitors(
         WindowLogicalBounds {
             x: request.x,
             y: request.y,
-            width: request.width,
-            height: request.height,
+            width: req_w,
+            height: req_h,
         },
         &monitors,
         min_w,
@@ -1045,6 +1290,9 @@ pub fn window_set_native_material(
 ) -> AppResult<NativeMaterialSupportDto> {
     let target = resolve_target_window(&app, &caller_window, label)?;
     let target_label = target.label().to_string();
+    if backdrop == NativeWindowBackdrop::Blur && target_label != "floating-monitor" {
+        return Err(AppError::new(ErrorCode::InvalidArgument));
+    }
 
     let theme_snap = theme_mgr.snapshot(None)?;
     let effective =
@@ -1145,6 +1393,17 @@ mod tests {
         assert!(validate_internal_route("https://evil.example").is_err());
         assert!(validate_internal_route("//evil.example").is_err());
         assert!(validate_internal_route("javascript:alert(1)").is_err());
+    }
+
+    #[test]
+    fn floating_monitor_allows_compact_resizing_within_bounds() {
+        let (min_w, min_h) = WindowKind::FloatingMonitor.min_size();
+        let (def_w, def_h) = WindowKind::FloatingMonitor.default_size();
+        let max = WindowKind::FloatingMonitor.max_size();
+        assert!(min_w < def_w && min_h < def_h);
+        assert_eq!((min_w, min_h), (220, 44));
+        assert_eq!((def_w, def_h), (360, 62));
+        assert_eq!(max, Some((720, 180)));
     }
 
     #[test]

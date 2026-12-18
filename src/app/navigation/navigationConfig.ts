@@ -103,6 +103,7 @@ export const MODULE_NAVIGATION_ITEMS: readonly ModuleNavigationItem[] = [
     descriptionKey: 'navigation:descriptions.frp',
     isBusinessModule: true,
     supportsUtilityWindow: true,
+    implemented: true,
   },
   {
     id: 'api',
@@ -123,6 +124,7 @@ export const MODULE_NAVIGATION_ITEMS: readonly ModuleNavigationItem[] = [
     descriptionKey: 'navigation:descriptions.clipboard',
     isBusinessModule: true,
     supportsUtilityWindow: true,
+    implemented: true,
   },
   {
     id: 'launcher',

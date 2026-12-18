@@ -134,7 +134,7 @@
       "unsupportedKey": "当前按键不支持绑定为快捷键。",
       "notFound": "未找到对应的快捷键配置项。",
       "conflict": "与当前已启用的其他快捷键冲突。",
-      "osRegistrationFailed": "系统全局热键注册失败（可能已被其他程序占用），已自动回滚至原绑定。"
+      "osRegistrationFailed": "Windows 无法启用此全局快捷键。请尝试录入其他组合。"
     },
     "recorder": {
       "listening": "请按下快捷键...",

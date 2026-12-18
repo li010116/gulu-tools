@@ -274,11 +274,24 @@
   },
   "floating": {
     "title": "資源浮窗",
-    "cycleStyle": "切換精簡 / 迷你趨勢 / 面板模式",
+    "cycleStyle": "切換顯示模式",
+    "controls": "顯示浮動視窗設定",
+    "back": "返回監控資料",
+    "showMain": "顯示主視窗",
+    "pin": "視窗置頂",
+    "unpin": "取消置頂",
+    "close": "關閉浮動視窗",
+    "cpu": "CPU",
+    "ram": "RAM",
+    "gpu": "GPU",
     "clickThroughHint": "開啟滑鼠穿透（可在系統匣恢復）",
     "clickThroughActiveHint": "已開啟滑鼠穿透 · 右鍵系統匣可恢復",
-    "trayRestoreHint": "拖曳標題列移動 · 右鍵系統匣可恢復互動",
-    "opacity": "懸浮窗不透明度"
+    "dragHint": "拖曳資料區移動浮動視窗",
+    "switchGlass": "目前為{{current}}玻璃，按一下切換為{{next}}玻璃",
+    "glass": { "frost": "霧面", "blur": "模糊", "clear": "通透" },
+    "resizeHint": "拖曳邊緣或四角調整大小，雙擊恢復預設尺寸",
+    "resetSize": "恢復預設大小",
+    "opacity": "玻璃效果強度"
   },
   "settings": {
     "interval": {

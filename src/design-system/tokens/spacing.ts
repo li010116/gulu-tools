@@ -46,8 +46,8 @@ export const Z_INDEX_SCALE = {
   sticky: 10,
   header: 20,
   floating: 30,
-  popover: 40,
-  modal: 50,
+  modal: 40,
+  popover: 50,
   toast: 60,
   tooltip: 70,
 } as const;

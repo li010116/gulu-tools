@@ -67,12 +67,14 @@ export function DialogPopup({
   children,
   showCloseButton = true,
   bottomStickOnMobile = true,
+  position = "center",
   closeProps,
   portalProps,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   bottomStickOnMobile?: boolean;
+  position?: "center" | "right";
   closeProps?: DialogPrimitive.Close.Props;
   portalProps?: DialogPrimitive.Portal.Props;
 }): React.ReactElement {
@@ -81,15 +83,21 @@ export function DialogPopup({
       <DialogBackdrop />
       <DialogViewport
         className={cn(
-          bottomStickOnMobile &&
-            "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12",
+          position === "right"
+            ? "flex justify-end p-0"
+            : bottomStickOnMobile &&
+                "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12",
         )}
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-xl border border-(--dt-border-strong) bg-popover not-dark:bg-clip-padding text-popover-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-lg outline-none transition-[scale,opacity,translate] duration-(--dt-duration-normal) ease-(--dt-ease-decelerate) will-change-transform data-ending-style:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
-            bottomStickOnMobile &&
-              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4 max-sm:before:hidden max-sm:before:rounded-none",
+            position === "right"
+              ? "relative flex h-full max-h-full min-h-0 w-full max-w-lg flex-col rounded-s-xl border-s border-(--dt-border-strong) bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-lg outline-none transition-[transform,opacity] duration-(--dt-duration-normal) ease-(--dt-ease-decelerate) data-ending-style:pointer-events-none data-ending-style:translate-x-full data-ending-style:opacity-0 data-starting-style:translate-x-full data-starting-style:opacity-0 motion-reduce:transition-none"
+              : cn(
+                  "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-xl border border-(--dt-border-strong) bg-popover not-dark:bg-clip-padding text-popover-foreground opacity-[calc(1-var(--nested-dialogs))] shadow-lg outline-none transition-[scale,opacity,translate] duration-(--dt-duration-normal) ease-(--dt-ease-decelerate) will-change-transform data-ending-style:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
+                  bottomStickOnMobile &&
+                    "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4 max-sm:before:hidden max-sm:before:rounded-none",
+                ),
             className,
           )}
           data-slot="dialog-popup"
@@ -99,7 +107,7 @@ export function DialogPopup({
           {showCloseButton && (
             <DialogPrimitive.Close
               aria-label={i18n.t("common:actions.close")}
-              className="absolute end-2 top-2"
+              className="!absolute end-3 top-3 z-10"
               render={<Button size="icon" variant="ghost" />}
               {...closeProps}
             >

@@ -31,7 +31,6 @@ export interface ShortcutUpdateOutcome {
   readonly reverted: boolean;
   readonly conflicts: readonly string[];
   readonly errorKey?: string;
-  readonly errorReason?: string;
 }
 
 interface ShortcutStoreState {
@@ -251,7 +250,6 @@ export const useShortcutStore = create<ShortcutStoreState>((set, get) => ({
         });
         set({
           globalStatuses: toStatusMap(result.allStatuses),
-          busy: false,
         });
         // Refresh authoritative settings after backend update or rollback.
         const freshSettings = await invokeSettingsGetState();
@@ -262,21 +260,23 @@ export const useShortcutStore = create<ShortcutStoreState>((set, get) => ({
             ok: false,
             reverted: result.reverted,
             conflicts: [],
-            errorKey: 'desktopIntegration:shortcuts.validation.osRegistrationFailed',
-            errorReason: result.status.errorReason,
+            errorKey:
+              result.status.errorReason ??
+              'desktopIntegration:shortcuts.validation.osRegistrationFailed',
           };
         }
         return { ok: true, reverted: false, conflicts: [] };
       } catch (error) {
         const appErr = normalizeAppError(error);
-        set({ busy: false, lastError: appErr });
+        set({ lastError: appErr });
         return {
           ok: false,
-          reverted: true,
+          reverted: false,
           conflicts: [],
           errorKey: appErr.messageKey,
-          errorReason: appErr.code,
         };
+      } finally {
+        set({ busy: false });
       }
     }
 

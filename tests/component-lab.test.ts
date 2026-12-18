@@ -101,7 +101,8 @@ describe('Component Lab Sandbox Isolation & Registry (TASK-014)', () => {
     const candidatesDevl = DEVL_GALLERY_ITEMS.filter((item) => !item.installed);
     expect(installedDevl.length).toBe(4);
     expect(candidatesDevl.length).toBeGreaterThanOrEqual(2);
-    expect(PLANNED_FUTURE_COMPONENTS.some((item) => item.reason.includes('Monaco'))).toBe(true);
+    expect(findLabComponentById('monaco-config-editor')).toBeDefined();
+    expect(PLANNED_FUTURE_COMPONENTS.some((item) => item.reason.includes('Konva'))).toBe(true);
   });
 
   it('preserves interpolation placeholders during pseudo-localization transformation', () => {

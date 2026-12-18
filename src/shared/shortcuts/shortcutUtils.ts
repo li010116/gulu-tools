@@ -63,11 +63,10 @@ export const DEFAULT_SHORTCUT_CATALOG: readonly ShortcutDescriptor[] = [
     descriptionKey: 'desktopIntegration:shortcuts.items.clipboard.description',
     scope: 'global',
     moduleId: 'clipboard',
-    defaultAccelerator: 'Ctrl+Shift+V',
+    defaultAccelerator: 'Ctrl+Alt+V',
     defaultEnabled: false,
     editable: true,
-    implemented: false,
-    reservedForTask: 'TASK-019',
+    implemented: true,
   },
   {
     id: 'global.captureRegion',

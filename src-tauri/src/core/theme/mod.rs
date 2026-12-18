@@ -208,6 +208,11 @@ impl ThemeManagerState {
 }
 
 pub fn apply_native_theme_to_window(window: &WebviewWindow, mode: ThemeMode) {
+    // Frameless floating overlays have no native Win32 titlebar; calling set_theme invokes
+    // DefWindowProcW(WM_NCACTIVATE) to repaint caption chrome, which can bleed into the overlay.
+    if window.label() == "floating-monitor" {
+        return;
+    }
     if let Err(err) = window.set_theme(mode.to_tauri_theme()) {
         log_event(
             LogLevel::Warn,

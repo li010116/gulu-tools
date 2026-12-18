@@ -91,11 +91,11 @@ export function ShortcutsSettingsPanel({
     });
   }, [effectiveBindings, query, scopeFilter]);
 
-  const setRowError = (id: string, message: string | null) => {
+  const setRowError = (id: string, messageKey?: string) => {
     setRowErrors((prev) => {
       const next = { ...prev };
-      if (message) {
-        next[id] = message;
+      if (messageKey) {
+        next[id] = messageKey;
       } else {
         delete next[id];
       }
@@ -111,7 +111,7 @@ export function ShortcutsSettingsPanel({
     candidateAccelerator?: string,
   ) => {
     if (outcome.ok) {
-      setRowError(id, null);
+      setRowError(id);
       return;
     }
     if (outcome.conflicts.length > 0 && candidateAccelerator) {
@@ -122,18 +122,7 @@ export function ShortcutsSettingsPanel({
       });
       return;
     }
-    const baseMsg = outcome.errorKey
-      ? translateDynamicKey(outcome.errorKey)
-      : t('desktopIntegration:shortcuts.validation.osRegistrationFailed');
-    const resolvedReason =
-      outcome.errorReason && outcome.errorReason.includes(':')
-        ? translateDynamicKey(outcome.errorReason)
-        : outcome.errorReason;
-    const fullMsg =
-      resolvedReason && resolvedReason !== baseMsg
-        ? `${baseMsg} (${resolvedReason})`
-        : resolvedReason || baseMsg;
-    setRowError(id, fullMsg);
+    setRowError(id, outcome.errorKey);
   };
 
   const conflictTargetItem = conflictPrompt
@@ -194,18 +183,29 @@ export function ShortcutsSettingsPanel({
           </div>
         </div>
 
-        <div className="flex flex-col divide-y divide-(--dt-border-subtle)">
+        <div className="@container flex flex-col divide-y divide-(--dt-border-subtle)">
           {filtered.map((item) => {
             const d = item.descriptor;
             const globalFailed =
               d.scope === 'global' && d.implemented && item.enabled && !item.registered;
+            const rowErrorKey = rowErrors[d.id];
+            const rowError = rowErrorKey
+              ? translateDynamicKey(rowErrorKey)
+              : globalFailed && item.errorReason
+                ? t('desktopIntegration:shortcuts.status.reasonPrefix', {
+                    reason: item.errorReason.includes(':')
+                      ? translateDynamicKey(item.errorReason)
+                      : item.errorReason,
+                  })
+                : undefined;
+            const errorId = `shortcut-error-${d.id}`;
 
             return (
               <div
                 key={d.id}
-                className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
+                className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 py-3 first:pt-1 last:pb-1 @2xl:grid-cols-2 @2xl:items-center"
               >
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium text-(--dt-font-size-body)">
                       {translateDynamicKey(d.titleKey)}
@@ -238,23 +238,14 @@ export function ShortcutsSettingsPanel({
                   <p className="text-(--dt-font-size-caption) text-muted-foreground">
                     {translateDynamicKey(d.descriptionKey)}
                   </p>
-                  {globalFailed && item.errorReason ? (
-                    <p className="text-(--dt-font-size-caption) text-(--dt-status-error)">
-                      {t('desktopIntegration:shortcuts.status.reasonPrefix', {
-                        reason: item.errorReason.includes(':')
-                          ? translateDynamicKey(item.errorReason)
-                          : item.errorReason,
-                      })}
-                    </p>
-                  ) : null}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3 @2xl:justify-self-end">
                   <HotkeyRecorder
                     busy={busy}
+                    className="min-w-0 wrap-anywhere"
                     defaultAccelerator={d.defaultAccelerator}
                     disabled={!d.implemented || !d.editable}
-                    externalError={rowErrors[d.id] ?? null}
                     scope={d.scope}
                     value={item.accelerator}
                     onCapture={async (nextAccel) => {
@@ -283,6 +274,7 @@ export function ShortcutsSettingsPanel({
                   />
 
                   <Switch
+                    aria-describedby={rowError ? errorId : undefined}
                     aria-label={translateDynamicKey(d.titleKey)}
                     checked={item.enabled}
                     disabled={!d.implemented || busy || !item.accelerator}
@@ -294,6 +286,15 @@ export function ShortcutsSettingsPanel({
                     }}
                   />
                 </div>
+                {rowError ? (
+                  <p
+                    className="col-span-full wrap-anywhere text-(--dt-font-size-caption) text-destructive-foreground"
+                    id={errorId}
+                    role="alert"
+                  >
+                    {rowError}
+                  </p>
+                ) : null}
               </div>
             );
           })}

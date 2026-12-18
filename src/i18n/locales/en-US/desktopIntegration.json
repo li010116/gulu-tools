@@ -134,7 +134,7 @@
       "unsupportedKey": "This key is not supported for shortcut bindings.",
       "notFound": "Shortcut entry not found.",
       "conflict": "Conflicts with another active shortcut.",
-      "osRegistrationFailed": "System hotkey registration failed (possibly occupied by another program); reverted to previous binding."
+      "osRegistrationFailed": "Windows couldn't enable this global shortcut. Try recording a different key combination."
     },
     "recorder": {
       "listening": "Press keys...",

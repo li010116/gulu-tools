@@ -1,218 +1,446 @@
 import { listen } from '@tauri-apps/api/event';
-import { ArrowDown, ArrowUp, ExternalLink, MousePointerClick, Pin, PinOff, X } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import {
+  Activity,
+  Blend,
+  Droplets,
+  Snowflake,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Contrast,
+  LayoutGrid,
+  MousePointerClick,
+  Pin,
+  PinOff,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactElement,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sparkline } from '@/components/charts';
-import { Button } from '@/components/ui/button';
-import { formatNetworkRate } from '@/i18n/formatters';
+import { GlassIconButton, GlassSurface } from '@/components/effects';
+import { Icon } from '@/components/icons';
+import { toastManager } from '@/components/ui/toast';
+import { useMaterialPreference } from '@/design-system/materials';
+import { useWindowVisibility } from '@/design-system/motion';
+import { translateDynamicKey } from '@/i18n';
+import { formatNetworkRate, formatPercent } from '@/i18n/formatters';
+import { UtilityWindowLayout } from '@/layouts/utility-window/UtilityWindowLayout';
+import { formatAppError, normalizeAppError } from '@/shared/errors';
+import { invokeWindowSetIgnoreCursorEvents, isTauriRuntime } from '@/shared/ipc';
 import {
-  invokeWindowClose,
-  invokeWindowOpen,
-  invokeWindowSetAlwaysOnTop,
-  invokeWindowSetIgnoreCursorEvents,
-  isTauriRuntime,
-} from '@/shared/ipc';
+  startNativeWindowResize,
+  WINDOW_KIND_SPECS,
+  type WindowResizeDirection,
+} from '@/shared/window';
+import { useLocaleStore, useSettingsStore, useThemeStore, useWindowStore } from '@/stores';
+import { readMonitorModuleSettings } from '../settings/registerMonitorSettings';
 import { attachMonitorSubscriber, useMonitorStore } from '../stores/useMonitorStore';
-import type { FloatingMonitorStyle } from '../types/monitorTypes';
+import type {
+  FloatingMonitorOptics,
+  FloatingMonitorPrefs,
+  FloatingMonitorStyle,
+} from '../types/monitorTypes';
 
-export function FloatingMonitorPage(): ReactElement {
-  const { t, i18n } = useTranslation('monitor');
-  const latestSample = useMonitorStore((s) => s.latestSample);
-  const liveSeries = useMonitorStore((s) => s.liveSeries);
+type ToolbarOptics = FloatingMonitorOptics;
+
+const opticsControls = {
+  frost: { icon: Snowflake },
+  blur: { icon: Blend },
+  clear: { icon: Droplets },
+} as const;
+
+const OPTICS_ORDER: readonly ToolbarOptics[] = ['frost', 'blur', 'clear'];
+
+const nextStyle: Record<FloatingMonitorStyle, FloatingMonitorStyle> = {
+  bar: 'mini-chart',
+  'mini-chart': 'compact',
+  compact: 'panel',
+  panel: 'bar',
+};
+
+const RESIZE_HANDLES: readonly {
+  readonly dir: WindowResizeDirection;
+  readonly edge: string;
+}[] = [
+  { dir: 'North', edge: 'n' },
+  { dir: 'South', edge: 's' },
+  { dir: 'East', edge: 'e' },
+  { dir: 'West', edge: 'w' },
+  { dir: 'NorthWest', edge: 'nw' },
+  { dir: 'NorthEast', edge: 'ne' },
+  { dir: 'SouthWest', edge: 'sw' },
+  { dir: 'SouthEast', edge: 'se' },
+];
+
+function MonitorAction({
+  icon,
+  label,
+  onClick,
+  pressed,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+}) {
+  return (
+    <GlassIconButton
+      label={label}
+      title={label}
+      tooltip={false}
+      icon={<Icon icon={icon} size={20} />}
+      onClick={onClick}
+      aria-pressed={pressed}
+    />
+  );
+}
+
+function Readings({ mode }: { mode: FloatingMonitorStyle }) {
+  const { t } = useTranslation('monitor');
+  const locale = useLocaleStore((s) => s.formattingLocale);
+  const sample = useMonitorStore((s) => s.latestSample);
+  const series = useMonitorStore((s) => s.liveSeries);
+  const visible = useWindowVisibility();
   const refreshNow = useMonitorStore((s) => s.refreshNow);
 
-  const [style, setStyle] = useState<FloatingMonitorStyle>('panel');
-  const [alwaysOnTop, setAlwaysOnTop] = useState(true);
-  const [opacity, setOpacity] = useState(0.94);
-  const [clickThrough, setClickThrough] = useState(false);
-
   useEffect(() => {
+    if (!visible) return;
     const detach = attachMonitorSubscriber('floating-monitor', 1000, true);
     void refreshNow();
+    return detach;
+  }, [refreshNow, visible]);
 
-    let unlistenCmd: (() => void) | undefined;
-    if (isTauriRuntime()) {
-      void listen<string>('app:command-triggered', (ev) => {
-        if (ev.payload === 'monitor.restoreFloatingInput') {
-          setClickThrough(false);
-        }
-      }).then((fn) => {
-        unlistenCmd = fn;
-      });
-    }
-
-    return () => {
-      unlistenCmd?.();
-      detach();
-    };
-  }, [refreshNow]);
-
-  const cpuPct = latestSample?.cpu.totalPercent ?? null;
-  const memPct = latestSample?.memory.usagePercent ?? null;
-  const gpuPct = latestSample?.gpus[0]?.totalUtilizationPercent ?? null;
-  const upBps = latestSample?.totalNetUpBps ?? null;
-  const downBps = latestSample?.totalNetDownBps ?? null;
-
-  const toggleTop = async () => {
-    const next = !alwaysOnTop;
-    setAlwaysOnTop(next);
-    if (isTauriRuntime()) {
-      await invokeWindowSetAlwaysOnTop(next, 'floating-monitor').catch(() => {});
-    }
-  };
-
-  const enableClickThrough = async () => {
-    if (!isTauriRuntime()) {
-      return;
-    }
-    setClickThrough(true);
-    await invokeWindowSetIgnoreCursorEvents(true, 'floating-monitor').catch(() => {
-      setClickThrough(false);
-    });
-  };
-
-  const openMainMonitor = async () => {
-    if (!isTauriRuntime()) {
-      return;
-    }
-    await invokeWindowOpen({
-      kind: 'main',
-      route: '/monitor',
-      title: 'Desktop Tools',
-    }).catch(() => {});
-  };
-
-  const closeWindow = async () => {
-    if (isTauriRuntime()) {
-      await invokeWindowClose('floating-monitor').catch(() => {});
-    }
-  };
+  const metrics = [
+    { label: t('floating.cpu'), value: sample?.cpu.totalPercent, history: series.cpuTotal },
+    { label: t('floating.ram'), value: sample?.memory.usagePercent, history: series.memPercent },
+    {
+      label: t('floating.gpu'),
+      value: sample?.gpus[0]?.totalUtilizationPercent,
+      history: series.gpuPercent,
+    },
+  ];
+  const rates = [
+    { label: t('network.download'), icon: ArrowDown, value: sample?.totalNetDownBps },
+    { label: t('network.upload'), icon: ArrowUp, value: sample?.totalNetUpBps },
+  ];
 
   return (
     <div
-      className="flex h-screen w-screen flex-col justify-between overflow-hidden bg-[var(--dt-bg-canvas)] p-1.5 select-none"
-      style={{ opacity }}
+      className="dt-monitor-readings"
+      data-tauri-drag-region
+      data-mode={mode}
+      title={t('floating.dragHint')}
     >
-      <div className="flex h-full flex-col justify-between rounded-md border border-[var(--dt-border-default)] bg-[var(--dt-bg-elevated)] px-2.5 py-2 text-[var(--dt-text-primary)] shadow-sm">
-        <div
-          data-tauri-drag-region
-          className="flex cursor-move items-center justify-between gap-2 pb-1"
-        >
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--dt-text-secondary)]">
-            <span className="inline-block size-1.5 rounded-full bg-[var(--dt-brand-primary)]" />
-            <span>{t('floating.title')}</span>
-          </div>
-
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() =>
-                setStyle((prev) =>
-                  prev === 'panel' ? 'mini-chart' : prev === 'mini-chart' ? 'compact' : 'panel',
-                )
-              }
-              className="rounded px-1.5 py-0.5 text-[10px] text-[var(--dt-text-muted)] hover:bg-[var(--dt-bg-subtle)] hover:text-[var(--dt-text-primary)]"
-              title={t('floating.cycleStyle')}
-            >
-              {style}
-            </button>
-            <Button size="icon-xs" variant="ghost" onClick={() => void toggleTop()}>
-              {alwaysOnTop ? <Pin className="size-3" /> : <PinOff className="size-3" />}
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              title={t('floating.clickThroughHint')}
-              onClick={() => void enableClickThrough()}
-            >
-              <MousePointerClick className="size-3" />
-            </Button>
-            <Button size="icon-xs" variant="ghost" onClick={() => void openMainMonitor()}>
-              <ExternalLink className="size-3" />
-            </Button>
-            <Button size="icon-xs" variant="ghost" onClick={() => void closeWindow()}>
-              <X className="size-3" />
-            </Button>
-          </div>
+      {metrics.map(({ label, value, history }) => (
+        <div key={label} className="dt-monitor-stat">
+          <span>{label}</span>
+          <strong>
+            {value == null
+              ? '—'
+              : formatPercent(value, locale, { isRatio: false, maximumFractionDigits: 0 })}
+          </strong>
+          {mode === 'mini-chart' && (
+            <Sparkline values={history} color="var(--dt-monitor-trend)" max={100} height={14} />
+          )}
+          {mode === 'panel' && value != null && (
+            <meter min={0} max={100} value={value} aria-label={label} />
+          )}
         </div>
-
-        {style === 'compact' ? (
-          <div
-            data-tauri-drag-region
-            className="flex items-center justify-between gap-2 font-mono text-xs font-semibold tabular-nums"
-          >
-            <span>CPU {cpuPct !== null ? `${cpuPct.toFixed(0)}%` : '--'}</span>
-            <span>RAM {memPct !== null ? `${memPct.toFixed(0)}%` : '--'}</span>
-            <span className="text-[11px] text-[var(--dt-brand-primary)]">
-              ↓{downBps !== null ? formatNetworkRate(downBps, i18n.language) : '--'}
+      ))}
+      <div className="dt-monitor-rates">
+        {rates.map(({ label, icon, value }) => (
+          <div key={label}>
+            <Icon icon={icon} size={14} label={label} />
+            <span>
+              {value == null ? '—' : formatNetworkRate(value, locale, { maximumFractionDigits: 1 })}
             </span>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-1.5 text-xs">
-            <div className="rounded-sm bg-[var(--dt-bg-surface)]/75 px-2 py-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[var(--dt-text-muted)]">CPU</span>
-                <span className="font-mono font-semibold tabular-nums">
-                  {cpuPct !== null ? `${cpuPct.toFixed(0)}%` : '--'}
-                </span>
-              </div>
-              {style === 'mini-chart' ? (
-                <Sparkline values={liveSeries.cpuTotal} max={100} height={22} />
-              ) : null}
-            </div>
-
-            <div className="rounded-sm bg-[var(--dt-bg-surface)]/75 px-2 py-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[var(--dt-text-muted)]">RAM</span>
-                <span className="font-mono font-semibold tabular-nums">
-                  {memPct !== null ? `${memPct.toFixed(0)}%` : '--'}
-                </span>
-              </div>
-              {style === 'mini-chart' ? (
-                <Sparkline
-                  values={liveSeries.memPercent}
-                  color="var(--dt-brand-accent)"
-                  max={100}
-                  height={22}
-                />
-              ) : null}
-            </div>
-
-            <div className="flex items-center justify-between rounded-sm bg-[var(--dt-bg-surface)]/75 px-2 py-1 font-mono text-[11px] tabular-nums">
-              <span className="flex items-center gap-0.5 text-[var(--dt-brand-primary)]">
-                <ArrowDown className="size-3" />
-                {downBps !== null ? formatNetworkRate(downBps, i18n.language) : '--'}
-              </span>
-              <span className="flex items-center gap-0.5 text-[var(--dt-brand-accent)]">
-                <ArrowUp className="size-3" />
-                {upBps !== null ? formatNetworkRate(upBps, i18n.language) : '--'}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between rounded-sm bg-[var(--dt-bg-surface)]/75 px-2 py-1">
-              <span className="text-[10px] text-[var(--dt-text-muted)]">GPU</span>
-              <span className="font-mono font-semibold tabular-nums">
-                {gpuPct !== null ? `${gpuPct.toFixed(0)}%` : '--'}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-2 pt-1 text-[10px] text-[var(--dt-text-muted)]">
-          <span>
-            {clickThrough ? t('floating.clickThroughActiveHint') : t('floating.trayRestoreHint')}
-          </span>
-          <input
-            type="range"
-            min={55}
-            max={100}
-            value={Math.round(opacity * 100)}
-            onChange={(e) => setOpacity(Number.parseInt(e.target.value, 10) / 100)}
-            className="h-1 w-14 accent-[var(--dt-brand-primary)]"
-            aria-label={t('floating.opacity')}
-          />
-        </div>
+        ))}
       </div>
     </div>
+  );
+}
+
+export function FloatingMonitorPage(): ReactElement {
+  const { t } = useTranslation('monitor');
+  const theme = useThemeStore((s) => s.resolvedTheme);
+  const prefs = useSettingsStore((s) => s.moduleSettings);
+  const defaults = readMonitorModuleSettings(prefs).floatingPrefs;
+  const alwaysOnTop = useWindowStore((s) => s.currentWindow.alwaysOnTop);
+  const { setAlwaysOnTop, setWindowBounds, openWindow, closeWindow } = useWindowStore.getState();
+  const material = useMaterialPreference();
+  const [style, setStyle] = useState<FloatingMonitorStyle>();
+  const [preferredOptics, setPreferredOptics] = useState<ToolbarOptics>();
+  const [opacity, setOpacity] = useState<number>();
+  const [controls, setControls] = useState(false);
+  const [clickThrough, setClickThrough] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const opacitySaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingOpacity = useRef<number | null>(null);
+  const mode = style ?? defaults.style;
+  const optics = preferredOptics ?? defaults.optics;
+  const opacityPercent = Math.round((opacity ?? defaults.opacity) * 100);
+  const solid =
+    material.effectiveQuality === 'off' || material.highContrast || material.forcedColors;
+  const nextOptics =
+    OPTICS_ORDER[(OPTICS_ORDER.indexOf(optics) + 1) % OPTICS_ORDER.length] ?? 'frost';
+
+  const persistFloatingPrefs = (patch: Partial<FloatingMonitorPrefs>) => {
+    const currentConfig = readMonitorModuleSettings(useSettingsStore.getState().moduleSettings);
+    void useSettingsStore.getState().updateModuleConfig('monitor', {
+      ...currentConfig,
+      floatingPrefs: {
+        ...currentConfig.floatingPrefs,
+        ...patch,
+      },
+    });
+  };
+
+  const flushOpacitySave = () => {
+    if (opacitySaveTimer.current !== null) {
+      clearTimeout(opacitySaveTimer.current);
+      opacitySaveTimer.current = null;
+    }
+    if (pendingOpacity.current !== null) {
+      const value = pendingOpacity.current;
+      pendingOpacity.current = null;
+      persistFloatingPrefs({ opacity: value });
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (opacitySaveTimer.current !== null) {
+        clearTimeout(opacitySaveTimer.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const unlisten = listen<string>('app:command-triggered', ({ payload }) => {
+      if (payload === 'monitor.restoreFloatingInput') setClickThrough(false);
+    });
+    return () => {
+      void unlisten.then((dispose) => dispose()).catch(() => {});
+    };
+  }, []);
+
+  const showReadings = () => {
+    setControls(false);
+    toggle.current?.focus();
+  };
+
+  const resetWindowSize = async () => {
+    if (!isTauriRuntime()) return;
+    const { defaultWidth, defaultHeight } = WINDOW_KIND_SPECS['floating-monitor'];
+    const { x, y } = useWindowStore.getState().currentWindow.bounds;
+    await setWindowBounds({
+      label: 'floating-monitor',
+      x,
+      y,
+      width: defaultWidth,
+      height: defaultHeight,
+    });
+  };
+
+  const handleResizeMouseDown = (
+    event: MouseEvent<HTMLDivElement>,
+    direction: WindowResizeDirection,
+  ) => {
+    if (event.button !== 0 || clickThrough) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.detail >= 2) {
+      void resetWindowSize();
+      return;
+    }
+    void startNativeWindowResize(direction);
+  };
+
+  const enableClickThrough = async () => {
+    if (!isTauriRuntime()) return;
+    try {
+      await invokeWindowSetIgnoreCursorEvents(true, 'floating-monitor');
+      setClickThrough(true);
+      showReadings();
+    } catch (error) {
+      const { code, message, hint } = formatAppError(normalizeAppError(error), translateDynamicKey);
+      if (code !== 'CANCELLED')
+        toastManager.add({ type: 'error', title: message, description: hint });
+    }
+  };
+
+  const toggleLabel = controls ? t('floating.back') : t('floating.controls');
+  const mainLabel = clickThrough ? t('floating.clickThroughActiveHint') : t('floating.showMain');
+  const resizeHint = t('floating.resizeHint');
+  const switchOptics = controls && !solid;
+  const optic = opticsControls[optics];
+  const homeLabel = switchOptics
+    ? t('floating.switchGlass', {
+        current: t(`floating.glass.${optics}`),
+        next: t(`floating.glass.${nextOptics}`),
+      })
+    : mainLabel;
+
+  return (
+    <UtilityWindowLayout overlay title={t('floating.title')}>
+      <div className="dt-monitor-shell">
+        <GlassSurface
+          className="dt-monitor-glass"
+          shape="rounded-rect"
+          theme={theme}
+          preset="floating-glass"
+          data-optics={optics}
+          data-dynamic-lighting={material.dynamicLightingEnabled || undefined}
+          borderRadiusPx={24}
+          style={{ '--dt-monitor-glass-strength': opacityPercent / 100 } as CSSProperties}
+          onPointerEnter={() => {
+            if (clickThrough) setClickThrough(false);
+          }}
+          onPointerMove={(event) => {
+            if (!material.dynamicLightingEnabled || solid || event.pointerType === 'touch') return;
+            const { currentTarget, clientX, clientY } = event;
+            const { left, top } = currentTarget.getBoundingClientRect();
+            currentTarget.style.setProperty('--dt-monitor-glint-x', `${clientX - left}px`);
+            currentTarget.style.setProperty('--dt-monitor-glint-y', `${clientY - top}px`);
+          }}
+          onPointerLeave={(event) => {
+            event.currentTarget.style.removeProperty('--dt-monitor-glint-x');
+            event.currentTarget.style.removeProperty('--dt-monitor-glint-y');
+          }}
+          onKeyDown={(event) => {
+            if (controls && event.key === 'Escape') showReadings();
+          }}
+        >
+          <div className="dt-monitor-row" data-tauri-drag-region>
+            <GlassIconButton
+              className="dt-monitor-home"
+              label={homeLabel}
+              title={homeLabel}
+              tooltip={false}
+              icon={
+                <Icon
+                  icon={switchOptics ? optic.icon : clickThrough ? MousePointerClick : Activity}
+                  size={22}
+                />
+              }
+              onClick={() => {
+                if (switchOptics) {
+                  setPreferredOptics(nextOptics);
+                  persistFloatingPrefs({ optics: nextOptics });
+                } else {
+                  void openWindow({ kind: 'main', route: '/monitor' });
+                }
+              }}
+            />
+            <div className={controls ? 'hidden' : 'contents'}>
+              <Readings mode={mode} />
+            </div>
+            {controls && (
+              <div className="dt-monitor-actions" data-tauri-drag-region>
+                <label className="dt-monitor-opacity" title={t('floating.opacity')}>
+                  <Icon icon={Contrast} size={16} />
+                  <input
+                    type="range"
+                    min={45}
+                    max={100}
+                    value={opacityPercent}
+                    disabled={solid}
+                    onChange={(e) => {
+                      const nextOpacity = e.target.valueAsNumber / 100;
+                      setOpacity(nextOpacity);
+                      pendingOpacity.current = nextOpacity;
+                      if (opacitySaveTimer.current !== null) {
+                        clearTimeout(opacitySaveTimer.current);
+                      }
+                      opacitySaveTimer.current = setTimeout(() => {
+                        flushOpacitySave();
+                      }, 180);
+                    }}
+                    onPointerUp={flushOpacitySave}
+                    onBlur={flushOpacitySave}
+                    aria-label={t('floating.opacity')}
+                  />
+                </label>
+                <MonitorAction
+                  icon={alwaysOnTop ? Pin : PinOff}
+                  label={alwaysOnTop ? t('floating.unpin') : t('floating.pin')}
+                  onClick={() => {
+                    const nextPinned = !alwaysOnTop;
+                    void setAlwaysOnTop(nextPinned, 'floating-monitor');
+                    persistFloatingPrefs({ alwaysOnTop: nextPinned });
+                  }}
+                  pressed={alwaysOnTop}
+                />
+                <MonitorAction
+                  icon={LayoutGrid}
+                  label={t('floating.cycleStyle')}
+                  onClick={() => {
+                    const next = nextStyle[mode];
+                    setStyle(next);
+                    persistFloatingPrefs({ style: next });
+                    showReadings();
+                  }}
+                />
+                <MonitorAction
+                  icon={RotateCcw}
+                  label={t('floating.resetSize')}
+                  onClick={() => {
+                    void resetWindowSize();
+                    showReadings();
+                  }}
+                />
+                <MonitorAction
+                  icon={MousePointerClick}
+                  label={t('floating.clickThroughHint')}
+                  onClick={() => void enableClickThrough()}
+                />
+                <MonitorAction
+                  icon={X}
+                  label={t('floating.close')}
+                  onClick={() => {
+                    flushOpacitySave();
+                    void closeWindow('floating-monitor');
+                  }}
+                />
+              </div>
+            )}
+            <GlassIconButton
+              ref={toggle}
+              className="dt-monitor-toggle"
+              label={toggleLabel}
+              title={toggleLabel}
+              tooltip={false}
+              icon={<Icon icon={controls ? Check : SlidersHorizontal} size={18} />}
+              aria-expanded={controls}
+              onClick={() => setControls(!controls)}
+            />
+          </div>
+        </GlassSurface>
+        {!clickThrough &&
+          RESIZE_HANDLES.map(({ dir, edge }) => (
+            <div
+              key={dir}
+              className="dt-monitor-resize"
+              data-edge={edge}
+              title={resizeHint}
+              aria-hidden="true"
+              onMouseDown={(event) => handleResizeMouseDown(event, dir)}
+            />
+          ))}
+        {!clickThrough && <span className="dt-monitor-resize-grip" aria-hidden="true" />}
+      </div>
+    </UtilityWindowLayout>
   );
 }

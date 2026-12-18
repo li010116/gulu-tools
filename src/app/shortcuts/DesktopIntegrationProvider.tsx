@@ -11,6 +11,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { registerCoreCommands } from '@/app/commands/registerCoreCommands';
+import { ensureFrpModuleSettingsRegistered, registerFrpCommands } from '@/modules/frp';
+import {
+  ensureClipboardModuleSettingsRegistered,
+  registerClipboardCommands,
+} from '@/modules/clipboard';
 import { ensureMonitorModuleSettingsRegistered, registerMonitorCommands } from '@/modules/monitor';
 import { ensureProcessModuleSettingsRegistered, registerProcessCommands } from '@/modules/process';
 import { CommandPalette, type CommandPaletteEntry } from '@/components/commands';
@@ -86,6 +91,8 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
   useEffect(() => {
     ensureProcessModuleSettingsRegistered();
     ensureMonitorModuleSettingsRegistered();
+    ensureFrpModuleSettingsRegistered();
+    ensureClipboardModuleSettingsRegistered();
     const unregisterCore = registerCoreCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
@@ -93,6 +100,12 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
     const unregisterMonitor = registerMonitorCommands((...args) =>
+      navigateRef.current(...(args as Parameters<typeof navigate>)),
+    );
+    const unregisterFrp = registerFrpCommands((...args) =>
+      navigateRef.current(...(args as Parameters<typeof navigate>)),
+    );
+    const unregisterClipboard = registerClipboardCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
 
@@ -111,6 +124,8 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     });
 
     return () => {
+      unregisterClipboard();
+      unregisterFrp();
       unregisterMonitor();
       unregisterProcess();
       unregisterCore();
@@ -143,12 +158,12 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     const attach = async () => {
       const fns = await Promise.all([
         listen<ShortcutTriggeredPayload>('app:shortcut-triggered', (event) => {
-          if (!disposed) {
+          if (!disposed && currentLabel === 'main') {
             void commandRegistry.execute(event.payload.commandId, getCtx());
           }
         }),
         listen<string>('app:command-triggered', (event) => {
-          if (!disposed) {
+          if (!disposed && currentLabel === 'main') {
             void commandRegistry.execute(event.payload, getCtx());
           }
         }),

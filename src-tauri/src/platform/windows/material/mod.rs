@@ -13,6 +13,7 @@ pub enum NativeWindowBackdrop {
     Mica,
     MicaAlt,
     Acrylic,
+    Blur,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -77,10 +78,38 @@ pub fn detect_windows_build_number() -> u32 {
     0
 }
 
+#[cfg(target_os = "windows")]
+fn desktop_transparency_enabled() -> bool {
+    use windows_sys::core::w;
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+
+    let mut enabled: u32 = 1;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: w! supplies NUL-terminated names and RegGetValueW can write at most four bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            w!("EnableTransparency"),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&mut enabled as *mut u32).cast(),
+            &mut size,
+        )
+    };
+    status != 0 || enabled != 0
+}
+
+#[cfg(not(target_os = "windows"))]
+fn desktop_transparency_enabled() -> bool {
+    false
+}
+
 pub fn query_native_material_support(
     active_backdrop: NativeWindowBackdrop,
 ) -> NativeMaterialSupportDto {
     let build = detect_windows_build_number();
+    let supports_desktop_blur = build >= 17763 && desktop_transparency_enabled();
     #[cfg(target_os = "windows")]
     let os_label = if build >= 22000 {
         format!("Windows 11 (Build {build})")
@@ -97,8 +126,8 @@ pub fn query_native_material_support(
         windows_build: build,
         mica_supported: build >= 22000,
         mica_alt_supported: build >= 22621,
-        acrylic_supported: build >= 17134,
-        blur_supported: build >= 17134,
+        acrylic_supported: supports_desktop_blur,
+        blur_supported: supports_desktop_blur,
         active_backdrop,
     }
 }
@@ -126,8 +155,18 @@ pub fn apply_native_window_backdrop(
         }
         NativeWindowBackdrop::MicaAlt if support.mica_supported => NativeWindowBackdrop::Mica,
         NativeWindowBackdrop::Acrylic if support.acrylic_supported => NativeWindowBackdrop::Acrylic,
+        NativeWindowBackdrop::Blur if support.blur_supported => NativeWindowBackdrop::Blur,
         _ => NativeWindowBackdrop::None,
     };
+
+    // The floating monitor is a custom 24px rounded-pill transparent overlay. Windows DWM
+    // SetWindowCompositionAttribute / SystemBackdrop blurs always fill the full rectangular HWND
+    // (or fixed 8px Win11 corners) and spill outside pill corners, so keep native backdrop off
+    // and let WebView2 per-pixel alpha render crisp anti-aliased pill edges.
+    if window.label() == "floating-monitor" {
+        let _ = window.set_effects(None);
+        return NativeWindowBackdrop::None;
+    }
 
     let result = match effective {
         NativeWindowBackdrop::None => window.set_effects(None),
@@ -151,6 +190,10 @@ pub fn apply_native_window_backdrop(
         ),
         NativeWindowBackdrop::Acrylic => {
             window.set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
+        }
+        NativeWindowBackdrop::Blur => {
+            let _ = window.set_effects(None);
+            window.set_effects(EffectsBuilder::new().effect(Effect::Blur).build())
         }
     };
 
@@ -182,8 +225,6 @@ mod tests {
         if support.mica_alt_supported {
             assert!(support.mica_supported);
         }
-        if support.mica_supported {
-            assert!(support.acrylic_supported);
-        }
+        assert_eq!(support.acrylic_supported, support.blur_supported);
     }
 }

@@ -52,7 +52,7 @@
 - **Radius**：`xs: 4px` · `sm: 6px` · `md: 8px` · `lg: 10px` · `xl: 12px` · `full: 9999px`。
 - **Border**：`--dt-border-subtle` / `--dt-border-default` / `--dt-border-strong` / `--dt-border-input` / `--dt-border-specular` / `--dt-focus-ring`。
 - **Elevation（5 级）**：`L0 base (none)` · `L1 surface (xs)` · `L2 raised (sm)` · `L3 overlay (md)` · `L4 modal (lg)`。
-- **Z-index**：`base: 0` · `sticky: 10` · `header: 20` · `floating: 30` · `popover: 40` · `modal: 50` · `toast: 60` · `tooltip: 70`。
+- **Z-index**：`base: 0` · `sticky: 10` · `header: 20` · `floating: 30` · `modal: 40` · `popover: 50` · `toast: 60` · `tooltip: 70`。
 
 ## 4. Density Tokens（三档密度变量体系）
 

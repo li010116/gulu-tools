@@ -11,6 +11,7 @@ export {
 } from './settings/registerMonitorSettings';
 export { attachMonitorSubscriber, useMonitorStore } from './stores/useMonitorStore';
 export type {
+  FloatingMonitorOptics,
   FloatingMonitorPrefs,
   FloatingMonitorStyle,
   HistoryRangeKey,

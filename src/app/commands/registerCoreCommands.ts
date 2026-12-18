@@ -253,17 +253,6 @@ export function buildCoreCommands(
       execute: () => {},
     },
     {
-      id: 'clipboard.openOverlay',
-      titleKey: 'desktopIntegration:commands.items.clipboardOverlay.title',
-      descriptionKey: 'desktopIntegration:commands.items.clipboardOverlay.description',
-      category: 'module',
-      moduleId: 'clipboard',
-      implemented: false,
-      reservedForTask: 'TASK-019',
-      keywords: ['clipboard', 'history'],
-      execute: () => {},
-    },
-    {
       id: 'capture.region',
       titleKey: 'desktopIntegration:commands.items.captureRegion.title',
       descriptionKey: 'desktopIntegration:commands.items.captureRegion.description',

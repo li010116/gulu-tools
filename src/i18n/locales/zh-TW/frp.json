@@ -1,0 +1,924 @@
+{
+  "title": "FRP 管理",
+  "subtitle": "管理真實 FRPC 版本、多設定檔執行個體、Windows 背景服務、組態驗證與即時日誌。",
+  "actions": {
+    "openDataDir": "開啟資料目錄",
+    "setupWizard": "新手組態精靈",
+    "delete": "刪除",
+    "edit": "編輯",
+    "duplicate": "複製",
+    "dismiss": "關閉"
+  },
+  "states": {
+    "failed": "失敗"
+  },
+  "tabs": {
+    "overview": "執行概覽",
+    "profiles": "設定檔與執行個體",
+    "proxies": "代理與存取者",
+    "editor": "組態工作區",
+    "servers": "伺服器與認證庫",
+    "versions": "版本管理",
+    "logs": "日誌與診斷",
+    "dashboard": "伺服器監控"
+  },
+  "formats": {
+    "toml": "TOML",
+    "yaml": "YAML",
+    "json": "JSON",
+    "ini": "INI（舊版）"
+  },
+  "processState": {
+    "stopped": "已停止",
+    "starting": "啟動中",
+    "running": "執行中",
+    "stopping": "停止中",
+    "exited": "已結束",
+    "crashed": "異常中止",
+    "unknown": "未知"
+  },
+  "connectionState": {
+    "unknown": "未知",
+    "connecting": "連線中",
+    "connected": "已連線",
+    "reconnecting": "重新連線中",
+    "authenticationFailed": "驗證失敗",
+    "connectionFailed": "連線失敗",
+    "disconnected": "已中斷"
+  },
+  "proxyHealth": {
+    "grade": {
+      "healthy": "健康",
+      "degraded": "降級",
+      "unhealthy": "異常",
+      "unknown": "未知",
+      "disabled": "已停用"
+    },
+    "reg": {
+      "registered": "已註冊",
+      "error": "註冊異常",
+      "pending": "等待中",
+      "disabled": "已停用",
+      "unknown": "未查詢"
+    }
+  },
+  "overview": {
+    "noFrpcTitle": "尚未安裝 FRPC 程式",
+    "noFrpcDesc": "請先前往「版本管理」從 GitHub 官方 Release 下載 FRPC，或匯入本機 frpc.exe。",
+    "goDownloadFrpc": "前往版本管理",
+    "metrics": {
+      "instances": "執行中執行個體",
+      "instancesHint": "已連線 {{connected}} · 連線/重連中 {{connecting}} · 已停止 {{stopped}} · 異常 {{errors}}",
+      "proxiesAndVisitors": "已註冊 / 已啟用代理",
+      "proxiesHint": "代理總數：{{total}} · Visitor：{{visitors}}",
+      "frpcBinary": "預設 FRPC 版本",
+      "versionsInstalled": "已安裝 {{count}} 個版本",
+      "processResources": "FRPC 處理程序 CPU",
+      "noRunningFrpc": "目前無執行中的 FRPC 子處理程序"
+    },
+    "notInstalled": "未安裝",
+    "idle": "閒置",
+    "quickActions": "快速操作",
+    "actions": {
+      "launchWizard": "新手組態精靈",
+      "manageProfiles": "管理 Profile",
+      "addProxy": "新增代理",
+      "addServer": "新增伺服器",
+      "openEditor": "開啟組態編輯器",
+      "downloadVersion": "下載 FRPC 版本",
+      "logsAndDiagnostics": "日誌與連線診斷"
+    },
+    "instancesListTitle": "FRPC 執行個體狀態",
+    "emptyProfiles": "尚無 FRPC Profile，可透過新手精靈或在「設定檔與執行個體」頁面建立。",
+    "noServerLinked": "獨立組態 / 未關聯伺服器",
+    "inspectInProcessManager": "在連接埠與處理程序管理中檢視佔用詳情",
+    "resourceTrendTitle": "FRPC 處理程序 CPU 趨勢",
+    "frpsTrafficTitle": "FRPS 伺服器監控",
+    "frpsUnavailableNotice": "尚未設定或擷取 FRPS Dashboard 資料。本機執行模式不會偽造伺服器端代理流量與連線數。",
+    "tunnelsSectionTitle": "通道對映明細",
+    "noTunnelsConfigured": "此執行個體尚未設定代理或 Visitor，點擊「新增代理」建立對映。",
+    "recentLogsTitle": "最近執行日誌",
+    "noRecentLogs": "尚無執行日誌，啟動 FRPC 後將在此即時顯示連線與註冊日誌。",
+    "viewAllLogs": "檢視全部",
+    "restart": "重啟",
+    "restartsCount": "重啟 {{count}} 次",
+    "adminPortLabel": "Admin :{{port}}",
+    "configureServer": "設定伺服器",
+    "proxyDisabled": "已停用"
+  },
+  "profiles": {
+    "searchPlaceholder": "搜尋 Profile、分組或標籤...",
+    "allEnvs": "全部環境",
+    "listTitle": "FRPC Profile 清單",
+    "empty": "沒有相符的 Profile。",
+    "pendingRestart": "待重啟生效",
+    "selectPrompt": "請在左側選擇一個 Profile，或點擊「新增 Profile」。",
+    "standaloneServer": "內嵌獨立伺服器",
+    "useGlobalDefaultVersion": "跟隨全域預設版本",
+    "startedToast": "FRPC 執行個體已啟動",
+    "reloadedToast": "FRPC 代理組態已熱重載",
+    "deleteConfirmTitle": "刪除 FRPC Profile",
+    "deleteConfirmDesc": "確認刪除 Profile「{{name}}」？執行中的執行個體將先被停止。",
+    "batch": {
+      "start": "批次啟動 ({{count}})",
+      "stop": "批次停止",
+      "restart": "批次重啟"
+    },
+    "actions": {
+      "import": "匯入組態",
+      "export": "匯出組態",
+      "create": "新增 Profile",
+      "start": "啟動",
+      "stop": "停止",
+      "restart": "重啟",
+      "hotReload": "熱重載",
+      "toggleFavorite": "切換最愛"
+    },
+    "fields": {
+      "name": "Profile 名稱",
+      "environment": "環境標籤",
+      "server": "關聯 FRPS 伺服器",
+      "version": "指定 FRPC 版本",
+      "runMode": "執行模式",
+      "startupPolicy": "啟動原則",
+      "enableAdminApi": "啟用回環管理介面 (127.0.0.1)",
+      "autoRestartOnCrash": "異常結束後依指數退避自動重啟"
+    },
+    "runModes": {
+      "managedProcess": "受管子處理程序",
+      "background": "背景系統匣模式",
+      "windowsService": "Windows 系統服務",
+      "external": "外部處理程序（唯讀）"
+    },
+    "startupPolicies": {
+      "manual": "手動啟動",
+      "onAppStart": "工具箱啟動時啟動",
+      "onWindowsLogin": "登入 Windows 時自動啟動 (--autostart)",
+      "windowsServiceAuto": "Windows 服務開機自動啟動"
+    }
+  },
+  "services": {
+    "title": "Windows 服務託管 (SCM)",
+    "securityBoundaryNote": "以低權限帳戶 NT AUTHORITY\\LocalService 在受 NTFS ACL 保護的 ProgramData 目錄中執行。安裝/啟停將依需求提示 UAC 提權。一般使用者認證庫不與服務帳戶共用。",
+    "serviceName": "服務名稱",
+    "state": "SCM 狀態",
+    "notInstalled": "未安裝",
+    "account": "執行帳戶",
+    "protectedDir": "受保護服務目錄",
+    "installedToast": "Windows 服務安裝並設定成功",
+    "actions": {
+      "install": "安裝 / 更新服務 (UAC)",
+      "start": "啟動服務",
+      "stop": "停止服務",
+      "uninstall": "解除安裝服務 (UAC)"
+    }
+  },
+  "proxies": {
+    "selectProfileFirst": "請先建立或選擇一個 Profile，再管理其代理規則與 Visitor。",
+    "searchPlaceholder": "依名稱、類型或連接埠篩選代理...",
+    "sectionTitle": "代理規則",
+    "empty": "目前 Profile 尚無代理規則。",
+    "createTitle": "新增代理",
+    "editTitle": "編輯代理",
+    "editorDesc": "設定連接埠轉發、網域路由、私有加密存取（STCP/SUDP/XTCP）或內建 Client Plugin。",
+    "deleteConfirmTitle": "刪除代理規則",
+    "deleteConfirmDesc": "確認從目前 Profile 移除代理「{{name}}」？",
+    "checkPortInProcess": "在連接埠與處理程序管理中檢查本機連接埠",
+    "xtcpNotice": "XTCP 採用 P2P NAT 打洞，對稱型 NAT 環境下無法保證直連成功。如需穩定備援，請在 Visitor 中設定 STCP fallbackTo。",
+    "tcpmuxNotice": "TCPMUX 需要目標 FRPS 伺服器已啟用 tcpmuxHTTPConnectPort。",
+    "udpNotice": "UDP 為無連線通訊協定，僅檢查本機連接埠繫結無法證明應用層服務可用。",
+    "staticFileExposureNotice": "Static File 外掛將透過 FRPS 暴露目錄「{{path}}」內容，切勿選擇磁碟根目錄或系統目錄。",
+    "actions": {
+      "add": "新增代理"
+    },
+    "fields": {
+      "name": "代理名稱",
+      "type": "代理類型",
+      "localIp": "本機位址",
+      "localPort": "本機連接埠",
+      "remotePort": "遠端連接埠",
+      "customDomains": "自訂網域（逗號分隔）",
+      "subdomain": "子網域",
+      "httpUser": "HTTP Basic 使用者名稱",
+      "hostHeaderRewrite": "Host 標頭改寫",
+      "secretKeyCred": "私有存取金鑰認證",
+      "plugin": "Client Plugin 外掛",
+      "staticFileDir": "靜態檔案暴露目錄",
+      "staticFileDirPlaceholder": "請選擇明確的共用目錄...",
+      "chooseFolder": "選擇目錄",
+      "useEncryption": "傳輸加密",
+      "useCompression": "傳輸壓縮",
+      "bandwidthLimit": "頻寬限制",
+      "group": "負載平衡分組"
+    },
+    "plugins": {
+      "none": "無（直接轉發）",
+      "httpProxy": "HTTP 代理",
+      "socks5": "SOCKS5 代理",
+      "staticFile": "靜態檔案伺服器",
+      "https2http": "HTTPS → HTTP",
+      "https2https": "HTTPS → HTTPS",
+      "http2https": "HTTP → HTTPS",
+      "http2http": "HTTP → HTTP",
+      "tls2raw": "TLS → Raw",
+      "unixDomainSocket": "Unix Domain Socket"
+    }
+  },
+  "visitors": {
+    "sectionTitle": "存取者 (Visitor)",
+    "empty": "尚無 Visitor。可新增 STCP / SUDP / XTCP Visitor 在本機安全連線遠端私有代理。",
+    "createTitle": "新增 Visitor",
+    "editTitle": "編輯 Visitor",
+    "editorDesc": "Visitor 會在本機繫結連接埠（預設僅限 127.0.0.1），對接遠端 STCP / SUDP / XTCP 代理。",
+    "nonLoopbackWarning": "繫結位址 {{addr}} 將對區域網路開放該 Visitor 連接埠，請留意存取範圍與網路安全。",
+    "actions": {
+      "add": "新增 Visitor"
+    },
+    "fields": {
+      "name": "Visitor 名稱",
+      "type": "Visitor 類型",
+      "serverName": "目標代理名稱 (serverName)",
+      "serverUser": "目標使用者前綴（選填）",
+      "bindAddr": "本機繫結位址",
+      "bindPort": "本機繫結連接埠",
+      "secretKeyCred": "共用金鑰認證",
+      "fallbackTo": "XTCP 回退 Visitor",
+      "fallbackTimeoutMs": "回退逾時 (ms)"
+    }
+  },
+  "editor": {
+    "selectProfileFirst": "請先選擇或建立一個 Profile 後再編輯組態。",
+    "monacoTitle": "FRPC 組態原始碼編輯器",
+    "highlightHonestyNote": "已啟用本機 Monaco 語法突顯；不偽造未驗證的遠端 Schema 智慧補全。",
+    "secretRedactedPreviewNote": "敏感認證以 <SECRET_REF:*> 預留位置顯示，僅於執行時在受限目錄注入。",
+    "diffTitle": "組態差異比較 (Diff)",
+    "historyTitle": "組態版本歷史",
+    "noHistory": "尚無歷史組態快照。",
+    "lastKnownGood": "最後有效組態",
+    "savedToast": "組態已儲存",
+    "restoredToast": "已將歷史快照還原至目前草稿",
+    "compatBadge": "目標版本 FRPC {{ver}}",
+    "tabs": {
+      "source": "原始碼編輯",
+      "diff": "差異比較",
+      "history": "版本歷史",
+      "templates": "組態範本"
+    },
+    "status": {
+      "modified": "已修改",
+      "saved": "已儲存",
+      "pendingRestart": "待重啟生效"
+    },
+    "actions": {
+      "verify": "五層驗證 / frpc verify",
+      "markLkg": "標記為最後有效組態",
+      "compareDiff": "比較差異",
+      "restore": "還原"
+    }
+  },
+  "validation": {
+    "passedTitle": "組態驗證通過",
+    "failedTitle": "組態存在阻斷性錯誤",
+    "nativeVerifyRan": "已執行原生 frpc verify",
+    "staticOnly": "僅靜態驗證",
+    "issueCount": "{{count}} 項結果",
+    "tomlSyntaxError": "TOML 語法錯誤",
+    "yamlSyntaxError": "YAML 語法錯誤",
+    "jsonSyntaxError": "JSON 語法錯誤",
+    "legacyVersionRequiresIni": "FRPC {{version}} 僅支援舊版 INI 組態格式",
+    "serverAddrRequired": "必須填寫伺服器位址 (serverAddr)",
+    "invalidPort": "{{field}} 連接埠設定無效",
+    "tlsEncryptedWithoutCa": "已啟用 TLS 傳輸加密，但未設定 trustedCaFile —— 伺服器憑證身分尚未釘選驗證",
+    "certFileNotFound": "指定的憑證檔案不存在",
+    "duplicateProxyName": "存在重複的代理名稱：{{name}}",
+    "duplicateRemotePort": "目前 Profile 內存在重複的遠端連接埠 {{port}}",
+    "remotePortUnspecified": "代理 {{name}} 未指定 remotePort（若伺服器允許將隨機指派）",
+    "domainOrSubdomainRequired": "代理 {{name}} 必須設定 customDomains 或 subdomain",
+    "staticFilePathRequired": "Static File 外掛必須指定明確的本機目錄",
+    "staticFileDirMissing": "Static File 指定的目錄不存在",
+    "visitorServerNameRequired": "Visitor {{name}} 必須填寫目標 serverName",
+    "visitorBindPortConflict": "存在衝突的 Visitor 本機繫結連接埠 {{port}}",
+    "visitorNonLoopbackWarning": "Visitor 繫結到了非回環位址 {{addr}}",
+    "frpcVerifyFailed": "原生 `frpc verify` 驗證失敗"
+  },
+  "servers": {
+    "listTitle": "FRPS 伺服器設定",
+    "empty": "尚無伺服器設定。",
+    "createTitle": "新增 FRPS 伺服器",
+    "editTitle": "編輯 FRPS 伺服器",
+    "editorDesc": "可被多個 Profile 共用的伺服器連線資訊及選用 Dashboard 介面設定。",
+    "sharedImpactWarning": "目前有 {{count}} 個執行中執行個體參考此伺服器；儲存設定不會靜默重啟正在執行的執行個體。",
+    "referencedBy": "被 {{count}} 個 Profile 參考",
+    "deleteConfirmTitle": "刪除伺服器設定",
+    "deleteConfirmDesc": "確認刪除伺服器「{{name}}」？請先解除所有 Profile 的關聯。",
+    "actions": {
+      "create": "新增伺服器"
+    },
+    "fields": {
+      "name": "伺服器名稱",
+      "user": "使用者識別前綴",
+      "addr": "伺服器位址",
+      "port": "伺服器連接埠",
+      "authMethod": "驗證方式",
+      "protocol": "傳輸通訊協定",
+      "tokenCred": "Token 認證參考"
+    },
+    "auth": {
+      "token": "Token",
+      "oidc": "OIDC",
+      "none": "無驗證"
+    },
+    "tls": {
+      "title": "傳輸層 TLS 與憑證驗證",
+      "verifiedCa": "TLS + 已驗證 CA",
+      "unverifiedTls": "TLS（未固定 CA）",
+      "noCaVerifyWarning": "目前僅開啟傳輸加密而未指定 Trusted CA 憑證，無法驗證伺服器身分真偽。",
+      "trustedCaFile": "受信任 CA 憑證路徑",
+      "serverName": "TLS SNI 網域"
+    },
+    "dashboard": {
+      "title": "選用 FRPS Dashboard 介面",
+      "desc": "僅在您有權限存取伺服器 webServer 管理口時啟用，未啟用不影響本機 FRPC 管理。",
+      "notConfigured": "未設定 Dashboard",
+      "disabled": "已關閉 Dashboard"
+    }
+  },
+  "credentials": {
+    "vaultTitle": "認證安全庫（Windows 認證管理員）",
+    "securityBoundaryNote": "敏感認證儲存於 Windows 認證管理員，絕不寫入一般匯出或日誌。若將 Profile 安裝為 Windows 服務，服務認證會單獨密封在受 ACL 保護的本機 DPAPI 服務目錄中。",
+    "empty": "尚無已儲存的 FRP 認證。",
+    "selectNone": "不使用 / 未關聯",
+    "newInline": "新增認證",
+    "dpapiVaultHint": "將直接存入 Windows 認證管理員",
+    "labelPlaceholder": "認證名稱（如 正式環境 Token）",
+    "secretPlaceholder": "輸入 Token 或 Secret Key...",
+    "saveToVault": "存入認證庫",
+    "reveal": "顯示明文",
+    "hide": "隱藏",
+    "deleteConfirmTitle": "刪除認證",
+    "deleteConfirmDesc": "確認從 Windows 認證管理員永久移除「{{label}}」？"
+  },
+  "versions": {
+    "securityNoticeTitle": "安全軟體與二進位檔案完整性提示",
+    "securityNoticeDesc": "FRP 屬於內網穿透工具，可能被 Windows Defender 或防毒軟體標記為潛在風險程式。請結合下方官方來源與 SHA256 校驗自行判斷，本工具不會自動關閉防護或新增排除項目。",
+    "installedTitle": "已安裝 FRPC 版本",
+    "openBinariesDir": "開啟版本目錄",
+    "storagePathLabel": "FRPC 儲存目錄",
+    "defaultStorageBadge": "預設位置",
+    "customStorageBadge": "自訂目錄",
+    "pickStorageDir": "選擇目錄",
+    "resetStorageDir": "恢復預設",
+    "migrateExisting": "一鍵遷移現有版本",
+    "migratedToast": "已遷移 {{migrated}} 個版本至 {{dir}}（略過 {{skipped}} 個）",
+    "storageUpdatedToast": "已更新 FRPC 儲存目錄",
+    "importLocal": "匯入本機 frpc.exe",
+    "importedLocalToast": "已匯入本機 FRPC v{{version}}",
+    "installedToast": "已安裝 FRPC v{{version}}",
+    "emptyInstalled": "尚未安裝任何 FRPC 版本。",
+    "defaultBadge": "預設版本",
+    "officialVerified": "官方 SHA256 已驗證",
+    "unverifiedSource": "無官方校驗值",
+    "verifyHealth": "完整性檢查",
+    "setDefault": "設為預設",
+    "officialReleasesTitle": "官方 GitHub Releases (fatedier/frp)",
+    "includePrereleases": "包含預先發行版本",
+    "fetchReleases": "重新整理 Release 清單",
+    "optionalMirrorLabel": "自訂 HTTPS 加速前綴",
+    "mirrorPresetLabel": "GitHub 下載加速來源",
+    "mirrorPresets": {
+      "none": "官方直連 (github.com)",
+      "ghproxy": "公益加速 · gh-proxy.com（清單 + 下載）",
+      "ghproxyHk": "公益加速 · hk.gh-proxy.com（香港 · 清單 + 下載）",
+      "ghproxyOrg": "公益加速 · gh-proxy.org（清單 + 下載）",
+      "ghproxyCn": "公益加速 · ghproxy.cn（清單 + 下載）",
+      "githubproxyCc": "公益加速 · githubproxy.cc（清單 + 下載）",
+      "ghfast": "公益加速 · ghfast.top（僅下載）",
+      "ghddlc": "公益加速 · gh.ddlc.top（僅下載）",
+      "yylx": "公益加速 · git.yylx.win（僅下載）",
+      "custom": "自訂 HTTPS 加速前綴"
+    },
+    "probeMirrorsButton": "檢測可用性",
+    "probingMirrors": "檢測中...",
+    "probePanelTitle": "加速來源與代理連線檢測",
+    "probeSummary": "{{reachable}}/{{total}} 個節點下載可用（依目前網路代理模式檢測）",
+    "probeDownloadOk": "下載可用",
+    "probeDownloadFail": "下載不可用",
+    "probeListSupported": "清單可用",
+    "probeDownloadOnly": "僅下載",
+    "probeUseNode": "選用",
+    "probeInUse": "目前使用",
+    "manageStorage": "管理目錄",
+    "networkAndMirrors": "網路與加速",
+    "securityHintButton": "安全說明",
+    "storageDialogTitle": "FRPC 儲存目錄與版本遷移",
+    "storageDialogDesc": "管理已下載 FRPC 二進位檔的本機儲存路徑，並支援將舊目錄版本一鍵遷移至新目錄。",
+    "networkDialogTitle": "網路代理與 GitHub 加速來源",
+    "networkDialogDesc": "設定下載與清單擷取所使用的代理模式、公益加速節點，並支援併發測速與一鍵切換。",
+    "autoSelectFastest": "選用最快節點",
+    "searchOrDirectPlaceholder": "輸入版本號篩選清單，或直接輸入版本（如 0.72.1）安裝",
+    "alreadyInstalledBadge": "已安裝",
+    "reinstallHostArch": "重裝 {{arch}}",
+    "installHostArch": "安裝 {{arch}}",
+    "noDefaultVersion": "未設定預設版本",
+    "currentDefaultLabel": "目前預設",
+    "publicMirrorNote": "公益加速節點由社群維護；無論是否啟用加速，安裝前皆會在本機強制驗證官方 SHA256，防止檔案遭竄改。",
+    "proxyModeLabel": "網路代理",
+    "proxyModes": {
+      "system": "跟隨系統代理",
+      "direct": "直連（忽略系統代理）",
+      "custom": "手動代理 (HTTP / SOCKS5)"
+    },
+    "customProxyPlaceholder": "http://127.0.0.1:7890 或 socks5h://127.0.0.1:10808",
+    "directVersionTitle": "依版本號直接下載安裝（免抓清單）",
+    "directVersionPlaceholder": "輸入版本號，如 0.72.1 或 0.61.1",
+    "directVersionInstall": "直接下載",
+    "directFetchFailedSwitchTitle": "直連 GitHub 取得清單失敗",
+    "directFetchFailedSwitchDesc": "受限網路下可一鍵切換至公益加速來源（gh-proxy.com），也可設定本機 HTTP/SOCKS5 代理或依版本號直接安裝。",
+    "switchToPublicAndRetry": "切換公益加速並重試",
+    "hostArchLabel": "本機架構：{{arch}}",
+    "clickFetchPrompt": "點擊「重新整理 Release 清單」從 GitHub 取得真實可用的 Windows 安裝套件。",
+    "removeConfirmTitle": "移除 FRPC 版本",
+    "removeConfirmDesc": "確認從磁碟刪除 FRPC v{{version}}？正在執行或被 Windows 服務參考的版本無法刪除。",
+    "binaryHealthy": "二進位檔案存在且 SHA256 與安裝記錄一致。",
+    "binaryModifiedMismatch": "檔案存在但 SHA256 與安裝記錄不一致，請確認是否遭到竄改！",
+    "binaryMissingQuarantineHint": "磁碟上找不到 frpc.exe（可能已被移動或被安全軟體隔離）。如確認可信可重新下載。",
+    "binaryAccessBlockedHint": "frpc.exe 存在但無法讀取（可能受權限或安全軟體阻擋）。",
+    "downloadStage": {
+      "downloading": "下載中",
+      "verifying": "驗證 SHA256 中",
+      "extracting": "安全解壓縮中"
+    }
+  },
+  "logs": {
+    "tabs": {
+      "stream": "即時日誌",
+      "diagnostics": "連線診斷",
+      "monitoring": "資源與監控",
+      "history": "操作記錄"
+    },
+    "allProfiles": "全部 Profile",
+    "redactionGuaranteed": "Token、密碼、SecretKey 與 PEM 私鑰在顯示和寫入磁碟前皆會自動遮罩。",
+    "emptyTitle": "尚無 FRP 執行日誌",
+    "emptyDesc": "啟動任一 FRPC 執行個體後，此處將即時擷取並顯示真實執行輸出。",
+    "searchPlaceholder": "關鍵字或正規表示式搜尋日誌...",
+    "exportedToast": "遮罩日誌已匯出",
+    "popout": "獨立日誌視窗",
+    "popoutWindowTitle": "FRP 即時日誌視窗",
+    "openNetworkMonitor": "網路診斷中心"
+  },
+  "monitoring": {
+    "cpuTrend": "FRPC CPU 使用率 (%)",
+    "memoryTrend": "FRPC 工作集記憶體 (MiB)",
+    "frpsDashboardTitle": "FRPS 伺服器監控",
+    "frpsDashboardHint": "在伺服器監控中查看連線數、流量趨勢和代理詳細資料。",
+    "externalProcessesTitle": "外部獨立執行的 FRPC 處理程序（唯讀）",
+    "noExternalProcesses": "未偵測到非本工具箱託管的 frpc.exe 處理程序。",
+    "readOnlyExternal": "外部唯讀",
+    "serverVersion": "伺服器版本",
+    "curConns": "目前連線數"
+  },
+  "history": {
+    "operationsTitle": "FRP 操作與生命週期稽核歷史",
+    "empty": "尚無操作記錄。"
+  },
+  "diagnostics": {
+    "runNow": "執行三階段診斷",
+    "running": "正在診斷...",
+    "matchedRulesTitle": "相符的已知 FRPC 錯誤規則",
+    "possibleCauses": "可能原因",
+    "recommendedActions": "建議操作",
+    "officialDoc": "FRP 官方文件",
+    "overall": {
+      "healthy": "正常",
+      "degraded": "存在警告",
+      "failed": "檢測失敗"
+    },
+    "stage": {
+      "local": "本機環境",
+      "server": "伺服器連通性",
+      "proxy": "代理與連接埠"
+    },
+    "checks": {
+      "binaryExists": "FRPC 檔案檢查",
+      "configValidation": "組態語法與規則驗證",
+      "versionCompat": "版本能力相符性",
+      "serviceStatus": "Windows 服務狀態",
+      "dnsResolution": "FRPS 網域解析",
+      "serverTcp": "FRPS TCP 連通性",
+      "localServiceTcp": "本機服務 TCP 探測",
+      "localServiceUdp": "本機 UDP 說明"
+    },
+    "causes": {
+      "localServiceDown": "本機目標連接埠拒絕連線或服務尚未啟動。"
+    },
+    "actions": {
+      "reinstallBinary": "請在版本管理中重新下載或匯入 frpc.exe。",
+      "installVersion": "請先在版本管理中下載安裝 FRPC。",
+      "checkLocalPort": "請確認本機目標服務已啟動並監聽對應連接埠。"
+    }
+  },
+  "rules": {
+    "auth_token_mismatch": {
+      "short": "Token 驗證失敗"
+    },
+    "connection_refused": {
+      "short": "連線遭拒"
+    },
+    "connection_timeout": {
+      "short": "連線逾時"
+    },
+    "dns_resolve_failed": {
+      "short": "DNS 解析失敗"
+    },
+    "tls_cert_failed": {
+      "short": "TLS 憑證異常"
+    },
+    "proxy_already_exists": {
+      "short": "代理名稱衝突"
+    },
+    "remote_port_used_or_denied": {
+      "short": "遠端連接埠衝突/受限"
+    },
+    "local_addr_in_use": {
+      "short": "本機連接埠衝突"
+    },
+    "nat_traversal_failed": {
+      "short": "NAT 打洞失敗"
+    },
+    "authTokenMismatch": {
+      "title": "伺服器驗證 Token 不符",
+      "cause1": "用戶端 auth.token 與 FRPS 設定不一致。",
+      "cause2": "驗證方式（token / oidc）與伺服器不相符。",
+      "action1": "請在「伺服器與認證庫」中更新正確的 Token。",
+      "action2": "確認 FRPS 伺服器啟用的驗證方式。"
+    },
+    "connectionRefused": {
+      "title": "FRPS 拒絕了 TCP 連線",
+      "cause1": "伺服器未在該連接埠執行或 bindPort 設定不一致。",
+      "cause2": "伺服器防火牆或安全群組主動攔截了連線。",
+      "action1": "核對 serverAddr 與 serverPort 是否與 frps.toml 一致。",
+      "action2": "檢查伺服器連入防火牆允許規則。"
+    },
+    "connectionTimeout": {
+      "title": "連線 FRPS 逾時",
+      "cause1": "中間防火牆丟包或伺服器網路無法連線。",
+      "cause2": "傳輸通訊協定不相符（例如 QUIC UDP 遭封鎖）。",
+      "action1": "使用系統監控中的 Ping / TCP 探測工具排查鏈路。",
+      "action2": "若 UDP 受限，可切換為 TCP 或 WebSocket 傳輸通訊協定。"
+    },
+    "dnsFailed": {
+      "title": "FRPS 網域解析失敗",
+      "cause1": "網域名稱拼寫有誤或目前 DNS 無法解析該記錄。",
+      "action1": "檢查網域拼寫或在伺服器設定中指定 dnsServer。"
+    },
+    "tlsFailed": {
+      "title": "TLS 交握或憑證驗證失敗",
+      "cause1": "trustedCaFile 與 FRPS 伺服器憑證不符。",
+      "cause2": "用戶端與伺服器 TLS 開關狀態不一致。",
+      "action1": "設定正確的受信任 CA 憑證及 serverName (SNI)。",
+      "action2": "確認兩端 transport.tls.enable 保持一致。"
+    },
+    "proxyExists": {
+      "title": "代理名稱在伺服器已存在",
+      "cause1": "已有另一執行個體或用戶端佔用了相同代理名稱。",
+      "action1": "修改代理名稱或在伺服器設定中設定唯一 user 前綴。"
+    },
+    "remotePortConflict": {
+      "title": "遠端連接埠已被佔用或不在允許範圍",
+      "cause1": "該 remotePort 已被 FRPS 上其他代理或服務佔用。",
+      "cause2": "FRPS allowPorts 白名單限制了可用連接埠範圍。",
+      "action1": "更換空閒的 remotePort 或聯絡伺服器管理員調整範圍。"
+    },
+    "localBindConflict": {
+      "title": "本機 Visitor 或管理連接埠已被佔用",
+      "cause1": "本機已有其他處理程序繫結了該連接埠。",
+      "action1": "在連接埠與處理程序管理中定位佔用處理程序或更換 bindPort。"
+    },
+    "natTraversalFailed": {
+      "title": "XTCP P2P NAT 打洞失敗",
+      "cause1": "雙端位於對稱型 NAT 或電信商級 CGNAT 後方。",
+      "cause2": "STUN UDP 探測流量遭防火牆阻擋。",
+      "action1": "為 Visitor 設定 fallbackTo 指向 STCP 存取者作為備援。",
+      "action2": "若需穩定直連，建議改用 STCP 中繼模式。"
+    }
+  },
+  "templates": {
+    "apply": "加入至 Profile",
+    "appliedToast": "已將範本代理加入至目前 Profile",
+    "warnings": {
+      "httpAuthRecommended": "建議為本機開發 API 啟用 HTTP Basic 驗證或改用 STCP 私有存取。",
+      "preferPrivateStcp": "敏感管理連接埠建議使用 STCP + Visitor 私有模式，避免直接暴露公網連接埠。",
+      "sensitiveRdpExposure": "Windows 遠端桌面 (3389) 直接暴露公網極易遭遇暴力破解，強烈建議使用 STCP 私有存取。",
+      "nasExposureWarning": "NAS 管理後台建議優先使用 STCP 私有存取或搭配嚴格 HTTPS 驗證。",
+      "databaseExposureCritical": "嚴禁將資料庫連接埠未加密暴露於公網！本範本已預設選擇私有 STCP 模式。"
+    },
+    "devVite": {
+      "title": "前端開發伺服器 (Vite)",
+      "desc": "將本機 5173 連接埠透過 HTTP 網域通道對外偵錯。",
+      "notes": "需在伺服器設定 vhostHTTPPort。"
+    },
+    "devApi": {
+      "title": "後端本機 API (Spring / Node / Python)",
+      "desc": "將本機 8080 HTTP API 對應至偵錯網域。",
+      "notes": "後續可搭配 API 偵錯模組測試。"
+    },
+    "devWebhook": {
+      "title": "本機 Webhook 回呼通道",
+      "desc": "將本機 3000 連接埠用於接收第三方 Webhook。",
+      "notes": "請確認網域已在 FRPS 解析生效。"
+    },
+    "remoteSshStcp": {
+      "title": "SSH 遠端存取 (STCP 私有)",
+      "desc": "透過共用金鑰穿透本機 22 連接埠，不開放公網連接埠。",
+      "notes": "存取端需設定對應的 STCP Visitor。"
+    },
+    "remoteRdpStcp": {
+      "title": "Windows 遠端桌面 (STCP 私有)",
+      "desc": "安全穿透本機 3389 連接埠，存取端僅透過本機回環連線。",
+      "notes": "請搭配 Visitor 127.0.0.1:<bindPort> 使用。"
+    },
+    "remoteXtcp": {
+      "title": "XTCP 點對點直連",
+      "desc": "嘗試在雙端間建立 P2P 通道降低中繼延遲。",
+      "notes": "建議同時設定 STCP 回退以防打洞失敗。"
+    },
+    "homelabNas": {
+      "title": "家庭 NAS 管理後台 (STCP)",
+      "desc": "私有安全存取家庭 NAS 5000 連接埠。",
+      "notes": "不建議直接暴露管理連接埠至公網。"
+    },
+    "homelabMedia": {
+      "title": "家庭媒體服務",
+      "desc": "透過 HTTP 網域暴露本機 8096 媒體庫。",
+      "notes": "建議開啟 HTTPS 加密存取。"
+    },
+    "dbPostgres": {
+      "title": "PostgreSQL (STCP 私有)",
+      "desc": "本機 5432 資料庫安全穿透。",
+      "notes": "僅透過本機 Visitor 認證連線。"
+    },
+    "dbMysql": {
+      "title": "MySQL (STCP 私有)",
+      "desc": "本機 3306 資料庫安全穿透。",
+      "notes": "僅透過本機 Visitor 認證連線。"
+    },
+    "dbRedis": {
+      "title": "Redis (STCP 私有)",
+      "desc": "本機 6379 快取服務安全穿透。",
+      "notes": "僅透過本機 Visitor 認證連線。"
+    }
+  },
+  "importExport": {
+    "title": "匯入 / 匯出組態",
+    "desc": "支援 TOML、YAML、JSON、舊版 INI 遷移預覽以及跨裝置加密組態包 (.dtfrp)。",
+    "tabs": {
+      "import": "匯入組態",
+      "export": "匯出組態"
+    },
+    "pickFile": "選擇檔案...",
+    "bundlePasswordOptional": ".dtfrp 解密密碼（如匯入加密包）",
+    "pastePlaceholder": "在此貼上 frpc.toml、frpc.yaml、frpc.json 或舊版 frpc.ini...",
+    "previewButton": "解析並預覽",
+    "legacyIniMigrated": "已識別舊版 INI → 現代 TOML 遷移預覽",
+    "proxiesCount": "{{count}} 個代理",
+    "secretsExtracted": "{{count}} 項認證已擷取準備入庫",
+    "unmigratedIniTitle": "以下舊版 INI 欄位需人工確認遷移方式",
+    "profileNameLabel": "匯入後 Profile 名稱",
+    "alsoSaveServer": "同時儲存為獨立 Server Profile",
+    "commitImport": "確認匯入（預設未啟動）",
+    "importSuccess": "組態匯入成功",
+    "encryptedImported": "加密組態包已解密並安全匯入",
+    "exportNow": "選擇路徑匯出...",
+    "exportSuccess": "組態匯出完成",
+    "includePlaintextSecrets": "包含明文 Token / SecretKey（存在外洩風險）",
+    "plaintextExportRisk": "風險提示：匯出的檔案將包含明文驗證資訊，請妥善保管，切勿上傳至公開存放庫。",
+    "portableCipherSpec": "使用 Argon2id + AES-256-GCM 驗證加密產生跨裝置可攜式組態包 (.dtfrp)。",
+    "exportPasswordPlaceholder": "設定加密密碼（至少 8 位）...",
+    "exportModes": {
+      "safe": {
+        "title": "模式 A：一般安全匯出（預設）",
+        "desc": "自動排除敏感認證，以預留位置替代。"
+      },
+      "native": {
+        "title": "模式 B：原生 FRPC 組態",
+        "desc": "產生可直接供 frpc -c 使用的組態檔。"
+      },
+      "encrypted": {
+        "title": "模式 C：加密組態包 (.dtfrp)",
+        "desc": "含認證的跨裝置密碼保護組態包。"
+      }
+    }
+  },
+  "wizard": {
+    "title": "FRP 新手組態精靈",
+    "stepIndicator": "第 {{step}} / {{total}} 步",
+    "next": "下一步",
+    "prev": "上一步",
+    "saveAndVerify": "儲存並驗證組態",
+    "startAndWatchLogs": "立即啟動並檢視日誌",
+    "step1Body": "設定穿透前，請先確認本機已安裝至少一個可用 FRPC 版本。",
+    "noFrpcYet": "尚未偵測到已安裝的 FRPC，請先前往「版本管理」下載或匯入。",
+    "goDownloadVersion": "前往版本管理",
+    "frpcReady": "本機已就緒：FRPC v{{version}}。",
+    "tokenLabel": "伺服器驗證 Token（存入 Windows 認證庫）",
+    "stcpSecretLabel": "STCP 私有存取共用金鑰",
+    "securityChecklist": "啟動前安全確認：已預設啟用傳輸層 TLS；敏感認證由 Windows 認證管理員保管，不會寫入匯出包或日誌；管理連接埠與資料庫強烈建議採用 STCP 私有模式。",
+    "step7Summary": "即將產生 Server Profile 與 FRPC Profile，並執行原生組態驗證：",
+    "steps": {
+      "1": "檢查 FRPC",
+      "2": "連線伺服器",
+      "3": "選擇場景",
+      "4": "本機服務",
+      "5": "存取方式",
+      "6": "安全檢查",
+      "7": "預覽與儲存",
+      "8": "驗證與啟動"
+    },
+    "scenarios": {
+      "web": {
+        "title": "Web / HTTP 網域服務",
+        "desc": "透過自訂網域穿透本機網站或開發伺服器。"
+      },
+      "tcp": {
+        "title": "TCP 連接埠對應",
+        "desc": "將本機 TCP 連接埠對應至伺服器公網連接埠。"
+      },
+      "udp": {
+        "title": "UDP 連接埠對應",
+        "desc": "轉發本機 UDP 服務流量。"
+      },
+      "private": {
+        "title": "STCP 私有安全存取",
+        "desc": "不開放公網連接埠，需在存取端設定 Visitor 方可連線。"
+      }
+    }
+  },
+  "settings": {
+    "defaultTab": {
+      "title": "預設開啟子頁面",
+      "desc": "進入 FRP 管理模組時預設顯示的工作區分頁。"
+    },
+    "defaultFormat": {
+      "title": "預設組態格式",
+      "desc": "建立現代 FRPC Profile 時優先使用的組態格式。"
+    },
+    "includePrereleases": {
+      "title": "顯示 FRPC 預先發行版本",
+      "desc": "版本瀏覽器中是否顯示 GitHub Pre-release 版本。"
+    },
+    "binariesDir": {
+      "title": "FRPC 二進位檔案儲存目錄",
+      "desc": "指定下載或匯入的 frpc.exe 存放目錄（留空則使用預設 AppData 目錄）。"
+    },
+    "mirrorPreset": {
+      "title": "GitHub 下載加速來源",
+      "desc": "選擇官方直連、公益加速節點或自訂 HTTPS 加速前綴。"
+    },
+    "proxyMode": {
+      "title": "FRP 下載代理模式",
+      "desc": "選擇跟隨 Windows 系統代理、直連或使用自訂 HTTP/SOCKS5 代理擷取版本與安裝套件。"
+    },
+    "editorFontSize": {
+      "title": "Monaco 編輯器字級 (px)",
+      "desc": "獨立組態編輯器字級偏好（11–24 px），不隨全域密度強制覆寫。"
+    },
+    "notifyAuthFail": {
+      "title": "驗證失敗時發送通知",
+      "desc": "當 FRPS 拒絕用戶端驗證認證時發送去重系統通知。"
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "開啟 FRP 管理",
+      "desc": "開啟 FRP 代理、版本與組態工作台"
+    },
+    "createProfile": {
+      "title": "FRP：開啟新手組態精靈",
+      "desc": "啟動 8 步引導式 FRP 組態精靈"
+    },
+    "openLogs": {
+      "title": "FRP：檢視即時日誌",
+      "desc": "開啟遮罩即時 FRPC 日誌與錯誤規則診斷"
+    },
+    "downloadVersion": {
+      "title": "FRP：下載 FRPC 版本",
+      "desc": "瀏覽官方 GitHub Releases 並管理本機版本"
+    },
+    "validateConfig": {
+      "title": "FRP：驗證組態",
+      "desc": "開啟組態工作區執行五層驗證與 frpc verify"
+    },
+    "startSelected": {
+      "title": "FRP：啟動目前選取 Profile",
+      "desc": "啟動目前選取的 FRPC 執行個體"
+    },
+    "stopSelected": {
+      "title": "FRP：停止目前選取 Profile",
+      "desc": "停止目前選取的 FRPC 執行個體"
+    },
+    "diagnose": {
+      "title": "FRP：執行連線診斷",
+      "desc": "檢測本機服務、DNS、FRPS TCP 連通性與錯誤規則"
+    }
+  },
+  "errors": {
+    "invalidCredentialId": "無效的認證識別碼",
+    "secretTooLarge": "認證長度超出 Windows 認證管理員上限",
+    "credentialWriteFailed": "寫入 Windows 認證管理員失敗",
+    "credentialReadFailed": "讀取 Windows 認證管理員失敗",
+    "credentialDeleteFailed": "從 Windows 認證管理員刪除認證失敗",
+    "dpapiProtectFailed": "DPAPI 加密失敗",
+    "dpapiUnprotectFailed": "DPAPI 解密失敗",
+    "aclApplyFailed": "設定 Windows 目錄安全存取控制清單 (ACL) 失敗",
+    "invalidServiceId": "無效的 Windows 服務識別碼",
+    "scmConnectFailed": "無法連線 Windows 服務控制管理員 (SCM)",
+    "uacCancelled": "使用者取消了 UAC 系統管理員提權授權",
+    "elevationFailed": "啟動系統管理員權限服務控制器失敗",
+    "serviceControlFailed": "Windows 服務控制操作失敗（結束代碼 {{exitCode}}）",
+    "syntaxInvalid": "組態語法錯誤：{{detail}}",
+    "bundlePasswordTooShort": "加密組態包密碼長度至少需為 8 位",
+    "invalidBundleFormat": "無效或已損壞的 .dtfrp 加密組態包格式",
+    "bundleDecryptFailed": "解密組態包失敗，請檢查密碼是否正確或檔案是否完整",
+    "bundlePasswordRequired": "加密或解密 .dtfrp 組態包需要提供密碼",
+    "binaryMissing": "找不到 FRPC 可執行檔",
+    "invalidFrpcBinary": "所選檔案不是有效的 FRPC 可執行程式",
+    "releaseFetchFailed": "從 GitHub 取得官方 FRP Release 清單失敗",
+    "invalidProxyUrl": "代理網址無效（支援 http://、https://、socks5://、socks5h://）",
+    "invalidVersion": "無效的 FRPC 版本號格式（範例：0.72.1）",
+    "unsupportedArch": "不支援的 Windows 目標架構",
+    "unsafeBinariesDir": "所選目錄無效或屬於受保護的 Windows 系統目錄，請更換路徑",
+    "binariesDirNotWritable": "所選 FRPC 儲存目錄沒有寫入權限",
+    "invalidDownloadUrl": "無效的下載網址",
+    "httpsRequired": "基於下載安全考量，僅允許使用 HTTPS 下載網址",
+    "untrustedDownloadHost": "未設定自訂鏡像且下載來源不屬於官方 GitHub 網域",
+    "archiveCorrupt": "下載的壓縮檔已損壞或無法讀取",
+    "archiveTooLarge": "壓縮檔體積或項目數量超出安全上限",
+    "frpcMissingInArchive": "下載的壓縮檔內未包含 frpc.exe",
+    "downloadFailed": "FRPC 下載失敗：{{detail}}",
+    "hashMismatch": "SHA256 完整性驗證不符，已拒絕安裝未通過驗證的檔案",
+    "adminPortUnavailable": "無法指派空閒的回環 Admin API 連接埠",
+    "profileNotFound": "找不到指定的 FRPC Profile",
+    "selectedVersionNotFound": "Profile 指定的 FRPC 版本尚未安裝",
+    "noFrpcInstalled": "本機尚未安裝任何 FRPC 版本",
+    "profileUsesWindowsService": "該 Profile 執行於 Windows 服務模式下，請在服務控制區域啟停",
+    "profileNotRunning": "Profile 未處於執行狀態，無法執行熱重載",
+    "reloadFailed": "FRPC Admin API 熱重載失敗",
+    "serverReferencedByProfile": "該伺服器仍被部分 Profile 參考，請先解除關聯",
+    "cannotDeleteServiceProfile": "請先解除安裝關聯的 Windows 服務後再刪除此 Profile",
+    "credentialStillReferenced": "該認證仍被伺服器、代理或 Visitor 參考",
+    "versionInUse": "無法刪除正在被執行中執行個體使用的 FRPC 版本",
+    "versionUsedByService": "無法刪除正在被已安裝 Windows 服務參考的 FRPC 版本"
+  },
+  "dashboard": {
+    "open": "查看伺服器監控",
+    "saveOpen": "儲存並查看監控",
+    "configure": "請在「伺服器與認證庫」中編輯伺服器，啟用 Dashboard 並測試連線。",
+    "address": "管理位址",
+    "port": "管理連接埠",
+    "username": "登入使用者名稱",
+    "password": "Dashboard 登入密碼",
+    "passwordLabel": "{{name}} 管理面板密碼",
+    "httpWarning": "HTTP 不會加密登入資料。透過網際網路連線時請使用 HTTPS 或安全通道。",
+    "test": "測試連線",
+    "connecting": "正在連線…",
+    "success": "連線成功 · FRPS {{version}}",
+    "credentialError": "請填寫使用者名稱，選取或新增 Dashboard 密碼。無法使用 FRPC 的 Server Token。",
+    "invalidAddress": "請檢查管理位址與連接埠。位址只需填入網域名稱或 IP。",
+    "invalidResponse": "未收到有效的 FRPS 資料，請檢查連接埠與 Dashboard 版本。",
+    "authFailed": "驗證失敗，請檢查 Dashboard 使用者名稱、密碼和存取權限。",
+    "timeout": "連線逾時，請檢查管理位址、連接埠與網路。",
+    "unreachable": "無法連線至管理介面，請檢查伺服器 webServer、網路和 HTTPS 憑證。",
+    "certificate": "無法讀取管理介面的 CA 憑證，請檢查檔案。",
+    "httpError": "介面傳回 HTTP {{status}}，請檢查管理連接埠和 FRPS 版本。",
+    "connected": "已連線",
+    "unavailable": "連線異常",
+    "stale": "目前顯示上次成功取得的資料。",
+    "updated": "更新於 {{time}}",
+    "manual": "手動重新整理",
+    "interval": "重新整理間隔",
+    "every": "每 {{seconds}} 秒",
+    "clients": "線上用戶端",
+    "onlineProxies": "線上代理",
+    "totalIn": "累計傳入",
+    "totalOut": "累計傳出",
+    "incoming": "傳入",
+    "outgoing": "傳出",
+    "rates": "即時速率",
+    "history": "本次工作階段流量",
+    "waitSamples": "正在收集樣本，自動或手動重新整理後會顯示趨勢。",
+    "noCounters": "此伺服器未傳回流量計數。",
+    "proxies": "伺服器代理（{{total}}）",
+    "search": "篩選名稱、類型或連接埠",
+    "status": "狀態",
+    "online": "線上",
+    "offline": "離線",
+    "todayIn": "今天傳入",
+    "todayOut": "今天傳出",
+    "partial": "以下類型的代理資料無法載入：{{types}}",
+    "empty": "伺服器未傳回代理記錄",
+    "noResults": "沒有符合的代理",
+    "daily": "每日流量（依伺服器日期）",
+    "today": "今天",
+    "daysAgo": "{{days}} 天前"
+  }
+}

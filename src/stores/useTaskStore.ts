@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { i18n } from '@/i18n';
+import { i18n, translateDynamicKey } from '@/i18n';
 import { AppError, normalizeAppError } from '@/shared/errors';
 import {
   invokeTaskCancel,
@@ -58,8 +58,14 @@ function emitTaskTerminalNotification(
   const title = isFailed
     ? i18n.t('desktopIntegration:tasks.notifications.failedTitle', { title: next.title })
     : i18n.t('desktopIntegration:tasks.notifications.completedTitle', { title: next.title });
+  const rawError = next.errorMessage?.trim();
+  const resolvedError = rawError
+    ? i18n.exists(rawError)
+      ? translateDynamicKey(rawError)
+      : rawError
+    : '';
   const message = isFailed
-    ? next.errorMessage || i18n.t('desktopIntegration:tasks.notifications.failedBody')
+    ? resolvedError || i18n.t('desktopIntegration:tasks.notifications.failedBody')
     : i18n.t('desktopIntegration:tasks.notifications.completedBody');
 
   void useNotificationStore.getState().notify({

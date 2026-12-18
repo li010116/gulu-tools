@@ -32,7 +32,7 @@ import {
 import { isTauriRuntime, type NativeWindowBackdrop } from '@/shared/ipc';
 import { useLayoutStore, useWindowStore } from '@/stores';
 
-const BACKDROP_OPTIONS: readonly NativeWindowBackdrop[] = ['none', 'mica', 'mica-alt', 'acrylic'];
+const BACKDROP_OPTIONS = ['none', 'mica', 'mica-alt', 'acrylic'] as const;
 
 export function WindowManagerPreviewSection(): ReactElement {
   const { t } = useTranslation(['navigation', 'common']);
@@ -92,6 +92,7 @@ export function WindowManagerPreviewSection(): ReactElement {
     if (backdrop === 'none') return true;
     if (backdrop === 'mica') return nativeSupport.micaSupported;
     if (backdrop === 'mica-alt') return nativeSupport.micaAltSupported;
+    if (backdrop === 'blur') return nativeSupport.blurSupported;
     return nativeSupport.acrylicSupported;
   };
 

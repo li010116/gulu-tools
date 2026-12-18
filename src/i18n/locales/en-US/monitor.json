@@ -274,11 +274,24 @@
   },
   "floating": {
     "title": "Monitor",
-    "cycleStyle": "Switch compact / mini-chart / panel layout",
+    "cycleStyle": "Cycle display mode",
+    "controls": "Show floating monitor controls",
+    "back": "Back to readings",
+    "showMain": "Show main window",
+    "pin": "Keep on top",
+    "unpin": "Stop keeping on top",
+    "close": "Close floating monitor",
+    "cpu": "CPU",
+    "ram": "RAM",
+    "gpu": "GPU",
     "clickThroughHint": "Enable mouse click-through (restore from System Tray)",
     "clickThroughActiveHint": "Click-through active · Restore via Tray",
-    "trayRestoreHint": "Drag title · Right-click Tray to restore",
-    "opacity": "Floating monitor opacity"
+    "dragHint": "Drag the readings to move the window",
+    "switchGlass": "{{current}} glass. Switch to {{next}} glass",
+    "glass": { "frost": "Frosted", "blur": "Blurred", "clear": "Clear" },
+    "resizeHint": "Drag any edge or corner to resize; double-click to reset size",
+    "resetSize": "Reset default size",
+    "opacity": "Glass effect strength"
   },
   "settings": {
     "interval": {

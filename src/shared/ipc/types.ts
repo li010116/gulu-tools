@@ -134,7 +134,7 @@ export type WindowKind =
   | 'preview'
   | 'developer';
 
-export type NativeWindowBackdrop = 'none' | 'mica' | 'mica-alt' | 'acrylic';
+export type NativeWindowBackdrop = 'none' | 'mica' | 'mica-alt' | 'acrylic' | 'blur';
 
 export interface WindowLogicalBounds {
   readonly x: number;

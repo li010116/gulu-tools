@@ -81,6 +81,8 @@ export {
   invokeWindowShow,
   invokeWindowToggleMaximize,
 } from './window';
+export * from './clipboard';
+export * from './frp';
 export * from './monitor';
 export * from './process';
 export type {

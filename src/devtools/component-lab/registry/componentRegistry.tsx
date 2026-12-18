@@ -1,5 +1,7 @@
 import { Activity, Bell, Check, Download, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { CoreUsageGrid, RealtimeChart, ResourceGauge, Sparkline } from '@/components/charts';
+import { ConfigDiffViewer, ConfigEditor } from '@/components/editors';
+import { LogStream } from '@/components/logs';
 import {
   DataGrid,
   EmptyState,
@@ -1765,6 +1767,150 @@ const INITIAL_COMPONENTS: readonly ComponentRegistryEntry[] = [
       );
     },
   },
+  {
+    id: 'monaco-config-editor',
+    name: 'ConfigEditor & ConfigDiffViewer',
+    category: 'data-display',
+    description:
+      'Local-bundled Monaco Editor and Diff Viewer with TOML/YAML/JSON/INI highlighting, theme/density/locale adapters, and diagnostic markers.',
+    source: 'desktop-tools',
+    keywords: ['monaco', 'editor', 'diff', 'toml', 'yaml', 'json', 'config', 'frp'],
+    defaultProps: {
+      language: 'toml',
+      readOnly: false,
+      showDiff: false,
+    },
+    controls: [
+      {
+        name: 'language',
+        label: 'Language',
+        type: 'enum',
+        options: [
+          { value: 'toml', label: 'TOML' },
+          { value: 'yaml', label: 'YAML' },
+          { value: 'json', label: 'JSON' },
+        ],
+        defaultValue: 'toml',
+      },
+      { name: 'readOnly', label: 'Read Only', type: 'boolean', defaultValue: false },
+      { name: 'showDiff', label: 'Show Diff Mode', type: 'boolean', defaultValue: false },
+    ],
+    stories: [
+      {
+        id: 'default',
+        name: 'FRP Config Fixture',
+        description:
+          'Demonstrates local Monaco TOML highlighting with redacted credential placeholder.',
+        props: { language: 'toml', readOnly: false, showDiff: false },
+        codeSnippet: `<ConfigEditor language="toml" value={tomlSource} />`,
+      },
+    ],
+    stateMatrix: [
+      { state: 'normal', label: 'Editable TOML', propsPatch: { readOnly: false, showDiff: false } },
+      {
+        state: 'readonly',
+        label: 'Read-only Mode',
+        propsPatch: { readOnly: true, showDiff: false },
+      },
+      { state: 'diff', label: 'Side-by-side Diff', propsPatch: { showDiff: true } },
+    ],
+    docs: {
+      useCases: [
+        'FRP profile source editing and validation markers',
+        'Configuration history diff review',
+      ],
+      limitations: [
+        'Uses synthetic fixture strings in Component Lab; never executes real FRPC binaries.',
+      ],
+      importPath: "import { ConfigEditor, ConfigDiffViewer } from '@/components/editors';",
+      sourcePath: 'src/components/editors/ConfigEditor.tsx',
+      dependencies: ['monaco-editor', '@/design-system/themes', '@/design-system/density'],
+      license: 'MIT (Monaco Editor)',
+      themeAware: true,
+      densityAware: true,
+      i18nAware: true,
+      accessibilityNotes:
+        'Keyboard navigation via Monaco built-in shortcuts; theme syncs with High Contrast.',
+      developmentStatus: 'stable',
+    },
+    render: (props) => {
+      const sampleToml = `# Component Lab Fixture\nserverAddr = "frp.fixture.local"\nserverPort = 7000\nauth.method = "token"\nauth.token = "<SECRET_REF:fixture_tok>"\n\n[[proxies]]\nname = "ssh-fixture"\ntype = "stcp"\nlocalIP = "127.0.0.1"\nlocalPort = 22\n`;
+      const modifiedToml = sampleToml.replace('7000', '7443');
+      const lang = (props.language as 'toml' | 'yaml' | 'json') ?? 'toml';
+      return props.showDiff ? (
+        <ConfigDiffViewer
+          original={sampleToml}
+          modified={modifiedToml}
+          language={lang}
+          height={240}
+        />
+      ) : (
+        <ConfigEditor
+          title="Fixture Config"
+          value={sampleToml}
+          language={lang}
+          readOnly={Boolean(props.readOnly)}
+          height={240}
+        />
+      );
+    },
+  },
+  {
+    id: 'virtual-log-stream',
+    name: 'LogStream',
+    category: 'data-display',
+    description:
+      'Virtualized log viewer with level filtering, safe regex search, auto-scroll lock, and redacted diagnostic badges.',
+    source: 'desktop-tools',
+    keywords: ['logs', 'stream', 'virtual', 'regex', 'frp', 'diagnostics'],
+    defaultProps: {
+      entryCount: 40,
+    },
+    controls: [{ name: 'entryCount', label: 'Fixture Entries', type: 'number', defaultValue: 40 }],
+    stories: [
+      {
+        id: 'default',
+        name: 'Redacted Stream Fixture',
+        description: 'Demonstrates high-volume log virtualization with explicit static fixtures.',
+        props: { entryCount: 40 },
+        codeSnippet: `<LogStream entries={logEntries} height={260} />`,
+      },
+    ],
+    stateMatrix: [
+      { state: 'normal', label: 'Streaming Fixture', propsPatch: { entryCount: 40 } },
+      { state: 'empty', label: 'Empty State', propsPatch: { entryCount: 0 } },
+    ],
+    docs: {
+      useCases: ['Real-time FRPC stdout/stderr tailing', 'Diagnostic audit streams'],
+      limitations: ['Uses static synthetic fixtures inside Component Lab.'],
+      importPath: "import { LogStream } from '@/components/logs';",
+      sourcePath: 'src/components/logs/LogStream.tsx',
+      dependencies: ['@tanstack/react-virtual', 'lucide-react'],
+      license: 'MIT',
+      themeAware: true,
+      densityAware: true,
+      i18nAware: true,
+      accessibilityNotes: 'Explicit text badges alongside icons; never relies solely on color.',
+      developmentStatus: 'stable',
+    },
+    render: (props) => {
+      const count = Math.max(0, Math.min(200, Number(props.entryCount ?? 40)));
+      const now = 1_765_780_000_000;
+      const items = Array.from({ length: count }, (_, idx) => ({
+        id: idx + 1,
+        tsMs: now + idx * 1000,
+        level: idx % 9 === 0 ? 'error' : idx % 5 === 0 ? 'warn' : 'info',
+        source: 'fixture',
+        tag: idx % 3 === 0 ? 'ssh-fixture' : 'frpc',
+        message:
+          idx % 9 === 0
+            ? 'login to server failed: auth.token = "[REDACTED]" (fixture error)'
+            : `[I] [control.go] fixture log entry #${idx + 1} proxy registered`,
+        hintLabel: idx % 9 === 0 ? 'Auth Token Mismatch' : null,
+      }));
+      return <LogStream entries={items} height={260} />;
+    },
+  },
 ];
 
 const dynamicComponents: ComponentRegistryEntry[] = [...INITIAL_COMPONENTS];
@@ -1884,12 +2030,6 @@ export const DEVL_GALLERY_ITEMS: readonly DevlGalleryItem[] = [
 ];
 
 export const PLANNED_FUTURE_COMPONENTS: readonly PlannedComponentNote[] = [
-  {
-    name: 'ConfigEditor & LogStream',
-    category: 'FRP Manager',
-    targetTask: 'TASK-017',
-    reason: 'Monaco Editor & streaming proxy logs land with FRP Manager.',
-  },
   {
     name: 'RequestBuilder & JsonExplorer',
     category: 'API Debugger',

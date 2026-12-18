@@ -10,13 +10,25 @@ export interface UtilityWindowLayoutProps extends PropsWithChildren {
   readonly title: string;
   readonly actionsSlot?: ReactNode;
   readonly showMaximize?: boolean;
+  readonly overlay?: boolean;
 }
 
 /**
  * Reusable standalone secondary window shell inheriting unified Theme, Locale, Density,
  * Motion, Material, AlwaysOnTop, and native window dragging/controls.
  */
-export function UtilityWindowLayout({
+export function UtilityWindowLayout(props: UtilityWindowLayoutProps): ReactElement {
+  if (props.overlay) {
+    return (
+      <main aria-label={props.title} className="h-screen w-screen overflow-hidden select-none">
+        {props.children}
+      </main>
+    );
+  }
+  return <StandardUtilityWindow {...props} />;
+}
+
+function StandardUtilityWindow({
   title,
   actionsSlot,
   showMaximize = true,

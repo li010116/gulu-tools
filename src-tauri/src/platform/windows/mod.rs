@@ -1,6 +1,9 @@
 pub mod autostart;
+pub mod clipboard;
 pub mod dialog;
 pub mod display;
+pub mod frp_credentials;
+pub mod frp_service;
 pub mod icons;
 pub mod locale;
 pub mod material;

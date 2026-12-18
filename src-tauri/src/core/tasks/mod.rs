@@ -183,6 +183,100 @@ impl TaskManagerState {
             }
         }
     }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn register_managed_task(
+        &self,
+        app: &AppHandle,
+        module_id: &str,
+        title: String,
+        description: String,
+        kind: &str,
+        total: Option<u64>,
+        can_cancel: bool,
+    ) -> AppResult<(String, Arc<AtomicBool>)> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        guard.sequence = guard.sequence.saturating_add(1);
+        let id = format!("{module_id}-task-{}", guard.sequence);
+        let ts = now_ms();
+        let cancel_flag = Arc::new(AtomicBool::new(false));
+        let pause_flag = Arc::new(AtomicBool::new(false));
+        let snapshot = TaskItemSnapshot {
+            id: id.clone(),
+            module_id: module_id.to_string(),
+            title,
+            description,
+            kind: kind.to_string(),
+            status: TaskStatus::Running,
+            current: 0,
+            total,
+            indeterminate: total.is_none(),
+            error_message: None,
+            can_cancel,
+            can_pause: false,
+            can_retry: false,
+            is_dev_sample: false,
+            command_id: None,
+            created_at_ms: ts,
+            started_at_ms: Some(ts),
+            updated_at_ms: ts,
+            completed_at_ms: None,
+        };
+        guard.tasks.insert(
+            id.clone(),
+            TaskRecord {
+                snapshot: snapshot.clone(),
+                cancel_flag: Arc::clone(&cancel_flag),
+                pause_flag,
+                fail_mode: false,
+            },
+        );
+        drop(guard);
+        emit_task_snapshot(app, &snapshot);
+        Ok((id, cancel_flag))
+    }
+
+    pub fn update_managed_task(
+        &self,
+        app: &AppHandle,
+        task_id: &str,
+        status: TaskStatus,
+        current: u64,
+        total: Option<u64>,
+        error_message: Option<String>,
+    ) {
+        let snap_opt = {
+            if let Ok(mut guard) = self.inner.lock() {
+                if let Some(rec) = guard.tasks.get_mut(task_id) {
+                    let ts = now_ms();
+                    rec.snapshot.status = status;
+                    rec.snapshot.current = current;
+                    if let Some(t) = total {
+                        rec.snapshot.total = Some(t);
+                        rec.snapshot.indeterminate = false;
+                    }
+                    rec.snapshot.error_message = error_message;
+                    rec.snapshot.updated_at_ms = ts;
+                    if status.is_terminal() {
+                        rec.snapshot.can_cancel = false;
+                        rec.snapshot.can_pause = false;
+                        rec.snapshot.completed_at_ms = Some(ts);
+                    }
+                    Some(rec.snapshot.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        };
+        if let Some(snap) = snap_opt {
+            emit_task_snapshot(app, &snap);
+        }
+    }
 }
 
 fn emit_task_snapshot(app: &AppHandle, snapshot: &TaskItemSnapshot) {

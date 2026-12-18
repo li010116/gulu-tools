@@ -528,6 +528,10 @@ class SharedWebGLGlassEngine {
       }
       if (this.renderSurface(entry, now)) {
         renderedAny = true;
+      } else if (!this.webglSupported) {
+        // Notify mounted surfaces so they can switch to CSS instead of retrying a failed compile.
+        this.emitTelemetry();
+        return;
       } else {
         remainingDirty = true;
       }

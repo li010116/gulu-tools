@@ -1,0 +1,924 @@
+{
+  "title": "FRP Manager",
+  "subtitle": "Manage FRPC binaries, multi-profile tunnels, Windows services, config validation, and live logs.",
+  "actions": {
+    "openDataDir": "Data Folder",
+    "setupWizard": "Setup Wizard",
+    "delete": "Delete",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "dismiss": "Dismiss"
+  },
+  "states": {
+    "failed": "Failed"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "profiles": "Profiles",
+    "proxies": "Proxies & Visitors",
+    "editor": "Config Studio",
+    "servers": "Servers & Vault",
+    "versions": "Versions",
+    "logs": "Logs & Diagnostics",
+    "dashboard": "Server Monitor"
+  },
+  "formats": {
+    "toml": "TOML",
+    "yaml": "YAML",
+    "json": "JSON",
+    "ini": "INI (Legacy)"
+  },
+  "processState": {
+    "stopped": "Stopped",
+    "starting": "Starting",
+    "running": "Running",
+    "stopping": "Stopping",
+    "exited": "Exited",
+    "crashed": "Crashed",
+    "unknown": "Unknown"
+  },
+  "connectionState": {
+    "unknown": "Unknown",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "reconnecting": "Reconnecting",
+    "authenticationFailed": "Auth Failed",
+    "connectionFailed": "Conn Failed",
+    "disconnected": "Disconnected"
+  },
+  "proxyHealth": {
+    "grade": {
+      "healthy": "Healthy",
+      "degraded": "Degraded",
+      "unhealthy": "Unhealthy",
+      "unknown": "Unknown",
+      "disabled": "Disabled"
+    },
+    "reg": {
+      "registered": "Registered",
+      "error": "Reg Error",
+      "pending": "Pending",
+      "disabled": "Disabled",
+      "unknown": "Not Queried"
+    }
+  },
+  "overview": {
+    "noFrpcTitle": "No FRPC binary installed yet",
+    "noFrpcDesc": "Download an official FRPC release from GitHub or import a local frpc.exe before launching profiles.",
+    "goDownloadFrpc": "Go to Versions",
+    "metrics": {
+      "instances": "Running Instances",
+      "instancesHint": "Connected {{connected}} · Connecting {{connecting}} · Stopped {{stopped}} · Error {{errors}}",
+      "proxiesAndVisitors": "Registered / Enabled Proxies",
+      "proxiesHint": "Total proxies: {{total}} · Visitors: {{visitors}}",
+      "frpcBinary": "Default FRPC Version",
+      "versionsInstalled": "{{count}} installed versions",
+      "processResources": "FRPC Process CPU",
+      "noRunningFrpc": "No active FRPC child process"
+    },
+    "notInstalled": "Not Installed",
+    "idle": "Idle",
+    "quickActions": "Quick Actions",
+    "actions": {
+      "launchWizard": "Beginner Wizard",
+      "manageProfiles": "Manage Profiles",
+      "addProxy": "Add Proxy",
+      "addServer": "Add Server",
+      "openEditor": "Config Studio",
+      "downloadVersion": "Download FRPC",
+      "logsAndDiagnostics": "Logs & Diagnostics"
+    },
+    "instancesListTitle": "FRPC Instances",
+    "emptyProfiles": "No FRPC profiles yet. Use Beginner Wizard or Profiles tab to create one.",
+    "noServerLinked": "Standalone / No server linked",
+    "inspectInProcessManager": "Inspect FRPC process & ports in Process Manager",
+    "resourceTrendTitle": "FRPC CPU Trend",
+    "frpsTrafficTitle": "FRPS Server Dashboard",
+    "frpsUnavailableNotice": "No FRPS Dashboard configured or fetched. Local FRPC metrics do not fabricate server-side proxy traffic.",
+    "tunnelsSectionTitle": "Tunnel Mappings",
+    "noTunnelsConfigured": "No proxies or visitors configured for this profile yet.",
+    "recentLogsTitle": "Recent Logs",
+    "noRecentLogs": "No runtime logs yet. Start an FRPC profile to stream connection events here.",
+    "viewAllLogs": "View All",
+    "restart": "Restart",
+    "restartsCount": "{{count}} restarts",
+    "adminPortLabel": "Admin :{{port}}",
+    "configureServer": "Configure Server",
+    "proxyDisabled": "Disabled"
+  },
+  "profiles": {
+    "searchPlaceholder": "Search profiles, groups, tags...",
+    "allEnvs": "All Environments",
+    "listTitle": "FRPC Profiles",
+    "empty": "No matching profiles.",
+    "pendingRestart": "Pending Restart",
+    "selectPrompt": "Select a profile from the left or create a new one.",
+    "standaloneServer": "Inline Standalone Server",
+    "useGlobalDefaultVersion": "Use Global Default Version",
+    "startedToast": "FRPC instance started",
+    "reloadedToast": "FRPC proxy configuration reloaded",
+    "deleteConfirmTitle": "Delete FRPC Profile",
+    "deleteConfirmDesc": "Delete profile \"{{name}}\"? Running instances will be stopped first.",
+    "batch": {
+      "start": "Start ({{count}})",
+      "stop": "Stop",
+      "restart": "Restart"
+    },
+    "actions": {
+      "import": "Import",
+      "export": "Export",
+      "create": "New Profile",
+      "start": "Start",
+      "stop": "Stop",
+      "restart": "Restart",
+      "hotReload": "Hot Reload",
+      "toggleFavorite": "Toggle Favorite"
+    },
+    "fields": {
+      "name": "Profile Name",
+      "environment": "Environment",
+      "server": "Linked FRPS Server",
+      "version": "FRPC Version",
+      "runMode": "Run Mode",
+      "startupPolicy": "Startup Policy",
+      "enableAdminApi": "Enable Loopback Admin API (127.0.0.1)",
+      "autoRestartOnCrash": "Auto-restart on unexpected crash (backoff)"
+    },
+    "runModes": {
+      "managedProcess": "Managed Process",
+      "background": "Background (Tray)",
+      "windowsService": "Windows Service",
+      "external": "External (Read-only)"
+    },
+    "startupPolicies": {
+      "manual": "Manual",
+      "onAppStart": "When Desktop Tools Starts",
+      "onWindowsLogin": "On Windows Login (--autostart)",
+      "windowsServiceAuto": "Windows Service Auto-Start"
+    }
+  },
+  "services": {
+    "title": "Windows Service Hosting (SCM)",
+    "securityBoundaryNote": "Runs under NT AUTHORITY\\LocalService inside an ACL-protected ProgramData directory. Install/start/stop prompts UAC on demand. Interactive user Credential Manager is NOT shared with service accounts.",
+    "serviceName": "Service Name",
+    "state": "SCM State",
+    "notInstalled": "Not Installed",
+    "account": "Service Account",
+    "protectedDir": "Protected Directory",
+    "installedToast": "Windows service installed cleanly",
+    "actions": {
+      "install": "Install / Update Service (UAC)",
+      "start": "Start Service",
+      "stop": "Stop Service",
+      "uninstall": "Uninstall Service (UAC)"
+    }
+  },
+  "proxies": {
+    "selectProfileFirst": "Create or select a profile first to manage its proxies and visitors.",
+    "searchPlaceholder": "Filter proxies by name, type, port...",
+    "sectionTitle": "Proxies",
+    "empty": "No proxies configured for this profile.",
+    "createTitle": "Add Proxy",
+    "editTitle": "Edit Proxy",
+    "editorDesc": "Configure forward mapping, domain routing, private secret access, or built-in FRPC client plugins.",
+    "deleteConfirmTitle": "Delete Proxy",
+    "deleteConfirmDesc": "Remove proxy \"{{name}}\" from this profile?",
+    "checkPortInProcess": "Inspect local port in Process Manager",
+    "xtcpNotice": "XTCP attempts P2P NAT hole punching, which is not guaranteed behind symmetric NATs. Configure a Visitor with STCP fallbackTo when reliability is required.",
+    "tcpmuxNotice": "TCPMUX requires tcpmuxHTTPConnectPort enabled on the remote FRPS server.",
+    "udpNotice": "UDP is connectionless; local UDP bind checks alone cannot prove application-layer reachability.",
+    "staticFileExposureNotice": "Static File plugin will expose folder contents from \"{{path}}\" via FRPS. Never expose entire drives or system directories.",
+    "actions": {
+      "add": "Add Proxy"
+    },
+    "fields": {
+      "name": "Proxy Name",
+      "type": "Proxy Type",
+      "localIp": "Local IP",
+      "localPort": "Local Port",
+      "remotePort": "Remote Port",
+      "customDomains": "Custom Domains (comma-separated)",
+      "subdomain": "Subdomain",
+      "httpUser": "HTTP Basic User",
+      "hostHeaderRewrite": "Host Header Rewrite",
+      "secretKeyCred": "Secret Key Credential",
+      "plugin": "Client Plugin",
+      "staticFileDir": "Exposed Local Folder",
+      "staticFileDirPlaceholder": "Select explicit directory...",
+      "chooseFolder": "Choose Folder",
+      "useEncryption": "Transport Encryption",
+      "useCompression": "Transport Compression",
+      "bandwidthLimit": "Bandwidth Limit",
+      "group": "Load Balancer Group"
+    },
+    "plugins": {
+      "none": "None (Direct Forward)",
+      "httpProxy": "HTTP Proxy",
+      "socks5": "SOCKS5 Proxy",
+      "staticFile": "Static File Server",
+      "https2http": "HTTPS → HTTP",
+      "https2https": "HTTPS → HTTPS",
+      "http2https": "HTTP → HTTPS",
+      "http2http": "HTTP → HTTP",
+      "tls2raw": "TLS → Raw",
+      "unixDomainSocket": "Unix Domain Socket"
+    }
+  },
+  "visitors": {
+    "sectionTitle": "Visitors",
+    "empty": "No visitors configured. Add STCP, SUDP, or XTCP visitors to access remote private proxies.",
+    "createTitle": "Add Visitor",
+    "editTitle": "Edit Visitor",
+    "editorDesc": "Visitors bind a local port (127.0.0.1 by default) to connect to a peer STCP/SUDP/XTCP proxy.",
+    "nonLoopbackWarning": "Binding to {{addr}} exposes this visitor tunnel to the local network instead of loopback only.",
+    "actions": {
+      "add": "Add Visitor"
+    },
+    "fields": {
+      "name": "Visitor Name",
+      "type": "Visitor Type",
+      "serverName": "Target Proxy Name (serverName)",
+      "serverUser": "Target User (optional)",
+      "bindAddr": "Bind Address",
+      "bindPort": "Bind Port",
+      "secretKeyCred": "Shared Secret Key Credential",
+      "fallbackTo": "XTCP Fallback Visitor",
+      "fallbackTimeoutMs": "Fallback Timeout (ms)"
+    }
+  },
+  "editor": {
+    "selectProfileFirst": "Select or create a profile before editing its configuration.",
+    "monacoTitle": "FRPC Configuration Source",
+    "highlightHonestyNote": "Local Monaco syntax highlighting active; no fabricated remote schema autocomplete.",
+    "secretRedactedPreviewNote": "Credentials shown as <SECRET_REF:*>; plaintext injected only at runtime.",
+    "diffTitle": "Configuration Diff Comparison",
+    "historyTitle": "Configuration Version History",
+    "noHistory": "No saved configuration snapshots yet.",
+    "lastKnownGood": "Last Known Good",
+    "savedToast": "Configuration saved",
+    "restoredToast": "Restored historical snapshot into draft",
+    "compatBadge": "Target FRPC {{ver}}",
+    "tabs": {
+      "source": "Source Editor",
+      "diff": "Diff Viewer",
+      "history": "History",
+      "templates": "Templates"
+    },
+    "status": {
+      "modified": "Modified",
+      "saved": "Saved",
+      "pendingRestart": "Pending Restart"
+    },
+    "actions": {
+      "verify": "Verify (5-Layer)",
+      "markLkg": "Mark Last Known Good",
+      "compareDiff": "Compare Diff",
+      "restore": "Restore"
+    }
+  },
+  "validation": {
+    "passedTitle": "Configuration passed checks",
+    "failedTitle": "Configuration has blocking errors",
+    "nativeVerifyRan": "Native frpc verify executed",
+    "staticOnly": "Static checks only",
+    "issueCount": "{{count}} findings",
+    "tomlSyntaxError": "TOML syntax error",
+    "yamlSyntaxError": "YAML syntax error",
+    "jsonSyntaxError": "JSON syntax error",
+    "legacyVersionRequiresIni": "FRPC {{version}} only supports legacy INI format",
+    "serverAddrRequired": "serverAddr is required",
+    "invalidPort": "Port value in {{field}} is invalid",
+    "tlsEncryptedWithoutCa": "TLS encryption is enabled, but trustedCaFile is empty — server identity is not pinned/verified",
+    "certFileNotFound": "Configured certificate file does not exist",
+    "duplicateProxyName": "Duplicate proxy name: {{name}}",
+    "duplicateRemotePort": "Duplicate remotePort {{port}} in this profile",
+    "remotePortUnspecified": "Proxy {{name}} has no remotePort configured (FRPS will assign random port if allowed)",
+    "domainOrSubdomainRequired": "Proxy {{name}} requires customDomains or subdomain",
+    "staticFilePathRequired": "Static File plugin requires an explicit folder path",
+    "staticFileDirMissing": "Static File folder does not exist",
+    "visitorServerNameRequired": "Visitor {{name}} requires target serverName",
+    "visitorBindPortConflict": "Duplicate visitor bindPort {{port}}",
+    "visitorNonLoopbackWarning": "Visitor binds to non-loopback address {{addr}}",
+    "frpcVerifyFailed": "Native `frpc verify` reported errors"
+  },
+  "servers": {
+    "listTitle": "FRPS Servers",
+    "empty": "No server profiles yet.",
+    "createTitle": "Add FRPS Server",
+    "editTitle": "Edit FRPS Server",
+    "editorDesc": "Reusable FRPS connection details and optional Dashboard monitoring endpoint.",
+    "sharedImpactWarning": "This server is referenced by {{count}} running profile(s). Saving changes does not auto-restart running instances.",
+    "referencedBy": "Used by {{count}} profile(s)",
+    "deleteConfirmTitle": "Delete Server Profile",
+    "deleteConfirmDesc": "Delete server \"{{name}}\"? Profiles referencing it must be unlinked first.",
+    "actions": {
+      "create": "Add Server"
+    },
+    "fields": {
+      "name": "Server Name",
+      "user": "User Prefix",
+      "addr": "Server Address",
+      "port": "Server Port",
+      "authMethod": "Auth Method",
+      "protocol": "Transport Protocol",
+      "tokenCred": "Auth Token Credential"
+    },
+    "auth": {
+      "token": "Token",
+      "oidc": "OIDC",
+      "none": "None"
+    },
+    "tls": {
+      "title": "Transport TLS & Verification",
+      "verifiedCa": "TLS + CA Pinned",
+      "unverifiedTls": "TLS (No CA Pin)",
+      "noCaVerifyWarning": "TLS encryption is enabled without a Trusted CA file. Traffic is encrypted, but FRPS server identity is not verified against a pinned CA.",
+      "trustedCaFile": "Trusted CA File",
+      "serverName": "TLS SNI Server Name"
+    },
+    "dashboard": {
+      "title": "Optional FRPS Dashboard API",
+      "desc": "Enable only if you manage or have authorized credentials for the FRPS webServer.",
+      "notConfigured": "Dashboard not configured",
+      "disabled": "Dashboard disabled"
+    }
+  },
+  "credentials": {
+    "vaultTitle": "Credential Vault (Windows Credential Manager)",
+    "securityBoundaryNote": "Secrets are stored in Windows Credential Manager (never exported in safe bundles or printed in logs). When installing a Windows Service, secrets are sealed in an ACL-protected LocalMachine DPAPI vault.",
+    "empty": "No FRP credentials stored yet.",
+    "selectNone": "None / Unlinked",
+    "newInline": "New Secret",
+    "dpapiVaultHint": "Saved directly to Windows Credential Manager",
+    "labelPlaceholder": "Credential label (e.g. Prod Token)",
+    "secretPlaceholder": "Enter token or secret key...",
+    "saveToVault": "Save to Vault",
+    "reveal": "Reveal",
+    "hide": "Hide",
+    "deleteConfirmTitle": "Delete Stored Credential",
+    "deleteConfirmDesc": "Permanently remove \"{{label}}\" from Windows Credential Manager?"
+  },
+  "versions": {
+    "securityNoticeTitle": "Antivirus & Binary Integrity Notice",
+    "securityNoticeDesc": "FRP binaries are network tunneling tools and may trigger Windows Defender or third-party AV alerts. Verify the official GitHub SHA256 digest and install path below. Desktop Tools never disables Defender or adds automatic AV exclusions.",
+    "installedTitle": "Installed FRPC Versions",
+    "openBinariesDir": "Open Binaries Folder",
+    "storagePathLabel": "FRPC Storage Location",
+    "defaultStorageBadge": "Default Location",
+    "customStorageBadge": "Custom Location",
+    "pickStorageDir": "Choose Folder",
+    "resetStorageDir": "Restore Default",
+    "migrateExisting": "Migrate Existing Versions",
+    "migratedToast": "Migrated {{migrated}} version(s) to {{dir}} (skipped {{skipped}})",
+    "storageUpdatedToast": "Updated FRPC storage directory",
+    "importLocal": "Import Local frpc.exe",
+    "importedLocalToast": "Imported local FRPC v{{version}}",
+    "installedToast": "Installed FRPC v{{version}}",
+    "emptyInstalled": "No FRPC versions installed yet.",
+    "defaultBadge": "Default",
+    "officialVerified": "Official SHA256 Verified",
+    "unverifiedSource": "No Official Digest",
+    "verifyHealth": "Check Integrity",
+    "setDefault": "Set Default",
+    "officialReleasesTitle": "Official GitHub Releases (fatedier/frp)",
+    "includePrereleases": "Include Pre-releases",
+    "fetchReleases": "Fetch Releases",
+    "optionalMirrorLabel": "Optional User HTTPS Mirror URL",
+    "mirrorPresetLabel": "GitHub Acceleration Source",
+    "mirrorPresets": {
+      "none": "Official Direct (github.com)",
+      "ghproxy": "Public Mirror · gh-proxy.com (List + Download)",
+      "ghproxyHk": "Public Mirror · hk.gh-proxy.com (HK · List + Download)",
+      "ghproxyOrg": "Public Mirror · gh-proxy.org (List + Download)",
+      "ghproxyCn": "Public Mirror · ghproxy.cn (List + Download)",
+      "githubproxyCc": "Public Mirror · githubproxy.cc (List + Download)",
+      "ghfast": "Public Mirror · ghfast.top (Download Only)",
+      "ghddlc": "Public Mirror · gh.ddlc.top (Download Only)",
+      "yylx": "Public Mirror · git.yylx.win (Download Only)",
+      "custom": "Custom HTTPS Acceleration Prefix"
+    },
+    "probeMirrorsButton": "Check Availability",
+    "probingMirrors": "Checking...",
+    "probePanelTitle": "Mirror & Proxy Connectivity Check",
+    "probeSummary": "{{reachable}}/{{total}} nodes reachable for download (using active proxy mode)",
+    "probeDownloadOk": "Download OK",
+    "probeDownloadFail": "Unreachable",
+    "probeListSupported": "List OK",
+    "probeDownloadOnly": "Download Only",
+    "probeUseNode": "Use",
+    "probeInUse": "Active",
+    "manageStorage": "Storage",
+    "networkAndMirrors": "Network & Mirrors",
+    "securityHintButton": "Security Note",
+    "storageDialogTitle": "FRPC Storage Directory & Migration",
+    "storageDialogDesc": "Configure where downloaded FRPC binaries are stored and migrate existing versions to a new directory.",
+    "networkDialogTitle": "Network Proxy & GitHub Mirrors",
+    "networkDialogDesc": "Configure proxy policy and GitHub acceleration mirrors, or run a concurrent availability and latency check.",
+    "autoSelectFastest": "Use Fastest",
+    "searchOrDirectPlaceholder": "Filter releases or enter a version tag (e.g. 0.72.1) to install",
+    "alreadyInstalledBadge": "Installed",
+    "reinstallHostArch": "Reinstall {{arch}}",
+    "installHostArch": "Install {{arch}}",
+    "noDefaultVersion": "No default version",
+    "currentDefaultLabel": "Default",
+    "publicMirrorNote": "Public acceleration nodes are community-operated. Desktop Tools still enforces local official SHA256 verification before installing.",
+    "proxyModeLabel": "Network Proxy",
+    "proxyModes": {
+      "system": "Follow System Proxy",
+      "direct": "Direct (Bypass Proxy)",
+      "custom": "Custom Proxy (HTTP / SOCKS5)"
+    },
+    "customProxyPlaceholder": "http://127.0.0.1:7890 or socks5h://127.0.0.1:10808",
+    "directVersionTitle": "Direct Install by Version Tag",
+    "directVersionPlaceholder": "e.g. 0.72.1 or 0.61.1",
+    "directVersionInstall": "Download Version",
+    "directFetchFailedSwitchTitle": "Unable to reach GitHub directly",
+    "directFetchFailedSwitchDesc": "Switch to the public gh-proxy.com acceleration source, configure an HTTP/SOCKS5 proxy, or install directly by version number.",
+    "switchToPublicAndRetry": "Use gh-proxy.com & Retry",
+    "hostArchLabel": "Detected Host Architecture: {{arch}}",
+    "clickFetchPrompt": "Click \"Fetch Releases\" to load available Windows binaries from GitHub.",
+    "removeConfirmTitle": "Remove FRPC Version",
+    "removeConfirmDesc": "Remove installed FRPC v{{version}} from disk? Active or service-referenced versions cannot be deleted.",
+    "binaryHealthy": "Binary exists and SHA256 matches install record.",
+    "binaryModifiedMismatch": "Binary exists, but SHA256 differs from recorded digest!",
+    "binaryMissingQuarantineHint": "frpc.exe is missing on disk (it may have been moved or quarantined by security software). Re-download from official GitHub releases if trusted.",
+    "binaryAccessBlockedHint": "frpc.exe exists, but access is blocked by permissions or security software.",
+    "downloadStage": {
+      "downloading": "Downloading",
+      "verifying": "Verifying SHA256",
+      "extracting": "Extracting ZIP"
+    }
+  },
+  "logs": {
+    "tabs": {
+      "stream": "Real-time Logs",
+      "diagnostics": "Diagnostics",
+      "monitoring": "Monitoring",
+      "history": "Operation History"
+    },
+    "allProfiles": "All Profiles",
+    "redactionGuaranteed": "Tokens, passwords, secretKeys, and PEM keys are redacted before display and disk persistence.",
+    "emptyTitle": "No FRP logs recorded yet",
+    "emptyDesc": "Start an FRPC profile to stream authentic stdout/stderr logs here.",
+    "searchPlaceholder": "Filter logs or regex...",
+    "exportedToast": "Redacted logs exported",
+    "popout": "Pop Out Window",
+    "popoutWindowTitle": "FRP Live Logs",
+    "openNetworkMonitor": "Network Monitor"
+  },
+  "monitoring": {
+    "cpuTrend": "FRPC CPU Usage (%)",
+    "memoryTrend": "FRPC Working Set (MiB)",
+    "frpsDashboardTitle": "FRPS Server Dashboard",
+    "frpsDashboardHint": "Open Server Monitor for connections, traffic trends and proxy details.",
+    "externalProcessesTitle": "External FRPC Processes (Read-only)",
+    "noExternalProcesses": "No unmanaged frpc.exe processes detected.",
+    "readOnlyExternal": "External Read-only",
+    "serverVersion": "Server Version",
+    "curConns": "Connections"
+  },
+  "history": {
+    "operationsTitle": "FRP Operation & Lifecycle Audit",
+    "empty": "No operations recorded yet."
+  },
+  "diagnostics": {
+    "runNow": "Run Diagnostics",
+    "running": "Diagnosing...",
+    "matchedRulesTitle": "Matched Known FRPC Error Rules",
+    "possibleCauses": "Possible Causes",
+    "recommendedActions": "Recommended Actions",
+    "officialDoc": "Official FRP Docs",
+    "overall": {
+      "healthy": "Healthy",
+      "degraded": "Degraded / Warnings",
+      "failed": "Failed"
+    },
+    "stage": {
+      "local": "Local",
+      "server": "Server",
+      "proxy": "Proxy"
+    },
+    "checks": {
+      "binaryExists": "FRPC Binary Presence",
+      "configValidation": "Configuration Validation",
+      "versionCompat": "Version Capabilities",
+      "serviceStatus": "Windows Service SCM",
+      "dnsResolution": "FRPS DNS Resolution",
+      "serverTcp": "FRPS TCP Connectivity",
+      "localServiceTcp": "Local Service TCP Probe",
+      "localServiceUdp": "Local UDP Notice"
+    },
+    "causes": {
+      "localServiceDown": "Target local port refused connection or is not listening yet."
+    },
+    "actions": {
+      "reinstallBinary": "Re-download or re-import frpc.exe in Versions tab.",
+      "installVersion": "Download FRPC from Versions tab.",
+      "checkLocalPort": "Verify the local service is started and listening on the configured port."
+    }
+  },
+  "rules": {
+    "auth_token_mismatch": {
+      "short": "Auth Token Mismatch"
+    },
+    "connection_refused": {
+      "short": "Connection Refused"
+    },
+    "connection_timeout": {
+      "short": "Connection Timeout"
+    },
+    "dns_resolve_failed": {
+      "short": "DNS Failed"
+    },
+    "tls_cert_failed": {
+      "short": "TLS Cert Error"
+    },
+    "proxy_already_exists": {
+      "short": "Proxy Name Exists"
+    },
+    "remote_port_used_or_denied": {
+      "short": "Port Used/Denied"
+    },
+    "local_addr_in_use": {
+      "short": "Local Bind Conflict"
+    },
+    "nat_traversal_failed": {
+      "short": "NAT Punch Failed"
+    },
+    "authTokenMismatch": {
+      "title": "Server authentication token mismatch",
+      "cause1": "Client auth.token differs from FRPS auth.token.",
+      "cause2": "auth.method does not match server configuration.",
+      "action1": "Update the Token credential in Servers & Vault.",
+      "action2": "Confirm FRPS uses token vs oidc consistently."
+    },
+    "connectionRefused": {
+      "title": "FRPS refused TCP connection",
+      "cause1": "FRPS is not running on the target port.",
+      "cause2": "Firewall or security group actively rejected the port.",
+      "action1": "Verify serverAddr and serverPort match FRPS bindPort.",
+      "action2": "Check server firewall inbound rules."
+    },
+    "connectionTimeout": {
+      "title": "Connection to FRPS timed out",
+      "cause1": "Packets are dropped by firewall or network path is unreachable.",
+      "cause2": "Transport protocol mismatch (e.g. QUIC UDP blocked).",
+      "action1": "Run TCP / Ping check from Network Monitor.",
+      "action2": "Try TCP or WebSocket transport if UDP is filtered."
+    },
+    "dnsFailed": {
+      "title": "Failed to resolve FRPS hostname",
+      "cause1": "Domain name is misspelled or local DNS cannot resolve it.",
+      "action1": "Verify domain spelling or configure dnsServer."
+    },
+    "tlsFailed": {
+      "title": "TLS handshake or certificate verification failed",
+      "cause1": "trustedCaFile does not match the FRPS certificate authority.",
+      "cause2": "Server disables TLS while client enables it (or vice versa).",
+      "action1": "Pin the matching CA certificate or verify serverName (SNI).",
+      "action2": "Align transport.tls.enable between frpc and frps."
+    },
+    "proxyExists": {
+      "title": "Proxy name already registered on FRPS",
+      "cause1": "Another FRPC client or duplicate instance already registered this proxy name.",
+      "action1": "Rename the proxy or set a unique user prefix on the server profile."
+    },
+    "remotePortConflict": {
+      "title": "Remote port already in use or disallowed",
+      "cause1": "The remotePort is occupied on FRPS.",
+      "cause2": "FRPS allowPorts restricts this port range.",
+      "action1": "Choose another remotePort within FRPS allowPorts."
+    },
+    "localBindConflict": {
+      "title": "Local visitor or admin port already in use",
+      "cause1": "Another process is bound to the configured local bindPort.",
+      "action1": "Inspect port usage in Process Manager or pick another bindPort."
+    },
+    "natTraversalFailed": {
+      "title": "XTCP P2P NAT hole punching failed",
+      "cause1": "Both peers are behind symmetric NAT / carrier-grade NAT.",
+      "cause2": "UDP traffic to STUN server is restricted.",
+      "action1": "Configure visitor fallbackTo pointing to an STCP visitor.",
+      "action2": "Use STCP relay mode instead for guaranteed connectivity."
+    }
+  },
+  "templates": {
+    "apply": "Add to Profile",
+    "appliedToast": "Template proxy added to profile",
+    "warnings": {
+      "httpAuthRecommended": "Consider enabling HTTP Basic Auth or VPN/STCP for internal dev APIs.",
+      "preferPrivateStcp": "Sensitive management ports should use private STCP + Visitor instead of public port mapping.",
+      "sensitiveRdpExposure": "Exposing Windows RDP (3389) publicly carries high brute-force risk. Private STCP is strongly recommended.",
+      "nasExposureWarning": "NAS admin panels should use STCP private access or HTTPS with strong authentication.",
+      "databaseExposureCritical": "Never expose raw database ports publicly without TLS and strict firewalling. Private STCP mode is preselected."
+    },
+    "devVite": {
+      "title": "Frontend Dev Server (Vite)",
+      "desc": "HTTP virtual host tunnel for local port 5173.",
+      "notes": "Set custom domain pointing to FRPS."
+    },
+    "devApi": {
+      "title": "Local Backend / Spring / Node API",
+      "desc": "HTTP proxy forwarding port 8080.",
+      "notes": "Works with HTTP debugging."
+    },
+    "devWebhook": {
+      "title": "Local Webhook Tunnel",
+      "desc": "HTTP proxy for port 3000 webhook callbacks.",
+      "notes": "Verify domain route on FRPS."
+    },
+    "remoteSshStcp": {
+      "title": "SSH (Private STCP)",
+      "desc": "Authenticated private tunnel for port 22 without public port.",
+      "notes": "Pair with an STCP Visitor on the client machine."
+    },
+    "remoteRdpStcp": {
+      "title": "Windows RDP (Private STCP)",
+      "desc": "Private STCP tunnel for Remote Desktop port 3389.",
+      "notes": "Connect via Visitor 127.0.0.1:<bindPort>."
+    },
+    "remoteXtcp": {
+      "title": "XTCP Point-to-Point",
+      "desc": "Attempt P2P NAT traversal for low-latency access.",
+      "notes": "Configure STCP fallback if symmetric NAT blocks punching."
+    },
+    "homelabNas": {
+      "title": "NAS Admin (Private STCP)",
+      "desc": "Private tunnel for Synology/TrueNAS web UI.",
+      "notes": "Avoid exposing NAS admin directly on public ports."
+    },
+    "homelabMedia": {
+      "title": "Home Media Server",
+      "desc": "HTTP domain tunnel for port 8096.",
+      "notes": "Use HTTPS or reverse proxy TLS."
+    },
+    "dbPostgres": {
+      "title": "PostgreSQL (Private STCP)",
+      "desc": "Private tunnel for local PostgreSQL port 5432.",
+      "notes": "Access via local STCP Visitor."
+    },
+    "dbMysql": {
+      "title": "MySQL (Private STCP)",
+      "desc": "Private tunnel for local MySQL port 3306.",
+      "notes": "Access via local STCP Visitor."
+    },
+    "dbRedis": {
+      "title": "Redis (Private STCP)",
+      "desc": "Private tunnel for local Redis port 6379.",
+      "notes": "Access via local STCP Visitor."
+    }
+  },
+  "importExport": {
+    "title": "Import / Export Configuration",
+    "desc": "Import TOML, YAML, JSON, legacy INI, or portable encrypted .dtfrp bundles.",
+    "tabs": {
+      "import": "Import",
+      "export": "Export"
+    },
+    "pickFile": "Pick File...",
+    "bundlePasswordOptional": ".dtfrp Password (if encrypted)",
+    "pastePlaceholder": "Paste frpc.toml, frpc.yaml, frpc.json, or legacy frpc.ini...",
+    "previewButton": "Parse & Preview",
+    "legacyIniMigrated": "Legacy INI → Modern TOML Preview",
+    "proxiesCount": "{{count}} proxies",
+    "secretsExtracted": "{{count}} secrets → Vault",
+    "unmigratedIniTitle": "Legacy INI keys requiring manual check",
+    "profileNameLabel": "Imported Profile Name",
+    "alsoSaveServer": "Also save Server Profile",
+    "commitImport": "Import Profile (Stopped)",
+    "importSuccess": "Profile imported cleanly",
+    "encryptedImported": "Encrypted .dtfrp bundle decrypted and imported",
+    "exportNow": "Export File...",
+    "exportSuccess": "Export completed",
+    "includePlaintextSecrets": "Include plaintext tokens / secretKeys (Risky)",
+    "plaintextExportRisk": "Warning: exported file will contain plaintext credentials. Do not share or commit it.",
+    "portableCipherSpec": "Portable Argon2id + AES-256-GCM encrypted bundle (.dtfrp). Works across devices with the same password.",
+    "exportPasswordPlaceholder": "Bundle password (min 8 chars)...",
+    "exportModes": {
+      "safe": {
+        "title": "Safe Export (Default)",
+        "desc": "Excludes all credentials using placeholders."
+      },
+      "native": {
+        "title": "Native FRPC Config",
+        "desc": "Standard TOML/YAML/JSON file for frpc -c."
+      },
+      "encrypted": {
+        "title": "Encrypted Bundle (.dtfrp)",
+        "desc": "Password-encrypted portable backup with secrets."
+      }
+    }
+  },
+  "wizard": {
+    "title": "FRP Beginner Setup Wizard",
+    "stepIndicator": "Step {{step}} / {{total}}",
+    "next": "Next",
+    "prev": "Back",
+    "saveAndVerify": "Save & Verify",
+    "startAndWatchLogs": "Start Instance & View Logs",
+    "step1Body": "Verify that at least one FRPC binary is installed locally before configuring tunnels.",
+    "noFrpcYet": "No FRPC binary installed yet. Download one in Versions first.",
+    "goDownloadVersion": "Download FRPC Now",
+    "frpcReady": "Ready with FRPC v{{version}}.",
+    "tokenLabel": "Server Auth Token (saved to Windows Vault)",
+    "stcpSecretLabel": "Private STCP Secret Key",
+    "securityChecklist": "Review exposure before launching: TLS encryption enabled, credentials stored in Windows Credential Manager (never plaintext logs), and private STCP recommended for sensitive ports.",
+    "step7Summary": "Ready to create Server Profile, FRPC Profile, and run native verification:",
+    "steps": {
+      "1": "Check FRPC",
+      "2": "FRPS Server",
+      "3": "Choose Scenario",
+      "4": "Local Service",
+      "5": "Access Rules",
+      "6": "Security Check",
+      "7": "Preview & Save",
+      "8": "Verify & Launch"
+    },
+    "scenarios": {
+      "web": {
+        "title": "Web / HTTP Domain",
+        "desc": "Expose local HTTP website or dev server via custom domain."
+      },
+      "tcp": {
+        "title": "TCP Port Forward",
+        "desc": "Map a local TCP port to a public remotePort."
+      },
+      "udp": {
+        "title": "UDP Port Forward",
+        "desc": "Forward UDP packets such as DNS or game traffic."
+      },
+      "private": {
+        "title": "Private STCP Access",
+        "desc": "End-to-end secret-key access requiring a Visitor (no open public port)."
+      }
+    }
+  },
+  "settings": {
+    "defaultTab": {
+      "title": "Default FRP Workspace Tab",
+      "desc": "Initial sub-view opened when navigating to FRP Manager."
+    },
+    "defaultFormat": {
+      "title": "Default Config Format",
+      "desc": "Preferred modern FRP configuration format for new profiles."
+    },
+    "includePrereleases": {
+      "title": "Include FRPC Pre-releases",
+      "desc": "Show GitHub pre-release builds in the Versions browser."
+    },
+    "binariesDir": {
+      "title": "FRPC Binaries Directory",
+      "desc": "Optional custom folder for storing downloaded or imported frpc.exe binaries (leave empty for default AppData location)."
+    },
+    "mirrorPreset": {
+      "title": "GitHub Acceleration Source",
+      "desc": "Choose direct GitHub access, a public acceleration prefix, or a custom HTTPS mirror."
+    },
+    "proxyMode": {
+      "title": "FRP Download Proxy Mode",
+      "desc": "Follow Windows system proxy, force direct connection, or route release requests through a custom HTTP/SOCKS5 proxy."
+    },
+    "editorFontSize": {
+      "title": "Monaco Editor Font Size (px)",
+      "desc": "Independent code editor font size preference (11–24 px)."
+    },
+    "notifyAuthFail": {
+      "title": "Notify on Authentication Failures",
+      "desc": "Send deduplicated notifications when FRPS rejects client credentials."
+    }
+  },
+  "commands": {
+    "open": {
+      "title": "Open FRP Manager",
+      "desc": "Open FRP tunnels, versions, and config workbench"
+    },
+    "createProfile": {
+      "title": "FRP: New Profile Wizard",
+      "desc": "Launch the 8-step FRP beginner setup wizard"
+    },
+    "openLogs": {
+      "title": "FRP: Open Live Logs",
+      "desc": "Inspect real-time redacted FRPC logs and diagnostics"
+    },
+    "downloadVersion": {
+      "title": "FRP: Download FRPC Version",
+      "desc": "Browse official GitHub releases and manage binaries"
+    },
+    "validateConfig": {
+      "title": "FRP: Validate Configuration",
+      "desc": "Open Config Studio for multi-layer and frpc verify checks"
+    },
+    "startSelected": {
+      "title": "FRP: Start Selected Profile",
+      "desc": "Launch the currently selected FRPC profile"
+    },
+    "stopSelected": {
+      "title": "FRP: Stop Selected Profile",
+      "desc": "Stop the currently selected FRPC instance"
+    },
+    "diagnose": {
+      "title": "FRP: Run Connection Diagnostics",
+      "desc": "Test local services, DNS, FRPS TCP, and match error rules"
+    }
+  },
+  "errors": {
+    "invalidCredentialId": "Invalid credential identifier",
+    "secretTooLarge": "Secret exceeds Windows Credential Manager size limit",
+    "credentialWriteFailed": "Failed to write credential to Windows Credential Manager",
+    "credentialReadFailed": "Failed to read credential from Windows Credential Manager",
+    "credentialDeleteFailed": "Failed to delete credential from Windows Credential Manager",
+    "dpapiProtectFailed": "DPAPI encryption failed",
+    "dpapiUnprotectFailed": "DPAPI decryption failed",
+    "aclApplyFailed": "Failed to apply Windows directory security permissions",
+    "invalidServiceId": "Invalid Windows service identifier",
+    "scmConnectFailed": "Failed to connect to Windows Service Control Manager",
+    "uacCancelled": "UAC elevation prompt was cancelled by user",
+    "elevationFailed": "Failed to launch elevated service controller",
+    "serviceControlFailed": "Elevated service controller failed (exit code {{exitCode}})",
+    "syntaxInvalid": "Configuration syntax error: {{detail}}",
+    "bundlePasswordTooShort": "Bundle password must be at least 8 characters",
+    "invalidBundleFormat": "Invalid or corrupted .dtfrp bundle format",
+    "bundleDecryptFailed": "Failed to decrypt bundle — check password or file integrity",
+    "bundlePasswordRequired": "Password is required to encrypt or decrypt .dtfrp bundles",
+    "binaryMissing": "FRPC binary file was not found",
+    "invalidFrpcBinary": "Selected executable is not a valid FRPC binary",
+    "releaseFetchFailed": "Failed to fetch official FRP releases from GitHub",
+    "invalidProxyUrl": "Invalid proxy URL (supported: http://, https://, socks5://, socks5h://)",
+    "invalidVersion": "Invalid FRPC version format (example: 0.72.1)",
+    "unsupportedArch": "Unsupported Windows target architecture",
+    "unsafeBinariesDir": "Selected folder is invalid or points to a protected Windows system directory",
+    "binariesDirNotWritable": "Selected FRPC storage directory is not writable",
+    "invalidDownloadUrl": "Invalid download URL",
+    "httpsRequired": "Only HTTPS download URLs are permitted",
+    "untrustedDownloadHost": "Download URL host is not official GitHub and no custom mirror was configured",
+    "archiveCorrupt": "Downloaded archive is corrupted or unreadable",
+    "archiveTooLarge": "Archive exceeds safety size/entry limits",
+    "frpcMissingInArchive": "frpc.exe was not found inside the downloaded archive",
+    "downloadFailed": "FRPC download failed: {{detail}}",
+    "hashMismatch": "SHA256 digest mismatch! Refusing to install unverified binary",
+    "adminPortUnavailable": "Unable to allocate a free loopback Admin API port",
+    "profileNotFound": "FRPC profile not found",
+    "selectedVersionNotFound": "Pinned FRPC version is not installed",
+    "noFrpcInstalled": "No FRPC binary installed",
+    "profileUsesWindowsService": "This profile runs in Windows Service mode; control it via the Service panel",
+    "profileNotRunning": "Profile is not running; hot-reload requires a running instance",
+    "reloadFailed": "FRPC Admin API reload failed",
+    "serverReferencedByProfile": "Server is still referenced by one or more profiles",
+    "cannotDeleteServiceProfile": "Uninstall the Windows service before deleting this profile",
+    "credentialStillReferenced": "Credential is still referenced by a server, proxy, or visitor",
+    "versionInUse": "Cannot delete an FRPC version currently used by a running instance",
+    "versionUsedByService": "Cannot delete an FRPC version referenced by an installed Windows Service"
+  },
+  "dashboard": {
+    "open": "Open monitor",
+    "saveOpen": "Save and open monitor",
+    "configure": "Edit a server under Servers & Vault, enable Dashboard and test the connection.",
+    "address": "Dashboard host",
+    "port": "Dashboard port",
+    "username": "Username",
+    "password": "Dashboard password",
+    "passwordLabel": "{{name}} dashboard password",
+    "httpWarning": "HTTP sends credentials without encryption. Use HTTPS or a secure tunnel over public networks.",
+    "test": "Test connection",
+    "connecting": "Connecting…",
+    "success": "Connected · FRPS {{version}}",
+    "credentialError": "Enter a username and select or create a Dashboard password. The FRPC server token cannot be used here.",
+    "invalidAddress": "Check the dashboard port and enter only a hostname or IP address.",
+    "invalidResponse": "Invalid FRPS response. Check the port and Dashboard version.",
+    "authFailed": "Access denied. Check your Dashboard username, password and permissions.",
+    "timeout": "Connection timed out. Check the dashboard address, port and network.",
+    "unreachable": "Cannot reach the Dashboard. Check webServer, connectivity and HTTPS certificates.",
+    "certificate": "Cannot load the Dashboard CA certificate. Check the certificate file.",
+    "httpError": "Dashboard returned HTTP {{status}}. Check the port and FRPS version.",
+    "connected": "Connected",
+    "unavailable": "Unavailable",
+    "stale": "Showing the last successful snapshot.",
+    "updated": "Updated {{time}}",
+    "manual": "Manual",
+    "interval": "Refresh interval",
+    "every": "Every {{seconds}} s",
+    "clients": "Online clients",
+    "onlineProxies": "Online proxies",
+    "totalIn": "Total received",
+    "totalOut": "Total sent",
+    "incoming": "Inbound",
+    "outgoing": "Outbound",
+    "rates": "Live rates",
+    "history": "Session traffic",
+    "waitSamples": "Collecting samples. Refresh manually or wait for automatic updates to see the trend.",
+    "noCounters": "This server did not report traffic counters.",
+    "proxies": "Server proxies ({{total}})",
+    "search": "Filter by name, type or port",
+    "status": "Status",
+    "online": "Online",
+    "offline": "Offline",
+    "todayIn": "Received today",
+    "todayOut": "Sent today",
+    "partial": "Could not load these proxy types — {{types}}",
+    "empty": "No proxies reported",
+    "noResults": "No matching proxies",
+    "daily": "Daily traffic by server date",
+    "today": "Today",
+    "daysAgo": "{{days}}d ago"
+  }
+}

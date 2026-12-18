@@ -37,6 +37,26 @@ const LazyFloatingMonitorPage = lazy(async () => {
   return { default: mod.FloatingMonitorPage };
 });
 
+const LazyFrpPage = lazy(async () => {
+  const mod = await import('@/modules/frp');
+  return { default: mod.FrpPage };
+});
+
+const LazyFrpLogWindowPage = lazy(async () => {
+  const mod = await import('@/modules/frp');
+  return { default: mod.FrpLogWindowPage };
+});
+
+const LazyClipboardPage = lazy(async () => {
+  const mod = await import('@/modules/clipboard');
+  return { default: mod.ClipboardPage };
+});
+
+const LazyQuickPasteWindowPage = lazy(async () => {
+  const mod = await import('@/modules/clipboard');
+  return { default: mod.QuickPasteWindowPage };
+});
+
 function DevOnlyRoute({ children }: { readonly children: ReactElement }): ReactElement {
   const developerModeEnabled = useSettingsStore((s) => s.developer.developerModeEnabled);
   if (!isDeveloperRoutesAllowed(developerModeEnabled)) {
@@ -69,6 +89,22 @@ export function AppRouter(): ReactElement {
           </Suspense>
         }
       />
+      <Route
+        path="/frp-logs"
+        element={
+          <Suspense fallback={<LoadingState />}>
+            <LazyFrpLogWindowPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/quick-paste"
+        element={
+          <Suspense fallback={<LoadingState />}>
+            <LazyQuickPasteWindowPage />
+          </Suspense>
+        }
+      />
 
       {/* Main Desktop App Shell */}
       <Route element={<AppShell />}>
@@ -92,9 +128,23 @@ export function AppRouter(): ReactElement {
             </Suspense>
           }
         />
-        <Route path="frp" element={<ModulePlaceholderPage moduleId="frp" />} />
+        <Route
+          path="frp"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazyFrpPage />
+            </Suspense>
+          }
+        />
         <Route path="api" element={<ModulePlaceholderPage moduleId="api" />} />
-        <Route path="clipboard" element={<ModulePlaceholderPage moduleId="clipboard" />} />
+        <Route
+          path="clipboard"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazyClipboardPage />
+            </Suspense>
+          }
+        />
         <Route path="launcher" element={<ModulePlaceholderPage moduleId="launcher" />} />
         <Route path="capture" element={<ModulePlaceholderPage moduleId="capture" />} />
 

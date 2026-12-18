@@ -37,63 +37,119 @@ pub struct TrayManagerState {
 
 struct TrayCopy {
     show_main: &'static str,
+    frp_open: &'static str,
+    frp_submenu: &'static str,
+    frp_no_profiles: &'static str,
+    frp_start_prefix: &'static str,
+    frp_stop_prefix: &'static str,
     monitor: &'static str,
     floating_monitor: &'static str,
     restore_floating_input: &'static str,
+    clipboard_open: &'static str,
+    clipboard_quick_paste: &'static str,
+    clipboard_privacy: &'static str,
     command_palette: &'static str,
     settings: &'static str,
     status_line: String,
     quit: &'static str,
 }
 
-fn localized_tray_copy(locale: &str, active_tasks: usize, autostart_enabled: bool) -> TrayCopy {
+fn localized_tray_copy(
+    locale: &str,
+    active_tasks: usize,
+    autostart_enabled: bool,
+    frp_summary: (usize, usize, usize),
+    clip_summary: (usize, bool),
+) -> TrayCopy {
+    let (frp_running, frp_connected, frp_errors) = frp_summary;
+    let (clip_count, clip_privacy) = clip_summary;
     match locale {
         "zh-CN" => TrayCopy {
             show_main: "打开主窗口",
+            frp_open: "FRP 管理",
+            frp_submenu: "FRP 实例快捷控制",
+            frp_no_profiles: "暂无可用非服务实例",
+            frp_start_prefix: "启动",
+            frp_stop_prefix: "停止",
             monitor: "系统及网络监控",
             floating_monitor: "打开 / 隐藏悬浮监控",
             restore_floating_input: "恢复悬浮窗鼠标交互",
+            clipboard_open: "剪贴板管理",
+            clipboard_quick_paste: "快速粘贴浮窗",
+            clipboard_privacy: if clip_privacy {
+                "退出剪贴板隐私暂停"
+            } else {
+                "暂停剪贴板监听 (15 分钟)"
+            },
             command_palette: "命令面板",
             settings: "全局设置",
             status_line: format!(
-                "后台任务：{} · 开机自启：{}",
+                "任务：{} · 剪贴板 {} 条 · FRP {}/{}/{} · 自启：{}",
                 active_tasks,
-                if autostart_enabled {
-                    "已开启"
-                } else {
-                    "关闭"
-                }
+                clip_count,
+                frp_running,
+                frp_connected,
+                frp_errors,
+                if autostart_enabled { "开" } else { "关" }
             ),
             quit: "退出应用",
         },
         "zh-TW" => TrayCopy {
             show_main: "開啟主視窗",
+            frp_open: "FRP 管理",
+            frp_submenu: "FRP 執行個體控制",
+            frp_no_profiles: "尚無可用非服務執行個體",
+            frp_start_prefix: "啟動",
+            frp_stop_prefix: "停止",
             monitor: "系統及網路監控",
             floating_monitor: "開啟 / 隱藏懸浮監控",
             restore_floating_input: "恢復懸浮窗滑鼠互動",
+            clipboard_open: "剪貼簿管理",
+            clipboard_quick_paste: "快速貼上浮窗",
+            clipboard_privacy: if clip_privacy {
+                "結束剪貼簿隱私暫停"
+            } else {
+                "暫停剪貼簿監聽 (15 分鐘)"
+            },
             command_palette: "命令面板",
             settings: "全域設定",
             status_line: format!(
-                "背景工作：{} · 開機自啟：{}",
+                "工作：{} · 剪貼簿 {} 筆 · FRP {}/{}/{} · 自啟：{}",
                 active_tasks,
-                if autostart_enabled {
-                    "已開啟"
-                } else {
-                    "關閉"
-                }
+                clip_count,
+                frp_running,
+                frp_connected,
+                frp_errors,
+                if autostart_enabled { "開" } else { "關" }
             ),
             quit: "結束應用程式",
         },
         _ => TrayCopy {
             show_main: "Open Main Window",
+            frp_open: "FRP Manager",
+            frp_submenu: "FRP Profiles",
+            frp_no_profiles: "No managed profiles",
+            frp_start_prefix: "Start",
+            frp_stop_prefix: "Stop",
             monitor: "System & Network Monitor",
             floating_monitor: "Toggle Floating Monitor",
             restore_floating_input: "Restore Floating Window Input",
+            clipboard_open: "Clipboard Manager",
+            clipboard_quick_paste: "Quick Paste Overlay",
+            clipboard_privacy: if clip_privacy {
+                "Resume Clipboard Monitoring"
+            } else {
+                "Pause Clipboard (15m Privacy)"
+            },
             command_palette: "Command Palette",
             settings: "Settings",
             status_line: format!(
-                "Active tasks: {} · Autostart: {}",
+                "Tasks: {} · Clip {} · FRP {}/{}/{} · Autostart: {}",
                 active_tasks,
+                clip_count,
+                frp_running,
+                frp_connected,
+                frp_errors,
                 if autostart_enabled { "On" } else { "Off" }
             ),
             quit: "Quit Desktop Tools",
@@ -106,9 +162,42 @@ fn build_tray_menu(
     locale: &str,
     active_tasks: usize,
     autostart_enabled: bool,
+    frp_summary: (usize, usize, usize),
+    frp_profiles: &[(String, String, bool)],
+    clip_summary: (usize, bool),
 ) -> tauri::Result<Menu<tauri::Wry>> {
-    let copy = localized_tray_copy(locale, active_tasks, autostart_enabled);
+    use tauri::menu::Submenu;
+
+    let copy = localized_tray_copy(
+        locale,
+        active_tasks,
+        autostart_enabled,
+        frp_summary,
+        clip_summary,
+    );
     let show_item = MenuItem::with_id(app, "tray.show", copy.show_main, true, None::<&str>)?;
+    let clip_quick_item = MenuItem::with_id(
+        app,
+        "tray.clipboardQuickPaste",
+        copy.clipboard_quick_paste,
+        true,
+        None::<&str>,
+    )?;
+    let clip_open_item = MenuItem::with_id(
+        app,
+        "tray.clipboard",
+        copy.clipboard_open,
+        true,
+        None::<&str>,
+    )?;
+    let clip_privacy_item = MenuItem::with_id(
+        app,
+        "tray.clipboardPrivacy",
+        copy.clipboard_privacy,
+        true,
+        None::<&str>,
+    )?;
+    let frp_item = MenuItem::with_id(app, "tray.frp", copy.frp_open, true, None::<&str>)?;
     let monitor_item = MenuItem::with_id(app, "tray.monitor", copy.monitor, true, None::<&str>)?;
     let floating_item = MenuItem::with_id(
         app,
@@ -138,6 +227,35 @@ fn build_tray_menu(
     let sep2 = PredefinedMenuItem::separator(app)?;
     let sep3 = PredefinedMenuItem::separator(app)?;
 
+    let frp_submenu = Submenu::new(app, copy.frp_submenu, true)?;
+    if frp_profiles.is_empty() {
+        let empty = MenuItem::with_id(
+            app,
+            "tray.frp.none",
+            copy.frp_no_profiles,
+            false,
+            None::<&str>,
+        )?;
+        let _ = frp_submenu.append(&empty);
+    } else {
+        for (pid, name, running) in frp_profiles {
+            let prefix = if *running {
+                copy.frp_stop_prefix
+            } else {
+                copy.frp_start_prefix
+            };
+            let label = format!("{prefix}: {name}");
+            let id = format!(
+                "frp.toggle.{}:{}",
+                if *running { "stop" } else { "start" },
+                pid
+            );
+            if let Ok(item) = MenuItem::with_id(app, id, label, true, None::<&str>) {
+                let _ = frp_submenu.append(&item);
+            }
+        }
+    }
+
     Menu::with_items(
         app,
         &[
@@ -145,6 +263,11 @@ fn build_tray_menu(
             &palette_item,
             &settings_item,
             &sep1,
+            &clip_quick_item,
+            &clip_open_item,
+            &clip_privacy_item,
+            &frp_item,
+            &frp_submenu,
             &monitor_item,
             &floating_item,
             &restore_floating_item,
@@ -174,7 +297,16 @@ impl TrayManagerState {
     }
 }
 
-fn current_tray_context(app: &AppHandle) -> (String, usize, bool) {
+struct TrayContext {
+    locale: String,
+    active_tasks: usize,
+    autostart: bool,
+    frp_summary: (usize, usize, usize),
+    frp_profiles: Vec<(String, String, bool)>,
+    clip_summary: (usize, bool),
+}
+
+fn current_tray_context(app: &AppHandle) -> TrayContext {
     let locale = app
         .try_state::<crate::core::locale::LocaleManagerState>()
         .and_then(|s| s.snapshot(None).ok())
@@ -189,7 +321,47 @@ fn current_tray_context(app: &AppHandle) -> (String, usize, bool) {
     let autostart =
         crate::platform::windows::autostart::query_os_autostart_enabled(app).unwrap_or(false);
 
-    (locale, active_tasks, autostart)
+    let (frp_summary, frp_profiles) = app
+        .try_state::<crate::modules::frp::FrpModuleState>()
+        .map(|s| (s.tray_summary(), s.list_tray_profiles()))
+        .unwrap_or(((0, 0, 0), vec![]));
+
+    let clip_summary = app
+        .try_state::<crate::modules::clipboard::ClipboardModuleState>()
+        .map(|s| {
+            let (_st, _en, cnt, priv_on) = s.tray_summary();
+            (cnt, priv_on)
+        })
+        .unwrap_or((0, false));
+
+    TrayContext {
+        locale,
+        active_tasks,
+        autostart,
+        frp_summary,
+        frp_profiles,
+        clip_summary,
+    }
+}
+
+fn format_tray_signature(ctx: &TrayContext) -> String {
+    let prof_sig: String = ctx
+        .frp_profiles
+        .iter()
+        .map(|(id, name, run)| format!("{id}:{name}:{run}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        "{}|{}|{}|{}-{}-{}|{}|{}|{prof_sig}",
+        ctx.locale,
+        ctx.active_tasks,
+        ctx.autostart,
+        ctx.frp_summary.0,
+        ctx.frp_summary.1,
+        ctx.frp_summary.2,
+        ctx.clip_summary.0,
+        ctx.clip_summary.1,
+    )
 }
 
 pub fn ensure_system_tray(app: &AppHandle, enabled: bool) -> TrayStatusDto {
@@ -214,10 +386,18 @@ pub fn ensure_system_tray(app: &AppHandle, enabled: bool) -> TrayStatusDto {
             });
     }
 
-    let (locale, active_tasks, autostart) = current_tray_context(app);
-    let signature = format!("{locale}|{active_tasks}|{autostart}");
+    let ctx = current_tray_context(app);
+    let signature = format_tray_signature(&ctx);
 
-    let menu = match build_tray_menu(app, &locale, active_tasks, autostart) {
+    let menu = match build_tray_menu(
+        app,
+        &ctx.locale,
+        ctx.active_tasks,
+        ctx.autostart,
+        ctx.frp_summary,
+        &ctx.frp_profiles,
+        ctx.clip_summary,
+    ) {
         Ok(m) => m,
         Err(err) => {
             log_event(
@@ -237,33 +417,74 @@ pub fn ensure_system_tray(app: &AppHandle, enabled: bool) -> TrayStatusDto {
         .menu(&menu)
         .tooltip("Desktop Tools")
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "tray.show" => wake_main_window(app),
-            "tray.monitor" => {
-                wake_main_window(app);
-                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "module.openMonitor");
-            }
-            "tray.floatingMonitor" => {
-                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.toggleFloating");
-            }
-            "tray.disableClickThrough" => {
-                if let Some(win) = app.get_webview_window("floating-monitor") {
-                    let _ = win.set_ignore_cursor_events(false);
-                    let _ = win.show();
-                    let _ = win.set_focus();
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref();
+            if let Some(rest) = id.strip_prefix("frp.toggle.") {
+                if let Some((act, pid)) = rest.split_once(':') {
+                    let app_c = app.clone();
+                    let pid_owned = pid.to_string();
+                    let act_owned = act.to_string();
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(frp) = app_c.try_state::<crate::modules::frp::FrpModuleState>()
+                        {
+                            if let Ok(sup) = frp.supervisor() {
+                                if act_owned == "stop" {
+                                    let _ = sup.stop_profile(&app_c, &pid_owned).await;
+                                } else {
+                                    let _ = sup.start_profile(&app_c, &pid_owned, 0).await;
+                                }
+                            }
+                        }
+                    });
                 }
-                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.restoreFloatingInput");
+                return;
             }
-            "tray.palette" => {
-                wake_main_window(app);
-                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "app.openCommandPalette");
+            match id {
+                "tray.show" => wake_main_window(app),
+                "tray.clipboardQuickPaste" => {
+                    crate::core::window::toggle_or_open_quick_paste(app);
+                }
+                "tray.clipboard" => {
+                    wake_main_window(app);
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "clipboard.open");
+                }
+                "tray.clipboardPrivacy" => {
+                    if let Some(clip) =
+                        app.try_state::<crate::modules::clipboard::ClipboardModuleState>()
+                    {
+                        let _ = clip.toggle_privacy_mode_from_tray(15);
+                    }
+                }
+                "tray.frp" => {
+                    wake_main_window(app);
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "frp.open");
+                }
+                "tray.monitor" => {
+                    wake_main_window(app);
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "module.openMonitor");
+                }
+                "tray.floatingMonitor" => {
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.toggleFloating");
+                }
+                "tray.disableClickThrough" => {
+                    if let Some(win) = app.get_webview_window("floating-monitor") {
+                        let _ = win.set_ignore_cursor_events(false);
+                        let _ = win.show();
+                        let _ = win.set_focus();
+                    }
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "monitor.restoreFloatingInput");
+                }
+                "tray.palette" => {
+                    wake_main_window(app);
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "app.openCommandPalette");
+                }
+                "tray.settings" => {
+                    wake_main_window(app);
+                    let _ = app.emit(EVENT_COMMAND_TRIGGERED, "app.openSettings");
+                }
+                "tray.quit" => request_clean_exit(app, false),
+                _ => {}
             }
-            "tray.settings" => {
-                wake_main_window(app);
-                let _ = app.emit(EVENT_COMMAND_TRIGGERED, "app.openSettings");
-            }
-            "tray.quit" => request_clean_exit(app, false),
-            _ => {}
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -329,8 +550,8 @@ pub fn refresh_tray_menu(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(MAIN_TRAY_ID) else {
         return;
     };
-    let (locale, active_tasks, autostart) = current_tray_context(app);
-    let signature = format!("{locale}|{active_tasks}|{autostart}");
+    let ctx = current_tray_context(app);
+    let signature = format_tray_signature(&ctx);
 
     if let Some(state) = app.try_state::<TrayManagerState>() {
         if let Ok(guard) = state.inner.lock() {
@@ -340,7 +561,15 @@ pub fn refresh_tray_menu(app: &AppHandle) {
         }
     }
 
-    if let Ok(menu) = build_tray_menu(app, &locale, active_tasks, autostart) {
+    if let Ok(menu) = build_tray_menu(
+        app,
+        &ctx.locale,
+        ctx.active_tasks,
+        ctx.autostart,
+        ctx.frp_summary,
+        &ctx.frp_profiles,
+        ctx.clip_summary,
+    ) {
         if tray.set_menu(Some(menu)).is_ok() {
             if let Some(state) = app.try_state::<TrayManagerState>() {
                 if let Ok(mut guard) = state.inner.lock() {

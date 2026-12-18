@@ -1,6 +1,7 @@
 import { registerModuleSettings } from '@/modules/settings';
 import {
   DEFAULT_MONITOR_CONFIG,
+  type FloatingMonitorOptics,
   type FloatingMonitorStyle,
   type MonitorModuleConfig,
 } from '../types/monitorTypes';
@@ -11,6 +12,8 @@ const VALID_FLOATING_STYLES = new Set<FloatingMonitorStyle>([
   'panel',
   'mini-chart',
 ]);
+
+const VALID_FLOATING_OPTICS = new Set<FloatingMonitorOptics>(['frost', 'blur', 'clear']);
 
 export function readMonitorModuleSettings(
   moduleSettings: Readonly<Record<string, unknown>> | undefined,
@@ -33,6 +36,11 @@ export function readMonitorModuleSettings(
     VALID_FLOATING_STYLES.has(rawFp.style as FloatingMonitorStyle)
       ? (rawFp.style as FloatingMonitorStyle)
       : DEFAULT_MONITOR_CONFIG.floatingPrefs.style;
+  const optics =
+    typeof rawFp.optics === 'string' &&
+    VALID_FLOATING_OPTICS.has(rawFp.optics as FloatingMonitorOptics)
+      ? (rawFp.optics as FloatingMonitorOptics)
+      : DEFAULT_MONITOR_CONFIG.floatingPrefs.optics;
 
   return {
     defaultIntervalMs: Math.min(10_000, Math.max(500, Math.round(interval))),
@@ -48,6 +56,7 @@ export function readMonitorModuleSettings(
         : DEFAULT_MONITOR_CONFIG.traySummaryEnabled,
     floatingPrefs: {
       style,
+      optics,
       opacity:
         typeof rawFp.opacity === 'number'
           ? Math.min(1, Math.max(0.45, rawFp.opacity))

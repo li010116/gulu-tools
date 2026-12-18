@@ -31,6 +31,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     componentLab: () => import('./locales/zh-CN/componentLab.json'),
     process: () => import('./locales/zh-CN/process.json'),
     monitor: () => import('./locales/zh-CN/monitor.json'),
+    frp: () => import('./locales/zh-CN/frp.json'),
+    clipboard: () => import('./locales/zh-CN/clipboard.json'),
   },
   'zh-TW': {
     common: () => import('./locales/zh-TW/common.json'),
@@ -44,6 +46,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     componentLab: () => import('./locales/zh-TW/componentLab.json'),
     process: () => import('./locales/zh-TW/process.json'),
     monitor: () => import('./locales/zh-TW/monitor.json'),
+    frp: () => import('./locales/zh-TW/frp.json'),
+    clipboard: () => import('./locales/zh-TW/clipboard.json'),
   },
   'en-US': {
     common: async () => ({ default: enUSCommon }),
@@ -57,6 +61,8 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     componentLab: () => import('./locales/en-US/componentLab.json'),
     process: () => import('./locales/en-US/process.json'),
     monitor: () => import('./locales/en-US/monitor.json'),
+    frp: () => import('./locales/en-US/frp.json'),
+    clipboard: () => import('./locales/en-US/clipboard.json'),
   },
 };
 

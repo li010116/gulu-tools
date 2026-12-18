@@ -2,6 +2,19 @@ use tauri::{LogicalSize, PhysicalPosition, WebviewWindow};
 
 use crate::platform::windows::display::{collect_monitor_infos, WindowLogicalBounds};
 
+#[cfg(windows)]
+mod floating_frame;
+
+#[cfg(windows)]
+pub use floating_frame::install_floating_frame;
+
+#[cfg(not(windows))]
+pub fn install_floating_frame(
+    _window: &WebviewWindow,
+    _on_interaction: impl Fn(bool) + Send + 'static,
+) {
+}
+
 pub fn apply_clamped_window_bounds(window: &WebviewWindow, bounds: WindowLogicalBounds) {
     let _ = window.set_size(LogicalSize::new(
         f64::from(bounds.width),

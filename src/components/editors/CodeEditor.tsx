@@ -1,0 +1,242 @@
+import { useEffect, useRef, type ReactElement } from 'react';
+import type * as MonacoNs from 'monaco-editor';
+import { cn } from '@/shared/utils';
+import {
+  ensureMonacoEnvironmentInitialized,
+  getLoadedMonaco,
+  getMonacoTheme,
+  resolveMonacoMetrics,
+  subscribeMonacoMetrics,
+  type MonacoModule,
+} from './monacoRuntime';
+
+export type CodeEditorLanguage = 'toml' | 'yaml' | 'json' | 'ini' | 'plaintext';
+
+export interface CodeEditorMarker {
+  readonly line: number;
+  readonly severity: 'error' | 'warning' | 'info';
+  readonly message: string;
+}
+
+export interface CodeEditorProps {
+  readonly value: string;
+  readonly onChange?: (value: string) => void;
+  readonly language?: CodeEditorLanguage;
+  readonly readOnly?: boolean;
+  readonly height?: string | number;
+  readonly modelUri?: string;
+  readonly userFontSizePx?: number;
+  readonly markers?: readonly CodeEditorMarker[];
+  readonly className?: string;
+  readonly ariaLabel?: string;
+}
+
+export function CodeEditor({
+  value,
+  onChange,
+  language = 'toml',
+  readOnly = false,
+  height = 360,
+  modelUri,
+  userFontSizePx,
+  markers,
+  className,
+  ariaLabel,
+}: CodeEditorProps): ReactElement {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const monacoRef = useRef<MonacoModule | null>(null);
+  const editorRef = useRef<MonacoNs.editor.IStandaloneCodeEditor | null>(null);
+  const onChangeRef = useRef(onChange);
+  const latestPropsRef = useRef({ value, language, readOnly, userFontSizePx, markers, ariaLabel });
+  const suppressChangeRef = useRef(false);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    latestPropsRef.current = { value, language, readOnly, userFontSizePx, markers, ariaLabel };
+  }, [value, language, readOnly, userFontSizePx, markers, ariaLabel]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) {
+      return;
+    }
+
+    let disposed = false;
+    let cleanupFns: (() => void) | undefined;
+
+    void ensureMonacoEnvironmentInitialized().then((monaco) => {
+      if (disposed) {
+        return;
+      }
+      monacoRef.current = monaco;
+      const current = latestPropsRef.current;
+      const uri = modelUri ? monaco.Uri.parse(`inmemory://desktop-tools/${modelUri}`) : undefined;
+      let model = uri ? monaco.editor.getModel(uri) : null;
+      if (!model) {
+        model = monaco.editor.createModel(current.value, current.language, uri);
+      } else {
+        if (model.getLanguageId() !== current.language) {
+          monaco.editor.setModelLanguage(model, current.language);
+        }
+        if (model.getValue() !== current.value) {
+          suppressChangeRef.current = true;
+          model.setValue(current.value);
+          suppressChangeRef.current = false;
+        }
+      }
+
+      const initialMetrics = resolveMonacoMetrics(current.userFontSizePx);
+      const editor = monaco.editor.create(el, {
+        model,
+        readOnly: current.readOnly,
+        theme: getMonacoTheme(),
+        fontFamily: initialMetrics.fontFamily,
+        fontSize: initialMetrics.fontSize,
+        lineHeight: initialMetrics.lineHeight,
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        automaticLayout: false,
+        tabSize: 2,
+        renderWhitespace: 'selection',
+        bracketPairColorization: { enabled: true },
+        wordWrap: 'off',
+        ariaLabel: current.ariaLabel,
+        padding: { top: 8, bottom: 8 },
+      });
+
+      editorRef.current = editor;
+      monaco.editor.setTheme(getMonacoTheme());
+
+      const sub = model.onDidChangeContent(() => {
+        if (!suppressChangeRef.current && model) {
+          onChangeRef.current?.(model.getValue());
+        }
+      });
+
+      const unsubMetrics = subscribeMonacoMetrics(() => {
+        const next = resolveMonacoMetrics(latestPropsRef.current.userFontSizePx);
+        editor.updateOptions({
+          fontFamily: next.fontFamily,
+          fontSize: next.fontSize,
+          lineHeight: next.lineHeight,
+        });
+        monaco.editor.remeasureFonts();
+        editor.layout();
+      });
+
+      const rafId = window.requestAnimationFrame(() => {
+        if (!disposed) {
+          monaco.editor.remeasureFonts();
+          editor.layout();
+        }
+      });
+
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (!disposed) {
+            monaco.editor.remeasureFonts();
+            editor.layout();
+          }
+        });
+      }
+
+      const resizeObserver = new ResizeObserver(() => {
+        editor.layout();
+      });
+      resizeObserver.observe(el);
+
+      cleanupFns = () => {
+        window.cancelAnimationFrame(rafId);
+        resizeObserver.disconnect();
+        unsubMetrics();
+        sub.dispose();
+        editor.dispose();
+        editorRef.current = null;
+        if (!modelUri && model && !model.isDisposed()) {
+          model.dispose();
+        }
+      };
+    });
+
+    return () => {
+      disposed = true;
+      cleanupFns?.();
+    };
+  }, [modelUri]);
+
+  useEffect(() => {
+    const monaco = monacoRef.current ?? getLoadedMonaco();
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    if (!monaco || !editor || !model) {
+      return;
+    }
+    if (model.getLanguageId() !== language) {
+      monaco.editor.setModelLanguage(model, language);
+    }
+  }, [language]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) {
+      return;
+    }
+    const next = resolveMonacoMetrics(userFontSizePx);
+    editor.updateOptions({
+      readOnly,
+      fontFamily: next.fontFamily,
+      fontSize: next.fontSize,
+      lineHeight: next.lineHeight,
+    });
+    editor.layout();
+  }, [readOnly, userFontSizePx]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    if (!model) {
+      return;
+    }
+    if (model.getValue() !== value) {
+      suppressChangeRef.current = true;
+      model.setValue(value);
+      suppressChangeRef.current = false;
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const monaco = monacoRef.current ?? getLoadedMonaco();
+    const model = editorRef.current?.getModel();
+    if (!monaco || !model) {
+      return;
+    }
+    const monacoMarkers: MonacoNs.editor.IMarkerData[] = (markers ?? []).map((m) => ({
+      startLineNumber: Math.max(1, m.line),
+      endLineNumber: Math.max(1, m.line),
+      startColumn: 1,
+      endColumn: model.getLineMaxColumn(Math.max(1, Math.min(m.line, model.getLineCount()))),
+      message: m.message,
+      severity:
+        m.severity === 'error'
+          ? monaco.MarkerSeverity.Error
+          : m.severity === 'warning'
+            ? monaco.MarkerSeverity.Warning
+            : monaco.MarkerSeverity.Info,
+    }));
+    monaco.editor.setModelMarkers(model, 'desktop-tools-validation', monacoMarkers);
+  }, [markers]);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{ height: typeof height === 'number' ? `${height}px` : height }}
+      className={cn(
+        'w-full overflow-hidden rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] bg-[var(--dt-bg-surface)]',
+        className,
+      )}
+    />
+  );
+}

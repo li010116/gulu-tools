@@ -44,8 +44,8 @@
   "shortcuts": {
     "invalidFormat": "快捷键格式无效，请至少包含修饰键或功能键。",
     "reservedSystem": "该组合属于 Windows 系统保留快捷键，禁止注册。",
-    "osRegistrationConflict": "系统全局热键注册失败，可能已被其他正在运行的程序占用。",
-    "osRegistrationConflictReverted": "系统全局热键注册失败（可能已被其他程序占用），已自动回滚至原有效绑定。",
+    "osRegistrationConflict": "Windows 无法注册此快捷键，可能已被其他程序占用。请录入其他组合后重试。",
+    "osRegistrationConflictReverted": "Windows 无法注册新的快捷键，已恢复原绑定。请尝试录入其他组合。",
     "unknownId": "未知的全局快捷键标识符。",
     "internalConflict": "与工具箱内其他已启用的全局快捷键冲突。"
   }

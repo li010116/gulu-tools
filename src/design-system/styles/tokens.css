@@ -82,8 +82,8 @@
   --dt-z-sticky: 10;
   --dt-z-header: 20;
   --dt-z-floating: 30;
-  --dt-z-popover: 40;
-  --dt-z-modal: 50;
+  --dt-z-modal: 40;
+  --dt-z-popover: 50;
   --dt-z-toast: 60;
   --dt-z-tooltip: 70;
 }

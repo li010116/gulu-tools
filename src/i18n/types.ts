@@ -9,6 +9,8 @@ import type enUSDesktopIntegration from './locales/en-US/desktopIntegration.json
 import type enUSComponentLab from './locales/en-US/componentLab.json';
 import type enUSMonitor from './locales/en-US/monitor.json';
 import type enUSProcess from './locales/en-US/process.json';
+import type enUSFrp from './locales/en-US/frp.json';
+import type enUSClipboard from './locales/en-US/clipboard.json';
 import type {
   DEFAULT_NAMESPACE,
   I18nNamespace,
@@ -46,6 +48,8 @@ export interface I18nResourcesSchema {
   readonly componentLab: typeof enUSComponentLab;
   readonly process: typeof enUSProcess;
   readonly monitor: typeof enUSMonitor;
+  readonly frp: typeof enUSFrp;
+  readonly clipboard: typeof enUSClipboard;
 }
 
 declare module 'i18next' {

@@ -6,15 +6,16 @@ import { StatusIcon, type IconStatus } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Drawer,
-  DrawerClose,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerPanel,
-  DrawerPopup,
-  DrawerTitle,
-} from '@/components/ui/drawer';
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { translateDynamicKey } from '@/i18n';
 import { formatRelativeTime } from '@/i18n/formatters';
 import type { NotificationLevel, NotificationRecord } from '@/shared/notifications';
 import { cn } from '@/shared/utils/cn';
@@ -116,21 +117,29 @@ export function NotificationCenterDrawer({
   }, [items, levelFilter, readFilter]);
 
   return (
-    <Drawer open={open} position="right" onOpenChange={onOpenChange}>
-      <DrawerPopup showCloseButton className="max-w-lg">
-        <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
-            <Bell aria-hidden="true" className="size-4 text-(--dt-brand-primary)" />
-            <span>{t('desktopIntegration:notifications.center.title')}</span>
-            {unreadCount > 0 ? (
-              <Badge size="sm" variant="info">
-                {unreadCount}
-              </Badge>
-            ) : null}
-          </DrawerTitle>
-          <DrawerDescription>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup position="right" showCloseButton={false} className="max-w-lg">
+        <DialogHeader className="min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <DialogTitle className="flex items-center gap-2">
+              <Bell aria-hidden="true" className="size-4 text-(--dt-brand-primary)" />
+              <span>{t('desktopIntegration:notifications.center.title')}</span>
+              {unreadCount > 0 ? (
+                <Badge size="sm" variant="info">
+                  {unreadCount}
+                </Badge>
+              ) : null}
+            </DialogTitle>
+            <DialogClose
+              aria-label={t('common:actions.close')}
+              render={<Button size="icon-xs" variant="ghost" />}
+            >
+              <X aria-hidden="true" className="size-4" />
+            </DialogClose>
+          </div>
+          <DialogDescription>
             {t('desktopIntegration:notifications.center.description')}
-          </DrawerDescription>
+          </DialogDescription>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -188,9 +197,9 @@ export function NotificationCenterDrawer({
               </Button>
             ))}
           </div>
-        </DrawerHeader>
+        </DialogHeader>
 
-        <DrawerPanel>
+        <DialogPanel scrollFade={false}>
           {filtered.length === 0 ? (
             <EmptyState
               compact
@@ -227,7 +236,9 @@ export function NotificationCenterDrawer({
                           </Badge>
                         </div>
                         <p className="mt-0.5 break-words text-(--dt-font-size-secondary) text-muted-foreground">
-                          {item.message}
+                          {i18n.exists(item.message)
+                            ? translateDynamicKey(item.message)
+                            : item.message}
                         </p>
                       </div>
                     </div>
@@ -281,14 +292,14 @@ export function NotificationCenterDrawer({
               ))}
             </div>
           )}
-        </DrawerPanel>
+        </DialogPanel>
 
-        <DrawerFooter>
-          <DrawerClose render={<Button variant="outline" />}>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>
             {t('common:actions.close')}
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerPopup>
-    </Drawer>
+          </DialogClose>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }

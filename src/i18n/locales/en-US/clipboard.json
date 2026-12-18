@@ -1,0 +1,407 @@
+{
+  "moduleTitle": "Clipboard Manager",
+  "moduleSubtitle": "Native Windows clipboard history, quick paste overlay, snippets, format transforms & local privacy protection",
+  "consent": {
+    "title": "Enable Local Clipboard History Monitoring?",
+    "description": "Clipboard history stores copied text, images, and file paths locally on your device. Because clipboard content may occasionally contain passwords, tokens, or personal data, monitoring starts disabled by default until you explicitly enable it.",
+    "safeguards": "Local-first SQLite + Credential Manager protection · Honors Windows privacy markers · Sensitive content filtering & one-click privacy pause",
+    "enableAction": "Understand & Enable Clipboard History",
+    "keepDisabled": "Keep Disabled (Use Snippets & Manual Tools Only)"
+  },
+  "states": {
+    "disabled": "Disabled",
+    "monitoring": "Monitoring",
+    "paused": "Paused",
+    "reading": "Reading",
+    "excluded": "Excluded",
+    "error": "Error",
+    "privacyActive": "Privacy Pause Active"
+  },
+  "scopes": {
+    "all": "All History",
+    "favorites": "Favorites",
+    "pinned": "Pinned",
+    "collections": "Collections",
+    "snippets": "Snippets",
+    "images": "Images",
+    "files": "Files",
+    "trash": "Trash",
+    "stats": "Statistics"
+  },
+  "actions": {
+    "quickPaste": "Quick Paste",
+    "pauseMonitoring": "Pause Monitoring",
+    "resumeMonitoring": "Resume Monitoring",
+    "privacyPause15": "Privacy Pause 15m",
+    "enableHistory": "Enable History",
+    "newManualItem": "New Entry",
+    "pasteToTarget": "Paste to Target",
+    "copyToClipboard": "Copy",
+    "pastePlainText": "Paste Plain Text",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "favorite": "Favorite",
+    "unfavorite": "Remove Favorite",
+    "edit": "Edit",
+    "transform": "Transform",
+    "mergePaste": "Merge & Paste",
+    "addToQueue": "Queue Sequential Paste",
+    "advanceQueue": "Paste Next in Queue",
+    "clearQueue": "Clear Queue",
+    "moveToTrash": "Move to Trash",
+    "restore": "Restore",
+    "deleteForever": "Delete Permanently",
+    "emptyTrash": "Empty Trash",
+    "clearHistory": "Clear History",
+    "exportBackup": "Export",
+    "importBackup": "Import",
+    "openDataDir": "Open Data Folder",
+    "revealSensitive": "Reveal Sensitive Content",
+    "hideSensitive": "Hide Sensitive Content",
+    "saveChanges": "Save Changes",
+    "saveAsNew": "Save as New Entry",
+    "openFileLocation": "Open Location",
+    "copyPaths": "Copy Paths",
+    "saveImage": "Save PNG",
+    "copyImageBase64": "Copy Base64",
+    "copyResizedImage": "Copy Resized",
+    "createCollection": "New Collection",
+    "createSnippet": "New Snippet",
+    "useSnippet": "Use Snippet",
+    "selectAll": "Select All",
+    "clearSelection": "Clear Selection"
+  },
+  "filters": {
+    "searchPlaceholder": "Search clipboard history, apps, paths, tags...",
+    "allKinds": "All Types",
+    "allApps": "All Apps",
+    "allTags": "All Tags",
+    "dateAll": "Any Time",
+    "dateToday": "Today",
+    "dateWeek": "Last 7 Days",
+    "dateMonth": "Last 30 Days",
+    "viewList": "List View",
+    "viewGrid": "Image Grid"
+  },
+  "kinds": {
+    "text": "Text",
+    "longText": "Long Text",
+    "url": "URL",
+    "email": "Email",
+    "phone": "Phone",
+    "filePath": "File Path",
+    "ipv4": "IPv4",
+    "ipv6": "IPv6",
+    "json": "JSON",
+    "xml": "XML",
+    "yaml": "YAML",
+    "toml": "TOML",
+    "sql": "SQL",
+    "html": "HTML",
+    "css": "CSS",
+    "javascript": "JavaScript",
+    "typescript": "TypeScript",
+    "python": "Python",
+    "java": "Java",
+    "shell": "Shell",
+    "markdown": "Markdown",
+    "color": "Color",
+    "uuid": "UUID",
+    "base64": "Base64",
+    "timestamp": "Timestamp",
+    "number": "Number",
+    "image": "Image",
+    "files": "Files",
+    "richText": "Rich Text"
+  },
+  "sensitive": {
+    "bannerTitle": "Sensitive Content Protected",
+    "bannerDesc": "Detected potential {{kind}}. Preview is masked by policy and excluded from plain search index.",
+    "kinds": {
+      "password": "Password",
+      "apiKey": "API Key",
+      "jwtOrBearer": "Bearer / JWT Token",
+      "privateKey": "Private Key",
+      "bankCard": "Bank Card",
+      "idCard": "ID Number",
+      "otpCode": "Verification Code",
+      "connectionString": "Connection String",
+      "urlCredential": "URL Credentials"
+    }
+  },
+  "inspector": {
+    "selectPrompt": "Select a clipboard entry to inspect formats, preview code/images, run transforms, or edit safely.",
+    "tabs": {
+      "preview": "Preview",
+      "edit": "Editor",
+      "diff": "Diff",
+      "formats": "Formats",
+      "meta": "Metadata"
+    },
+    "tagsLabel": "Tags",
+    "tagsPlaceholder": "Comma-separated tags...",
+    "notesLabel": "Notes",
+    "notesPlaceholder": "Optional local note...",
+    "collectionLabel": "Collection",
+    "noCollection": "Unassigned",
+    "sourceApp": "Source App",
+    "copiedAt": "Copied At",
+    "lastUsedAt": "Last Used",
+    "copyPasteCount": "Copies / Pastes",
+    "dimensions": "Dimensions",
+    "fileStatusMissing": "Missing on disk",
+    "fileStatusAvailable": "Available",
+    "htmlSafeNotice": "Sanitized HTML fragment preview (scripts & remote requests disabled).",
+    "rtfSafeNotice": "Extracted plain text preview (raw RTF preserved for native paste).",
+    "charLineStats": "{{chars}} chars · {{lines}} lines · {{bytes}}"
+  },
+  "quickPaste": {
+    "title": "Quick Paste",
+    "searchPlaceholder": "Type to filter history (Enter to paste, Ctrl+Enter to copy, Esc to close)...",
+    "empty": "No matching clipboard entries",
+    "hints": "↑↓ Navigate · Enter Paste · Ctrl+Enter Copy · Ctrl+1..9 Quick Pick · Del Trash · Esc Close",
+    "pastedToast": "Pasted to {{target}}",
+    "copiedFallbackToast": "Copied to clipboard — press Ctrl+V in target app to paste"
+  },
+  "collections": {
+    "title": "Collections",
+    "name": "Name",
+    "description": "Description",
+    "color": "Color",
+    "empty": "No collections yet",
+    "deleteConfirmTitle": "Delete Collection?",
+    "deleteConfirmDesc": "Choose whether to keep items in All History or move them to Trash."
+  },
+  "snippets": {
+    "title": "Snippets",
+    "titleField": "Title",
+    "groupField": "Group",
+    "languageField": "Language",
+    "contentField": "Template Content",
+    "variablesHint": "Supports {{date}}, {{time}}, {{datetime}}, {{uuid}}, {{clipboard}}, and custom {{name}} prompts.",
+    "empty": "No snippets yet",
+    "fillVariablesTitle": "Fill Snippet Variables"
+  },
+  "transforms": {
+    "title": "Text Transforms",
+    "paramA": "Parameter / Find / Prefix",
+    "paramB": "Replacement",
+    "applyAndCopy": "Transform & Copy",
+    "applyAndSave": "Transform & Save Entry",
+    "categories": {
+      "case": "Case Conversion",
+      "whitespace": "Whitespace & Lines",
+      "encode": "Encoding & Escaping",
+      "dev": "Developer & Hash",
+      "lines": "Line Processing"
+    },
+    "items": {
+      "case_upper": { "title": "UPPERCASE", "description": "Convert all characters to uppercase" },
+      "case_lower": { "title": "lowercase", "description": "Convert all characters to lowercase" },
+      "case_title": { "title": "Title Case", "description": "Capitalize each word" },
+      "case_sentence": {
+        "title": "Sentence case",
+        "description": "Capitalize sentence beginnings"
+      },
+      "case_camel": { "title": "camelCase", "description": "Convert identifiers to camelCase" },
+      "case_pascal": { "title": "PascalCase", "description": "Convert identifiers to PascalCase" },
+      "case_snake": { "title": "snake_case", "description": "Convert identifiers to snake_case" },
+      "case_kebab": { "title": "kebab-case", "description": "Convert identifiers to kebab-case" },
+      "case_constant": {
+        "title": "CONSTANT_CASE",
+        "description": "Convert identifiers to SCREAMING_SNAKE_CASE"
+      },
+      "case_invert": {
+        "title": "iNVERT cASE",
+        "description": "Flip uppercase and lowercase characters"
+      },
+      "ws_trim": {
+        "title": "Trim Outer Whitespace",
+        "description": "Strip leading and trailing whitespace"
+      },
+      "ws_trimLines": {
+        "title": "Trim Each Line",
+        "description": "Strip leading/trailing spaces on every line"
+      },
+      "ws_collapseSpaces": {
+        "title": "Collapse Spaces",
+        "description": "Collapse consecutive whitespace into single spaces"
+      },
+      "ws_removeBlankLines": {
+        "title": "Remove Blank Lines",
+        "description": "Delete empty or whitespace-only lines"
+      },
+      "ws_joinLines": { "title": "Join Lines", "description": "Join all lines with single spaces" },
+      "ws_tabsToSpaces": {
+        "title": "Tabs → 2 Spaces",
+        "description": "Replace tab characters with two spaces"
+      },
+      "ws_spacesToTabs": {
+        "title": "2 Spaces → Tabs",
+        "description": "Replace pairs of spaces with tabs"
+      },
+      "ws_normalizeLf": {
+        "title": "Normalize Line Endings (LF)",
+        "description": "Convert CRLF/CR line breaks to LF"
+      },
+      "encode_base64Encode": {
+        "title": "Base64 Encode",
+        "description": "Encode UTF-8 text as Base64"
+      },
+      "encode_base64Decode": {
+        "title": "Base64 Decode",
+        "description": "Decode Base64 into UTF-8 text"
+      },
+      "encode_urlEncode": { "title": "URL Encode", "description": "Percent-encode URI component" },
+      "encode_urlDecode": {
+        "title": "URL Decode",
+        "description": "Decode percent-encoded URI text"
+      },
+      "encode_htmlEscape": { "title": "HTML Escape", "description": "Escape &, <, >, quotes" },
+      "encode_htmlUnescape": { "title": "HTML Unescape", "description": "Restore HTML entities" },
+      "encode_unicodeEscape": {
+        "title": "Unicode \\u Escape",
+        "description": "Escape non-ASCII characters as \\uXXXX"
+      },
+      "encode_unicodeUnescape": {
+        "title": "Unicode \\u Unescape",
+        "description": "Decode \\uXXXX escape sequences"
+      },
+      "dev_jsonPretty": {
+        "title": "Format JSON",
+        "description": "Pretty-print valid JSON with 2-space indent"
+      },
+      "dev_jsonMinify": {
+        "title": "Minify JSON",
+        "description": "Compact JSON onto a single line"
+      },
+      "dev_jsonToYaml": {
+        "title": "JSON → YAML",
+        "description": "Convert JSON document into YAML"
+      },
+      "dev_yamlToJson": {
+        "title": "YAML → JSON",
+        "description": "Convert YAML document into formatted JSON"
+      },
+      "dev_jsonToToml": { "title": "JSON → TOML", "description": "Convert JSON object into TOML" },
+      "dev_tomlToJson": {
+        "title": "TOML → JSON",
+        "description": "Convert TOML document into formatted JSON"
+      },
+      "dev_xmlPretty": {
+        "title": "Format XML",
+        "description": "Indent XML elements for readability"
+      },
+      "dev_timestampToIso": {
+        "title": "Unix Timestamp → UTC ISO",
+        "description": "Convert epoch seconds/ms to ISO-8601 UTC"
+      },
+      "dev_isoToTimestamp": {
+        "title": "ISO Date → Unix Seconds",
+        "description": "Convert YYYY-MM-DD[THH:MM:SS] to epoch seconds"
+      },
+      "dev_generateUuid": {
+        "title": "Generate UUID v4",
+        "description": "Produce a random RFC-4122 v4 UUID"
+      },
+      "dev_sha256": {
+        "title": "SHA-256 Digest",
+        "description": "Compute lowercase hex SHA-256 hash"
+      },
+      "dev_sha512": {
+        "title": "SHA-512 Digest",
+        "description": "Compute lowercase hex SHA-512 hash"
+      },
+      "lines_sortAsc": {
+        "title": "Sort Lines (A → Z)",
+        "description": "Sort lines lexicographically ascending"
+      },
+      "lines_sortDesc": {
+        "title": "Sort Lines (Z → A)",
+        "description": "Sort lines lexicographically descending"
+      },
+      "lines_dedupe": {
+        "title": "Deduplicate Lines",
+        "description": "Remove duplicate lines keeping first occurrence"
+      },
+      "lines_reverse": {
+        "title": "Reverse Line Order",
+        "description": "Reverse the order of lines"
+      },
+      "lines_numberLines": {
+        "title": "Number Lines",
+        "description": "Prepend 1-based line numbers"
+      },
+      "lines_addPrefix": {
+        "title": "Add Line Prefix",
+        "description": "Prepend text to every line"
+      },
+      "lines_addSuffix": { "title": "Add Line Suffix", "description": "Append text to every line" },
+      "lines_findReplace": {
+        "title": "Find & Replace",
+        "description": "Replace all occurrences of text"
+      }
+    }
+  },
+  "stats": {
+    "title": "Clipboard Usage Statistics",
+    "totalActive": "Active Entries",
+    "favoritesPinned": "Favorites / Pinned",
+    "imagesFiles": "Stored Images",
+    "storageUsed": "Storage Footprint",
+    "dailyTrend": "14-Day Copy & Paste Activity",
+    "topKinds": "Content Breakdown",
+    "topApps": "Top Source Applications"
+  },
+  "backup": {
+    "exportTitle": "Export Clipboard History",
+    "importTitle": "Import Clipboard Backup",
+    "format": "Export Format",
+    "includeSensitive": "Include sensitive entries",
+    "sanitizeCsv": "Sanitize CSV formulas (=, +, -, @)",
+    "passphrase": "Encryption Passphrase",
+    "conflictStrategy": "Duplicate Strategy",
+    "strategySkip": "Skip Existing",
+    "strategyOverwrite": "Overwrite Existing",
+    "strategyKeepBoth": "Keep Both",
+    "pickFile": "Select Backup File",
+    "previewSummary": "{{items}} items · {{collections}} collections · {{snippets}} snippets"
+  },
+  "settings": {
+    "sectionTitle": "Clipboard Manager",
+    "sectionDesc": "Configure local clipboard history, sensitive filtering, excluded apps, capacity limits, and Quick Paste behavior.",
+    "historyEnabled": "Enable Clipboard History",
+    "monitorInTray": "Keep Monitoring When Minimized to Tray",
+    "dedupePolicy": "Deduplication Policy",
+    "dedupeNone": "Keep All Copies",
+    "dedupeConsecutive": "Deduplicate Consecutive",
+    "dedupeAll": "Deduplicate Globally",
+    "sensitivePolicy": "Sensitive Content Policy",
+    "sensitiveSkip": "Do Not Record",
+    "sensitiveSessionOnly": "Session Memory Only",
+    "sensitiveEncrypt": "Encrypt with Credential Manager Key",
+    "sensitiveAutoExpire": "Auto-Expire After Timeout",
+    "sensitiveMaskPreview": "Mask List Preview",
+    "honorWindowsMarkers": "Honor Windows Privacy Clipboard Formats",
+    "recordSourceApp": "Record Source Application Name",
+    "excludedApps": "Excluded Applications (exe names)",
+    "quickPastePosition": "Quick Paste Window Placement",
+    "posCursorMonitorCenter": "Center of Active Cursor Monitor",
+    "posNearCursor": "Near Mouse Cursor",
+    "posMainWindowMonitor": "Main Window Monitor",
+    "posPrimaryCenter": "Primary Display Center",
+    "posSavedPosition": "Last Saved Position",
+    "restoreClipboardAfterPaste": "Restore Previous Clipboard After Quick Paste",
+    "maxItems": "Max Unpinned History Items",
+    "retentionDays": "Auto-Cleanup Age (Days)"
+  },
+  "errors": {
+    "clipboardBusy": "Windows clipboard is busy in another application; retry shortly.",
+    "writeClipboardFailed": "Failed to update Windows clipboard.",
+    "inputTooLarge": "Input exceeds maximum allowed size.",
+    "transformFailed": "Transform failed for the provided input.",
+    "invalidJson": "Input is not valid JSON.",
+    "passphraseRequired": "Passphrase is required for encrypted backup.",
+    "invalidPassphrase": "Incorrect passphrase or corrupted encrypted backup."
+  }
+}

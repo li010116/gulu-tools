@@ -198,6 +198,17 @@ fn default_global_specs() -> Vec<GlobalShortcutEntry> {
             error_reason: None,
             parsed: None,
         },
+        GlobalShortcutEntry {
+            id: "global.clipboard".to_string(),
+            command_id: "clipboard.openOverlay".to_string(),
+            default_accelerator: Some("Ctrl+Alt+V".to_string()),
+            accelerator: Some("Ctrl+Alt+V".to_string()),
+            enabled: false,
+            registered: false,
+            implemented: true,
+            error_reason: None,
+            parsed: None,
+        },
     ]
 }
 
@@ -485,6 +496,8 @@ pub fn build_global_shortcut_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> 
                         || hit.command_id == "app.openCommandPalette"
                     {
                         wake_main_window(app);
+                    } else if hit.command_id == "clipboard.openOverlay" {
+                        crate::core::window::toggle_or_open_quick_paste(app);
                     }
                     let _ = app.emit(EVENT_SHORTCUT_TRIGGERED, hit);
                 }

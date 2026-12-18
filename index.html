@@ -4,15 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Desktop Tools</title>
-    <style>
-      html {
-        background-color: #f4f5f7;
-      }
-      html.dark,
-      html[data-theme='dark'] {
-        background-color: #16181d;
-      }
-    </style>
     <script>
       (function () {
         try {
@@ -24,6 +15,12 @@
             window.matchMedia('(prefers-color-scheme: dark)').matches;
           var resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
           var root = document.documentElement;
+          if (
+            window.__DT_INITIAL_ROUTE__ === '/floating-monitor' ||
+            location.hash === '#/floating-monitor'
+          ) {
+            root.dataset.floatingMonitor = 'true';
+          }
           root.dataset.theme = resolved;
           root.classList.toggle('dark', resolved === 'dark');
           root.style.colorScheme = resolved;
@@ -89,6 +86,7 @@
         }
       })();
     </script>
+    <link rel="stylesheet" href="/src/styles/globals.css" />
   </head>
   <body>
     <div id="root"></div>

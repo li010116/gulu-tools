@@ -1,12 +1,10 @@
 import type { NavigateFunction } from 'react-router';
 import { commandRegistry, type CommandDescriptor } from '@/shared/commands';
-import {
-  invokeWindowClose,
-  invokeWindowList,
-  invokeWindowOpen,
-  invokeWindowSetIgnoreCursorEvents,
-  isTauriRuntime,
-} from '@/shared/ipc';
+import { invokeWindowList, invokeWindowSetIgnoreCursorEvents, isTauriRuntime } from '@/shared/ipc';
+import { WINDOW_KIND_SPECS } from '@/shared/window';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { useWindowStore } from '@/stores/useWindowStore';
+import { readMonitorModuleSettings } from '../settings/registerMonitorSettings';
 import { useMonitorStore } from '../stores/useMonitorStore';
 
 export async function toggleFloatingMonitorWindow(): Promise<boolean> {
@@ -16,20 +14,24 @@ export async function toggleFloatingMonitorWindow(): Promise<boolean> {
   const windows = await invokeWindowList();
   const existing = windows.find((w) => w.label === 'floating-monitor');
   if (existing && existing.visible) {
-    await invokeWindowClose('floating-monitor');
+    await useWindowStore.getState().closeWindow('floating-monitor');
     return false;
   }
-  await invokeWindowOpen({
+  const spec = WINDOW_KIND_SPECS['floating-monitor'];
+  const floatingPrefs = readMonitorModuleSettings(
+    useSettingsStore.getState().moduleSettings,
+  ).floatingPrefs;
+  const opened = await useWindowStore.getState().openWindow({
     kind: 'floating-monitor',
     label: 'floating-monitor',
     route: '/floating-monitor',
     title: 'Desktop Tools Monitor',
-    width: 320,
-    height: 148,
-    alwaysOnTop: true,
+    width: spec.defaultWidth,
+    height: spec.defaultHeight,
+    alwaysOnTop: floatingPrefs.alwaysOnTop,
     decorations: false,
   });
-  return true;
+  return opened !== null;
 }
 
 export function buildMonitorCommands(navigate: NavigateFunction): readonly CommandDescriptor[] {

@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@/styles/globals.css';
 import { bootstrapApp } from '@/app/bootstrap/initApp';
 import { App } from '@/App';
 

@@ -38,6 +38,12 @@ function renderWithI18n(node: React.ReactElement): string {
 }
 
 describe('TASK-007 Public UI Component System', () => {
+  it('keeps Monaco line positions and theme styles usable under the packaged Tauri CSP', () => {
+    // Tauri adds a style-src nonce for inline style blocks, blocking Monaco's dynamic styles.
+    const entry = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
+    expect(entry).not.toMatch(/<style\b/i);
+  });
+
   it('maintains authentic @coss and @devl files without ts-nocheck or duplicate toast containers', () => {
     const devlFiles = [
       'src/components/devl/split-button.tsx',

@@ -57,9 +57,14 @@ mod win_impl {
             .collect()
     }
 
-    fn make_filter_wide(filter_label: &str, ext: &str) -> Vec<u16> {
-        let pattern = format!("{filter_label}\0*.{ext}\0");
-        let mut buf: Vec<u16> = pattern.encode_utf16().collect();
+    fn make_filter_wide_multi(pairs: &[(&str, &str)]) -> Vec<u16> {
+        let mut buf = Vec::new();
+        for (label, pattern) in pairs {
+            buf.extend(label.encode_utf16());
+            buf.push(0);
+            buf.extend(pattern.encode_utf16());
+            buf.push(0);
+        }
         buf.push(0);
         buf
     }
@@ -71,6 +76,23 @@ mod win_impl {
         filter_label: &str,
         ext: &str,
     ) -> Option<PathBuf> {
+        let pattern = format!("*.{ext}");
+        pick_file_multi(
+            save_mode,
+            title,
+            default_name,
+            &[(filter_label, &pattern)],
+            ext,
+        )
+    }
+
+    pub fn pick_file_multi(
+        save_mode: bool,
+        title: &str,
+        default_name: &str,
+        filters: &[(&str, &str)],
+        def_ext_str: &str,
+    ) -> Option<PathBuf> {
         let mut file_buf = vec![0u16; 4096];
         if save_mode && !default_name.is_empty() {
             let encoded: Vec<u16> = std::ffi::OsStr::new(default_name).encode_wide().collect();
@@ -78,9 +100,9 @@ mod win_impl {
             file_buf[..copy_len].copy_from_slice(&encoded[..copy_len]);
         }
 
-        let filter = make_filter_wide(filter_label, ext);
+        let filter = make_filter_wide_multi(filters);
         let title_w = to_wide_null(title);
-        let def_ext = to_wide_null(ext);
+        let def_ext = to_wide_null(def_ext_str);
 
         let mut ofn = OpenFileNameW {
             l_struct_size: u32::try_from(std::mem::size_of::<OpenFileNameW>()).unwrap_or(152),
@@ -136,6 +158,43 @@ mod win_impl {
         let os = OsString::from_wide(&file_buf[..nul_pos]);
         Some(PathBuf::from(os))
     }
+
+    pub fn pick_folder(title: &str) -> Option<PathBuf> {
+        use windows_sys::Win32::System::Com::CoTaskMemFree;
+        use windows_sys::Win32::UI::Shell::{
+            SHBrowseForFolderW, SHGetPathFromIDListW, BIF_NEWDIALOGSTYLE, BIF_RETURNONLYFSDIRS,
+            BROWSEINFOW,
+        };
+        let title_w = to_wide_null(title);
+        let bi = BROWSEINFOW {
+            hwndOwner: ptr::null_mut(),
+            pidlRoot: ptr::null_mut(),
+            pszDisplayName: ptr::null_mut(),
+            lpszTitle: title_w.as_ptr(),
+            ulFlags: BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE,
+            lpfn: None,
+            lParam: 0,
+            iImage: 0,
+        };
+        // Safety: BROWSEINFOW pointers remain valid for the synchronous shell dialog call.
+        let pidl = unsafe { SHBrowseForFolderW(&bi) };
+        if pidl.is_null() {
+            return None;
+        }
+        let mut buf = vec![0u16; 1024];
+        // Safety: pidl is a valid PIDL returned by SHBrowseForFolderW and freed right after.
+        let ok = unsafe { SHGetPathFromIDListW(pidl, buf.as_mut_ptr()) };
+        // Safety: pidl was allocated by shell allocator and must be released with CoTaskMemFree.
+        unsafe { CoTaskMemFree(pidl as *const core::ffi::c_void) };
+        if ok == 0 {
+            return None;
+        }
+        let nul_pos = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        if nul_pos == 0 {
+            return None;
+        }
+        Some(PathBuf::from(OsString::from_wide(&buf[..nul_pos])))
+    }
 }
 
 pub fn pick_save_file_dialog(
@@ -151,6 +210,51 @@ pub fn pick_save_file_dialog(
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (title, default_name, filter_label, ext);
+        None
+    }
+}
+
+pub fn pick_open_file_multi_dialog(
+    title: &str,
+    filters: &[(&str, &str)],
+    def_ext: &str,
+) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        win_impl::pick_file_multi(false, title, "", filters, def_ext)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (title, filters, def_ext);
+        None
+    }
+}
+
+pub fn pick_save_file_multi_dialog(
+    title: &str,
+    default_name: &str,
+    filters: &[(&str, &str)],
+    def_ext: &str,
+) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        win_impl::pick_file_multi(true, title, default_name, filters, def_ext)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (title, default_name, filters, def_ext);
+        None
+    }
+}
+
+pub fn pick_folder_dialog(title: &str) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        win_impl::pick_folder(title)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = title;
         None
     }
 }

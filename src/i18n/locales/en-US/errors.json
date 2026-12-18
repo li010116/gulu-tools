@@ -44,8 +44,8 @@
   "shortcuts": {
     "invalidFormat": "Invalid shortcut format. Include at least one modifier or function key.",
     "reservedSystem": "This shortcut is reserved by Windows and cannot be registered.",
-    "osRegistrationConflict": "System registration failed — this shortcut may already be occupied by another application.",
-    "osRegistrationConflictReverted": "System registration failed (possibly occupied by another application); reverted to the previous binding.",
+    "osRegistrationConflict": "Windows couldn't register this shortcut. Another app may be using it. Record a different key combination to try again.",
+    "osRegistrationConflictReverted": "Windows couldn't register the new shortcut, so the previous binding was restored. Try recording a different key combination.",
     "unknownId": "Unknown global shortcut identifier.",
     "internalConflict": "Conflicts with another active global shortcut in Desktop Tools."
   }
