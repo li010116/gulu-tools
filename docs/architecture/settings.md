@@ -33,7 +33,7 @@ Settings Center 严格遵循关注点分离（SoC）：**设置中心负责注�
 
 1. 每个设置项通过 `SettingDescriptor` 声明唯一键（如 `process.refreshIntervalMs`）、所属分类、i18n 标题/说明键、搜索关键词、`applyMode`（`instant | confirm | restart`）、`exportable` 与 `sensitive` 标记。
 2. 模块配置读写统一经 `useSettingsStore.getState().updateModuleConfig(moduleId, value)` 写入 `moduleSettings[moduleId]`；Rust 端与前端均强制执行 `is_sensitive_key` 递归过滤，禁止在普通设置中保存 Token、密码或 API Key。
-3. 尚未实现的功能（如 `TASK-013` 托盘/全局快捷键/通知、`TASK-015+` 业务模块）必须标记 `reservedForTask` 或 `implemented: false`，严禁渲染可交互的虚假开关。
+3. 尚未实现的功能（如尚未交付的 API 调试、全局搜索、截图录屏等后续业务模块）必须标记 `reservedForTask` 或 `implemented: false`，严禁渲染可交互的虚假开关。
 
 ## 4. 安全边界与导入导出校验
 

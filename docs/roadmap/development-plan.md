@@ -16,16 +16,15 @@ Desktop Tools 严格遵循 **单模块设计 → 单模块实现 → 单模块�
 - **TASK-010（当前已完成）**：GLSL Shader 与玻璃材质系统（8 项材质预设与 4 种 SDF 几何形状、原创 WebGL ES 1.00 液态玻璃折射/Fresnel/色散/指针光照着色器、单共享 WebGL Context 按需合成引擎与 `IntersectionObserver`/隐藏窗口暂停及 Context Lost 恢复、`GLSL → CSS Glass → Solid` 自动降级、`ShaderSurface`/`GlassSurface`/`GlassPanel`/`GlassToolbar`/`GlassButton`/`GlassPopover`/`GlassOverlay` 与 `MaterialSettingsSection`、Rust `EffectsPreferences` 材质持久化跨窗口同步及交互式 `Material Studio`）。
 - **TASK-011（已完成）**：应用主框架与窗口管理（Windows 无边框自定义 `WindowTitleBar`/`WindowControls`、分组可折叠 `AppSidebar`、多标签 `WorkspaceTabs`、`react-resizable-panels` 持久化分栏、`InspectorPanel`/`BottomPanel`/`StatusBar`、全部一级业务模块路由与 `navigateToModule` 跨模块解耦通信、`UtilityWindowLayout` 独立浮窗容器、Rust `core::window` + `platform::windows::{display,material,window}` 多显示器/DPI 裁剪与 Windows 11/10 DWM `Mica`/`MicaAlt`/`Acrylic` 原生材质支持、主窗口防闪烁恢复显示、最小权限 Capabilities 与 `Window Management Preview`）。
 - **TASK-012（当前已完成）**：全局设置中心（Schema v2 统一配置模型与 v1→v2 无损迁移、强调色预设/自定义 Hex 与字体排版缩放 Token、Rust 诊断日志实时过滤与原生文件对话框安全导入导出、受管存储目录统计与安全缓存清理、`useSettingsStore` / `SettingsProvider` 跨窗口同步、完整 15 分类 `SettingsCenterPage` 含实时多语言检索与联动预览、业务模块设置注册协议及三语资源）。
-- **TASK-013 ~ TASK-014（后续按序推进）**：
-  - 系统托盘、全局快捷键与原生通知基础能力
-  - 开发期 Component Lab（统一整合预览专区）
+- **TASK-013（已完成）**：系统托盘、全局快捷键、原生通知、开机自启与任务中心（详见 [`desktop-integration.md`](../architecture/desktop-integration.md)）。
+- **TASK-014（已完成）**：开发期 Component Lab 组件实验室（详见 [`component-lab.md`](../architecture/component-lab.md)）。
 
 ## 业务模块阶段（逐模块独立交付）
 
-1. 端口及进程管理 (`process`)
-2. 系统及网络监控 (`monitor`)
-3. FRP 管理 (`frp`)
+1. 端口及进程管理 (`process`)（TASK-015，已完成，[`process-module.md`](../architecture/process-module.md)）
+2. 系统及网络监控 (`monitor`)（TASK-016，已完成，[`monitor-module.md`](../architecture/monitor-module.md)）
+3. FRP 管理 (`frp`)（TASK-017，已完成，[`frp-module.md`](../architecture/frp-module.md)）
 4. API 调试 (`api`)
-5. 剪贴板管理 (`clipboard`)
+5. 剪贴板管理 (`clipboard`)（TASK-019，已完成，[`clipboard-module.md`](../architecture/clipboard-module.md)）
 6. 全局搜索 (`launcher`)
 7. 截图录屏 (`capture`)

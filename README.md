@@ -1,70 +1,110 @@
 # Desktop Tools
 
-本地优先的 Windows 桌面端开发者与运维效率工具箱，基于 **Tauri 2 + Rust + React + TypeScript + Vite + Tailwind CSS 4** 构建，采用模块化单体架构（Modular Monolith + Feature-based Architecture）。
+本地优先（Local-first）的 Windows 10/11 x64 原生桌面工具箱，面向开发者、运维工程师与桌面效率用户。
 
-> 当前已完成 **TASK-001** ~ **TASK-012**，已建立模块化单体架构、Precision Desktop Craft Design System、全局主题系统、完整国际化及多语言系统、全局界面密度系统、基础公共 UI 组件体系、静/动态图标管理系统、全局 Motion 动效系统、GLSL Shader 与玻璃材质系统、桌面应用主框架与多窗口管理系统，以及全局设置中心（Schema v2 统一配置存储与无损迁移、品牌强调色与字体缩放、实时多语言设置检索定位、跨窗口同步、敏感信息自动剥离的导入导出、受管存储目录诊断清理及可扩展模块设置注册协议）。
+基于 **Tauri 2 + Rust + React + TypeScript + Vite + Tailwind CSS 4** 构建，采用模块化单体架构。不集成 AI、不强制登录、不依赖云端服务。
+
+## 功能模块
+
+| 模块           | 路由         | 说明                                                   | 状态   |
+| -------------- | ------------ | ------------------------------------------------------ | ------ |
+| 端口及进程     | `/process`   | 进程、TCP/UDP 端点与 Windows 服务查看与安全管理        | 已交付 |
+| 系统及网络监控 | `/monitor`   | CPU/GPU/内存/磁盘/网络监控、历史流量、告警与悬浮监控窗 | 已交付 |
+| FRP 管理       | `/frp`       | 基于真实 `frpc.exe` 的多实例管理、配置编辑、日志与诊断 | 已交付 |
+| 剪贴板管理     | `/clipboard` | 历史、搜索、敏感内容保护、Snippets 与快速粘贴浮窗      | 已交付 |
+| API 调试       | -            | 规划中                                                 | 未开始 |
+| 全局搜索       | -            | 规划中                                                 | 未开始 |
+| 截图录屏       | -            | 规划中                                                 | 未开始 |
+
+平台能力：全局主题、三语国际化（简体中文 / 繁體中文 / English）、三档界面密度、Motion 动效、GLSL 玻璃材质、多窗口主框架、设置中心、托盘 / 全局快捷键 / 通知 / 任务中心，以及开发期 Component Lab。
+
+## 技术栈
+
+- **桌面端**：Tauri 2、Rust、Windows API、WebView2
+- **前端**：React、TypeScript（Strict）、Vite、Tailwind CSS 4、React Router、Zustand
+- **UI**：coss ui、Devl、Base UI、Lucide React、Motion
+- **国际化**：i18next、react-i18next、`Intl`
+- **存储**：Tauri 设置存储、SQLite（WAL）、Windows 凭据管理器
 
 ## 环境要求
 
-- **操作系统**：Windows 10 / 11 x64（已安装 Microsoft Edge WebView2 Runtime）
-- **Node.js**：>= 22（推荐 24 LTS）
-- **包管理器**：`pnpm`（通过 Corepack 管理，已在 `package.json` 指定版本）
-- **Rust 工具链**：Rust >= 1.77.2（`x86_64-pc-windows-msvc`）及 Visual Studio C++ 构建工具（MSVC）
+- Windows 10 / 11 x64（已安装 Microsoft Edge WebView2 Runtime）
+- Node.js >= 22（推荐 24 LTS）
+- pnpm（通过 Corepack 管理）
+- Rust >= 1.77.2（`x86_64-pc-windows-msvc`）及 Visual Studio C++ 构建工具
 
 ## 快速开始
 
 ```powershell
-# 1. 启用 pnpm 并安装依赖
 corepack enable pnpm
 pnpm install
 
-# 2. 复制环境变量示例（可选）
+# 可选：复制环境变量示例
 Copy-Item .env.example .env
 
-# 3. 启动 Tauri 2 桌面客户端（开发模式）
+# 启动 Tauri 桌面端（开发模式）
 pnpm tauri:dev
 
-# 仅启动前端开发服务器（浏览器预览，不含原生 IPC）
+# 仅启动前端（浏览器预览，不含原生 IPC）
 pnpm dev
 ```
 
 ## 常用脚本
 
-| 命令                  | 说明                                                           |
-| --------------------- | -------------------------------------------------------------- |
-| `pnpm dev`            | 启动 Vite 前端开发服务器 (`http://localhost:1420`)             |
-| `pnpm tauri:dev`      | 启动 Tauri 2 桌面端开发模式（含前端热更新与 Rust 后端）        |
-| `pnpm build`          | 执行 TypeScript 严格类型检查并构建前端生产产物                 |
-| `pnpm tauri:build`    | 构建 Windows 桌面安装包                                        |
-| `pnpm typecheck`      | 执行 TypeScript Strict Mode 类型检查                           |
-| `pnpm lint`           | 运行 ESLint 静态检查（含模块依赖边界与 IPC 封装约束）          |
-| `pnpm lint:fix`       | 运行 ESLint 自动修复                                           |
-| `pnpm format`         | 使用 Prettier 格式化前端代码                                   |
-| `pnpm format:check`   | 校验前端代码格式                                               |
-| `pnpm i18n:check`     | 运行翻译完整性、CLDR 复数、插值一致性与硬编码静态扫描          |
-| `pnpm test`           | 运行 Vitest 单元测试（含错误/IPC、设计系统、主题与国际化校验） |
-| `pnpm rust:fmt`       | 使用 `rustfmt` 格式化 Rust 代码                                |
-| `pnpm rust:fmt:check` | 校验 Rust 代码格式                                             |
-| `pnpm rust:check`     | 运行 `cargo check` 编译检查                                    |
-| `pnpm rust:clippy`    | 运行 `cargo clippy --all-targets -- -D warnings`               |
-| `pnpm check`          | 一键运行前后端全部类型、静态检查、格式与单元测试               |
+| 命令                  | 说明                                             |
+| --------------------- | ------------------------------------------------ |
+| `pnpm dev`            | 启动 Vite 开发服务器（`http://localhost:1420`）  |
+| `pnpm tauri:dev`      | 启动 Tauri 桌面端开发模式                        |
+| `pnpm build`          | 类型检查并构建前端生产产物                       |
+| `pnpm tauri:build`    | 构建 Windows 安装包                              |
+| `pnpm typecheck`      | TypeScript 严格类型检查                          |
+| `pnpm lint`           | ESLint（含模块依赖边界与 IPC 封装约束）          |
+| `pnpm format:check`   | 校验 Prettier 格式                               |
+| `pnpm i18n:check`     | 翻译完整性与硬编码文案扫描                       |
+| `pnpm test`           | 运行 Vitest 测试                                 |
+| `pnpm rust:fmt:check` | 校验 Rust 格式                                   |
+| `pnpm rust:clippy`    | 运行 Clippy（`-D warnings`）                     |
+| `pnpm check`          | 一键运行类型、Lint、格式、i18n、测试与 Rust 检查 |
+
+完整交付前还需运行 `cargo test --manifest-path src-tauri/Cargo.toml` 与 `pnpm build`。
+
+## 项目结构
+
+```text
+src/                前端
+  app/ layouts/     应用壳、路由、窗口布局
+  modules/          业务模块（process、monitor、frp、clipboard、settings 等）
+  components/       公共组件
+  design-system/    Design Token 与样式
+  i18n/ stores/ shared/
+src-tauri/src/      后端
+  core/             窗口、托盘、快捷键、主题、任务等
+  platform/windows/ Windows 原生 API 封装
+  storage/          设置与数据库
+  modules/          业务模块后端
+docs/               架构、规范、设计系统与路线图
+tests/              Vitest 测试
+```
 
 ## UI 组件按需引入
 
-项目已通过 `components.json` 配置官方 `@coss` 与 `@devl` registry，禁止手写仿造组件库：
+通过 `components.json` 配置官方 registry，禁止手写仿造：
 
 ```powershell
-# 按需引入 coss ui 基础组件
 pnpm dlx shadcn@latest add @coss/button
-
-# 按需引入 Devl 高级组件
 pnpm dlx shadcn@latest add @devl/<component-slug>
 ```
 
-## 文档与开发规则导航
+## 文档
 
-- AGY 持久项目级开发规则：[`AGENTS.md`](./AGENTS.md)
-- 产品定位：[`docs/product/overview.md`](./docs/product/overview.md)
-- 工程架构：[`docs/architecture/overview.md`](./docs/architecture/overview.md)（含 [frontend](./docs/architecture/frontend.md)、[backend](./docs/architecture/backend.md)、[module-boundaries](./docs/architecture/module-boundaries.md)、[ipc](./docs/architecture/ipc.md)）
-- 工程规范：[`docs/standards/`](./docs/standards/)（[coding](./docs/standards/coding.md)、[components](./docs/standards/components.md)、[internationalization](./docs/standards/internationalization.md)、[security](./docs/standards/security.md)、[testing](./docs/standards/testing.md)、[git](./docs/standards/git.md)）
-- 设计系统边界与路线图：[`docs/design-system/overview.md`](./docs/design-system/overview.md)、[`docs/roadmap/development-plan.md`](./docs/roadmap/development-plan.md)
+- 开发规则：[AGENTS.md](./AGENTS.md)
+- 产品定位：[docs/product/overview.md](./docs/product/overview.md)
+- 工程架构：[overview](./docs/architecture/overview.md)、[frontend](./docs/architecture/frontend.md)、[backend](./docs/architecture/backend.md)、[module-boundaries](./docs/architecture/module-boundaries.md)、[ipc](./docs/architecture/ipc.md)
+- 业务模块：[process](./docs/architecture/process-module.md)、[monitor](./docs/architecture/monitor-module.md)、[frp](./docs/architecture/frp-module.md)、[clipboard](./docs/architecture/clipboard-module.md)
+- 工程规范：[docs/standards/](./docs/standards/)
+- 设计系统：[docs/design-system/overview.md](./docs/design-system/overview.md)
+- 路线图：[docs/roadmap/development-plan.md](./docs/roadmap/development-plan.md)
+
+## 贡献
+
+提交遵循 [Conventional Commits](./docs/standards/git.md)。提交前请确保 `pnpm check` 通过。

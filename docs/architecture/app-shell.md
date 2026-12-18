@@ -76,7 +76,7 @@ Desktop Tools 采用 Windows 10/11 原生客户端形态，主窗口与独立工
 | `preview`           | 多实例   | 按需       | `/theme-window`、`/i18n-window` 验证窗口 |
 | `developer`         | 多实例   | 按需       | 开发期预览与调试窗口                     |
 | `launcher`          | 单实例   | 否         | TASK-017 全局搜索浮窗                    |
-| `clipboard`         | 单实例   | 否         | TASK-016 剪贴板快捷浮窗                  |
+| `clipboard`         | 单实例   | 否         | TASK-019 剪贴板快速粘贴浮窗（已交付）    |
 | `capture-overlay`   | 单实例   | 否         | TASK-018 全屏截图遮罩（锁定标准密度）    |
 | `recording-control` | 单实例   | 否         | TASK-018 录屏浮动控制条                  |
 
