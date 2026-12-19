@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Edit2, ExternalLink, Plus, Power, Trash2 } from 'lucide-react';
+import { Edit2, ExternalLink, Plus, Power, Send, Trash2 } from 'lucide-react';
 import { navigateToModule } from '@/app/navigation';
+import { Icon } from '@/components/icons';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ import { useFrpStore } from '../stores/useFrpStore';
 import { formatFrpBytes, formatFrpErrorMessage } from '../utils/frpFormatters';
 
 export function ProxiesVisitorsView(): ReactElement {
-  const { t } = useTranslation('frp');
+  const { t } = useTranslation(['frp', 'api']);
   const navigate = useNavigate();
 
   const profiles = useFrpStore((s) => s.profiles);
@@ -170,6 +171,24 @@ export function ProxiesVisitorsView(): ReactElement {
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {(px.proxyType === 'http' || px.proxyType === 'https') &&
+                      px.customDomains[0] && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          title={t('api:openForPort')}
+                          onClick={() =>
+                            navigateToModule(navigate, 'api', {
+                              host: px.customDomains[0],
+                              localPort: px.proxyType === 'https' ? 443 : 80,
+                              scheme: px.proxyType,
+                            })
+                          }
+                        >
+                          <Icon icon={Send} size={14} />
+                          {t('api:openForPort')}
+                        </Button>
+                      )}
                     {px.localPort ? (
                       <Button
                         size="xs"

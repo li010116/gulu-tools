@@ -267,18 +267,41 @@ export const DEFAULT_SHORTCUT_CATALOG: readonly ShortcutDescriptor[] = [
   },
   {
     id: 'context.closeTab',
-    commandId: 'workspace.closeActiveTab',
+    commandId: 'api.closeTab',
     titleKey: 'desktopIntegration:shortcuts.items.closeTab.title',
     descriptionKey: 'desktopIntegration:shortcuts.items.closeTab.description',
     scope: 'context',
     contextScope: 'workspace',
     moduleId: 'api',
     defaultAccelerator: 'Ctrl+W',
-    defaultEnabled: false,
+    defaultEnabled: true,
     editable: true,
-    implemented: false,
-    reservedForTask: 'TASK-018',
+    implemented: true,
   },
+  ...(
+    [
+      ['send', 'Ctrl+Enter'],
+      ['save', 'Ctrl+S'],
+      ['newRequest', 'Ctrl+N'],
+      ['restoreTab', 'Ctrl+Alt+W'],
+      ['focusUrl', 'Ctrl+L'],
+      ['searchResponse', 'Ctrl+F'],
+      ['switchTab', 'Ctrl+Tab'],
+      ['cancel', 'Escape'],
+    ] as const
+  ).map(([action, defaultAccelerator]): ShortcutDescriptor => ({
+    id: `context.api.${action}`,
+    commandId: `api.${action}`,
+    titleKey: `api:${action}`,
+    descriptionKey: 'navigation:descriptions.api',
+    scope: 'context',
+    contextScope: 'workspace',
+    moduleId: 'api',
+    defaultAccelerator,
+    defaultEnabled: true,
+    editable: true,
+    implemented: true,
+  })),
 ];
 
 const MODIFIER_ORDER = ['Ctrl', 'Alt', 'Shift', 'Super'] as const;

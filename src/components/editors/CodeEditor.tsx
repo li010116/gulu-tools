@@ -10,7 +10,8 @@ import {
   type MonacoModule,
 } from './monacoRuntime';
 
-export type CodeEditorLanguage = 'toml' | 'yaml' | 'json' | 'ini' | 'plaintext';
+export type CodeEditorLanguage =
+  'toml' | 'yaml' | 'json' | 'ini' | 'plaintext' | 'xml' | 'html' | 'javascript' | 'graphql';
 
 export interface CodeEditorMarker {
   readonly line: number;
@@ -29,6 +30,8 @@ export interface CodeEditorProps {
   readonly markers?: readonly CodeEditorMarker[];
   readonly className?: string;
   readonly ariaLabel?: string;
+  readonly completionWords?: readonly string[];
+  readonly findRequest?: number;
 }
 
 export function CodeEditor({
@@ -42,6 +45,8 @@ export function CodeEditor({
   markers,
   className,
   ariaLabel,
+  completionWords,
+  findRequest = 0,
 }: CodeEditorProps): ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const monacoRef = useRef<MonacoModule | null>(null);
@@ -49,6 +54,15 @@ export function CodeEditor({
   const onChangeRef = useRef(onChange);
   const latestPropsRef = useRef({ value, language, readOnly, userFontSizePx, markers, ariaLabel });
   const suppressChangeRef = useRef(false);
+  const completionRef = useRef(completionWords);
+  const requestedFindRef = useRef(findRequest);
+  useEffect(() => {
+    completionRef.current = completionWords;
+  }, [completionWords]);
+  useEffect(() => {
+    requestedFindRef.current = findRequest;
+    if (findRequest && editorRef.current) void editorRef.current.getAction('actions.find')?.run();
+  }, [findRequest]);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -109,12 +123,36 @@ export function CodeEditor({
 
       editorRef.current = editor;
       monaco.editor.setTheme(getMonacoTheme());
+      if (requestedFindRef.current) void editor.getAction('actions.find')?.run();
 
       const sub = model.onDidChangeContent(() => {
         if (!suppressChangeRef.current && model) {
           onChangeRef.current?.(model.getValue());
         }
       });
+      const completion =
+        current.language === 'graphql'
+          ? monaco.languages.registerCompletionItemProvider('graphql', {
+              provideCompletionItems(candidate, position) {
+                if (candidate !== model) return { suggestions: [] };
+                const word = candidate.getWordUntilPosition(position);
+                const range = new monaco.Range(
+                  position.lineNumber,
+                  word.startColumn,
+                  position.lineNumber,
+                  word.endColumn,
+                );
+                return {
+                  suggestions: (completionRef.current ?? []).map((label) => ({
+                    label,
+                    insertText: label,
+                    kind: monaco.languages.CompletionItemKind.Field,
+                    range,
+                  })),
+                };
+              },
+            })
+          : undefined;
 
       const unsubMetrics = subscribeMonacoMetrics(() => {
         const next = resolveMonacoMetrics(latestPropsRef.current.userFontSizePx);
@@ -153,6 +191,7 @@ export function CodeEditor({
         resizeObserver.disconnect();
         unsubMetrics();
         sub.dispose();
+        completion?.dispose();
         editor.dispose();
         editorRef.current = null;
         if (!modelUri && model && !model.isDisposed()) {

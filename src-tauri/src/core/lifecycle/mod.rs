@@ -278,6 +278,7 @@ pub fn run() {
             if let Some(frp) = app.try_state::<crate::modules::frp::FrpModuleState>() {
                 frp.initialize(app.handle());
             }
+            app.manage(crate::modules::api_debugger::ApiDebuggerState::default());
             app.manage(crate::modules::clipboard::ClipboardModuleState::default());
             if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
                 clip.initialize(app.handle());
@@ -438,6 +439,20 @@ pub fn run() {
                                 let _ = app_handle.emit(EVENT_WINDOW_STATE_CHANGED, dto);
                             }
                         }
+                    }
+                }
+                WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position })
+                    if label == MAIN_WINDOW_LABEL =>
+                {
+                    if let Some(api) =
+                        app_handle.try_state::<crate::modules::api_debugger::ApiDebuggerState>()
+                    {
+                        api.note_drop(paths);
+                        let _ = app_handle.emit_to(
+                            MAIN_WINDOW_LABEL,
+                            "app:api-user-drop",
+                            (position.x, position.y),
+                        );
                     }
                 }
                 WindowEvent::CloseRequested { api, .. } => {
@@ -666,6 +681,38 @@ pub fn run() {
             crate::modules::frp::commands::frp_get_service_status,
             crate::modules::frp::commands::frp_service_action,
             crate::modules::frp::commands::frp_scan_external_processes,
+            crate::modules::api_debugger::commands::api_workspace,
+            crate::modules::api_debugger::commands::api_save_workspace,
+            crate::modules::api_debugger::commands::api_history,
+            crate::modules::api_debugger::commands::api_change_history,
+            crate::modules::api_debugger::commands::api_history_restore,
+            crate::modules::api_debugger::commands::api_history_body,
+            crate::modules::api_debugger::commands::api_update_secret,
+            crate::modules::api_debugger::commands::api_clipboard,
+            crate::modules::api_debugger::commands::api_pick_upload,
+            crate::modules::api_debugger::commands::api_dropped_uploads,
+            crate::modules::api_debugger::commands::api_dropped_import,
+            crate::modules::api_debugger::commands::api_yaml_to_json,
+            crate::modules::api_debugger::commands::api_file_text,
+            crate::modules::api_debugger::commands::api_request_headers,
+            crate::modules::api_debugger::commands::api_send,
+            crate::modules::api_debugger::commands::api_cancel,
+            crate::modules::api_debugger::commands::api_grpc_methods,
+            crate::modules::api_debugger::commands::api_grpc_send,
+            crate::modules::api_debugger::commands::api_progress,
+            crate::modules::api_debugger::commands::api_read_response,
+            crate::modules::api_debugger::commands::api_save_response,
+            crate::modules::api_debugger::commands::api_cookies,
+            crate::modules::api_debugger::commands::api_cookie_edit,
+            crate::modules::api_debugger::commands::api_cookie_remove,
+            crate::modules::api_debugger::commands::api_ws_connect,
+            crate::modules::api_debugger::commands::api_ws_snapshot,
+            crate::modules::api_debugger::commands::api_ws_action,
+            crate::modules::api_debugger::commands::api_oauth_exchange,
+            crate::modules::api_debugger::commands::api_oauth_cancel,
+            crate::modules::api_debugger::commands::api_runner_start,
+            crate::modules::api_debugger::commands::api_runner_status,
+            crate::modules::api_debugger::commands::api_runner_control,
             crate::modules::clipboard::commands::clipboard_get_status,
             crate::modules::clipboard::commands::clipboard_get_settings,
             crate::modules::clipboard::commands::clipboard_update_settings,

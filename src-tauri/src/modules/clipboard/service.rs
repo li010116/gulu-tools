@@ -1017,6 +1017,19 @@ impl ClipboardModuleState {
         Ok(seq)
     }
 
+    pub(crate) fn copy_private_text(&self, value: String) -> AppResult<()> {
+        self.write_with_self_marker(&ClipboardWritePayload {
+            plain_text: Some(value),
+            html_raw: None,
+            rtf_raw: None,
+            png_bytes: None,
+            file_paths: vec![],
+            internal_marker: format!("dt:private:{}", generate_uuid_v4()),
+            mark_sensitive_privacy: true,
+        })?;
+        Ok(())
+    }
+
     fn deliver_written_clipboard(
         &self,
         app: &AppHandle,

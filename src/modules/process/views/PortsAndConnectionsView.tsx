@@ -13,10 +13,14 @@ import {
   Download,
   ExternalLink,
   SearchCheck,
+  Send,
   ShieldOff,
 } from 'lucide-react';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { navigateToModule } from '@/app/navigation';
+import { Icon } from '@/components/icons';
 import { ColumnManager, DataGrid, FilterBar, TableToolbar } from '@/components/data-display';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -89,7 +93,8 @@ export function PortsAndConnectionsView({
   onWatchPort,
   onRequestExport,
 }: PortsAndConnectionsViewProps): ReactElement {
-  const { t, i18n } = useTranslation(['process', 'common']);
+  const { t, i18n } = useTranslation(['process', 'common', 'api']);
+  const navigate = useNavigate();
   const locale = i18n.language;
 
   const [search, setSearch] = useState(initialPortFilter);
@@ -498,6 +503,26 @@ export function PortsAndConnectionsView({
                 <SearchCheck className="size-3.5" aria-hidden="true" />
                 {t('process:actions.diagnosePort')} (:{contextEndpoint.localPort})
               </ContextMenuItem>
+              {contextEndpoint.isListening && contextEndpoint.protocol === 'tcp' && (
+                <ContextMenuItem
+                  onClick={() => {
+                    const address = contextEndpoint.localAddr;
+                    const host =
+                      address === '0.0.0.0' || address === '::'
+                        ? undefined
+                        : address.includes(':')
+                          ? `[${address}]`
+                          : address;
+                    navigateToModule(navigate, 'api', {
+                      host,
+                      localPort: contextEndpoint.localPort,
+                    });
+                  }}
+                >
+                  <Icon icon={Send} size={14} />
+                  {t('api:openForPort')}
+                </ContextMenuItem>
+              )}
               <ContextMenuItem onClick={() => onWatchPort(contextEndpoint)}>
                 <BookmarkPlus className="size-3.5" aria-hidden="true" />
                 {t('process:actions.addPortToWatchlist')}

@@ -113,7 +113,8 @@ export const MODULE_NAVIGATION_ITEMS: readonly ModuleNavigationItem[] = [
     labelKey: 'navigation:routes.api',
     descriptionKey: 'navigation:descriptions.api',
     isBusinessModule: true,
-    supportsUtilityWindow: true,
+    supportsUtilityWindow: false,
+    implemented: true,
   },
   {
     id: 'clipboard',

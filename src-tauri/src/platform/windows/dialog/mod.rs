@@ -275,6 +275,67 @@ pub fn pick_open_json_dialog(title: &str) -> Option<PathBuf> {
     }
 }
 
+pub(crate) fn reopen_selected_file(file: &std::fs::File) -> std::io::Result<std::fs::File> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::io::{AsRawHandle, FromRawHandle};
+        use windows_sys::Win32::Foundation::{GENERIC_READ, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::Storage::FileSystem::{
+            ReOpenFile, FILE_FLAG_SEQUENTIAL_SCAN, FILE_SHARE_DELETE, FILE_SHARE_READ,
+            FILE_SHARE_WRITE,
+        };
+        // SAFETY: The original handle is owned by File and the returned handle is independent.
+        let handle = unsafe {
+            ReOpenFile(
+                file.as_raw_handle(),
+                GENERIC_READ,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                FILE_FLAG_SEQUENTIAL_SCAN,
+            )
+        };
+        if handle == INVALID_HANDLE_VALUE {
+            return Err(std::io::Error::last_os_error());
+        }
+        // SAFETY: A successful ReOpenFile call returns an owned file handle.
+        Ok(unsafe { std::fs::File::from_raw_handle(handle) })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = file;
+        Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
+    }
+}
+
+pub(crate) fn open_browser(url: &reqwest::Url) -> AppResult<()> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::ptr::null;
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        let operation: Vec<u16> = "open".encode_utf16().chain([0]).collect();
+        let address: Vec<u16> = url.as_str().encode_utf16().chain([0]).collect();
+        // SAFETY: The validated URL and operation strings remain alive for the synchronous call.
+        let result = unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(),
+                operation.as_ptr(),
+                address.as_ptr(),
+                null(),
+                null(),
+                1,
+            )
+        };
+        if result as isize <= 32 {
+            return Err(AppError::internal());
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = url;
+        Err(AppError::new(ErrorCode::NotSupported))
+    }
+}
+
 /// Opens an application-owned directory in Windows Explorer without ever accepting arbitrary paths from UI.
 pub fn open_directory_in_explorer(dir: &Path) -> AppResult<()> {
     #[cfg(target_os = "windows")]

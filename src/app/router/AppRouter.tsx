@@ -52,6 +52,11 @@ const LazyClipboardPage = lazy(async () => {
   return { default: mod.ClipboardPage };
 });
 
+const LazyApiDebuggerPage = lazy(async () => {
+  const mod = await import('@/modules/api-debugger');
+  return { default: mod.ApiDebuggerPage };
+});
+
 const LazyQuickPasteWindowPage = lazy(async () => {
   const mod = await import('@/modules/clipboard');
   return { default: mod.QuickPasteWindowPage };
@@ -136,7 +141,14 @@ export function AppRouter(): ReactElement {
             </Suspense>
           }
         />
-        <Route path="api" element={<ModulePlaceholderPage moduleId="api" />} />
+        <Route
+          path="api"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <LazyApiDebuggerPage />
+            </Suspense>
+          }
+        />
         <Route
           path="clipboard"
           element={

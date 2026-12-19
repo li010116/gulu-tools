@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { registerCoreCommands } from '@/app/commands/registerCoreCommands';
+import { registerApiCommands, registerApiSettings } from '@/modules/api-debugger/integration';
 import { ensureFrpModuleSettingsRegistered, registerFrpCommands } from '@/modules/frp';
 import {
   ensureClipboardModuleSettingsRegistered,
@@ -93,6 +94,8 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     ensureMonitorModuleSettingsRegistered();
     ensureFrpModuleSettingsRegistered();
     ensureClipboardModuleSettingsRegistered();
+    registerApiSettings();
+    const unregisterApi = registerApiCommands((path) => navigateRef.current(path));
     const unregisterCore = registerCoreCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
     );
@@ -124,6 +127,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     });
 
     return () => {
+      unregisterApi();
       unregisterClipboard();
       unregisterFrp();
       unregisterMonitor();
@@ -234,7 +238,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
   // Unified Application & Context shortcut dispatcher.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.repeat || event.isComposing) return;
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
       const shortcutState = useShortcutStore.getState();
       if (shortcutState.isRecording) return;
 
@@ -249,6 +253,13 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
       for (const binding of effectiveBindings) {
         if (binding.descriptor.scope === 'global') continue;
         if (!binding.descriptor.implemented || !binding.enabled || !binding.accelerator) continue;
+        const apiShortcut = binding.descriptor.moduleId === 'api';
+        if (
+          apiShortcut &&
+          (location.pathname !== '/api' ||
+            document.querySelector('[role="dialog"][aria-modal="true"]'))
+        )
+          continue;
 
         if (binding.descriptor.scope === 'context' && binding.descriptor.contextScope) {
           if (!shortcutState.activeContextScopes.includes(binding.descriptor.contextScope)) {
@@ -259,7 +270,9 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
         if (editable) {
           const allowInEditable =
             binding.descriptor.id === 'app.openCommandPalette' ||
-            binding.descriptor.id === 'app.openSettings';
+            binding.descriptor.id === 'app.openSettings' ||
+            (apiShortcut &&
+              ['api.send', 'api.save', 'api.focusUrl'].includes(binding.descriptor.commandId));
           if (!allowInEditable) continue;
         }
 

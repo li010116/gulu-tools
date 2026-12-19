@@ -11,6 +11,7 @@ import type enUSMonitor from './locales/en-US/monitor.json';
 import type enUSProcess from './locales/en-US/process.json';
 import type enUSFrp from './locales/en-US/frp.json';
 import type enUSClipboard from './locales/en-US/clipboard.json';
+import type enUSApi from './locales/en-US/api.json';
 import type {
   DEFAULT_NAMESPACE,
   I18nNamespace,
@@ -37,6 +38,7 @@ export interface LocaleSnapshot {
 }
 
 export interface I18nResourcesSchema {
+  api: typeof enUSApi;
   readonly common: typeof enUSCommon;
   readonly navigation: typeof enUSNavigation;
   readonly settings: typeof enUSSettings;

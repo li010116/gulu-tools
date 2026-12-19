@@ -1,0 +1,195 @@
+use std::{
+    fs::File,
+    io::Read,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use reqwest::cookie::CookieStore;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpListener,
+};
+
+use super::{
+    cookies::CookieJar,
+    http,
+    models::{Execution, Field, HistoryItem, HistoryQuery, Preferences, Request, Tab, Workspace},
+    storage,
+    variables::Resolver,
+};
+use crate::core::error::{AppError, AppResult};
+
+fn field(key: &str, value: &str) -> Field {
+    Field {
+        key: key.into(),
+        value: value.into(),
+        enabled: true,
+        ..Field::default()
+    }
+}
+
+#[test]
+fn variable_resolution_applies_precedence_and_rejects_cycles() -> AppResult<()> {
+    let mut execution = Execution {
+        global: vec![field("name", "global"), field("route", "/{{name}}")],
+        environment: vec![field("name", "environment")],
+        temporary: vec![field("name", "temporary")],
+        ..Execution::default()
+    };
+    assert_eq!(
+        Resolver::new(&execution).expand("{{route}}")?.0,
+        "/temporary"
+    );
+    execution.temporary[0].value = "{{route}}".into();
+    assert!(Resolver::new(&execution).expand("{{route}}").is_err());
+    assert!(Resolver::new(&execution).expand("{{undefined}}").is_err());
+    Ok(())
+}
+
+#[test]
+fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
+    let mut conn = storage::open(std::path::Path::new(":memory:"))?;
+    let request = Request {
+        url: "https://user:secret@example.com/path?token=raw-token&flag=1".into(),
+        headers: vec![
+            field("Authorization", "Bearer credential"),
+            field("Accept", "application/json"),
+        ],
+        ..Request::default()
+    };
+    let workspace = Workspace {
+        tabs: vec![Tab {
+            id: "tab".into(),
+            request: request.clone(),
+            pinned: false,
+            saved_id: String::new(),
+        }],
+        ..Workspace::default()
+    };
+    storage::put_workspace(&conn, workspace)?;
+    let loaded = storage::get_workspace(&conn)?;
+    assert_eq!(
+        loaded.tabs[0].request.url,
+        "https://example.com/path?flag=1"
+    );
+    assert_eq!(loaded.tabs[0].request.headers[0].value, "");
+    assert_eq!(loaded.tabs[0].request.headers[1].value, "application/json");
+    let item = HistoryItem {
+        id: "example".into(),
+        method: "GET".into(),
+        url: "https://example.com/path".into(),
+        environment: String::new(),
+        status: 200,
+        total_ms: 1.0,
+        received_at: storage::now_ms(),
+        favorite: false,
+        has_body: false,
+    };
+    let payload = || storage::HistoryPayload {
+        request: &request,
+        response: Some(b"hello"),
+        content_type: "text/plain",
+    };
+    storage::record(
+        &mut conn,
+        &item,
+        &Preferences {
+            private_history: true,
+            ..Preferences::default()
+        },
+        payload(),
+    )?;
+    assert!(storage::history(&conn, HistoryQuery::default())?.is_empty());
+    storage::record(&mut conn, &item, &Preferences::default(), payload())?;
+    assert!(storage::history(&conn, HistoryQuery::default())?[0].has_body);
+    let restored = storage::restore(&conn, "example")?.ok_or_else(AppError::internal)?;
+    assert!(restored.headers[0].value.is_empty());
+    let (_, body, size) =
+        storage::recorded_body(&conn, "example", 1)?.ok_or_else(AppError::internal)?;
+    assert_eq!(body, b"ello");
+    assert_eq!(size, 5);
+    storage::change_history(&mut conn, &[], None, true)?;
+    assert!(storage::recorded_body(&conn, "example", 0)?.is_none());
+    assert!(!storage::allowed_recorded_response(
+        b"{\"nested\":{\"password\":\"value\"}}"
+    ));
+    Ok(())
+}
+
+#[tokio::test]
+async fn http_loopback_streams_real_response_and_handles_cookies() -> AppResult<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(http::file_error)?;
+    let url = format!(
+        "http://{}/test",
+        listener.local_addr().map_err(http::file_error)?
+    );
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await?;
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n") && request.len() < 16_384 {
+            request.push(socket.read_u8().await?);
+        }
+        socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nSet-Cookie: sid=123; Path=/; HttpOnly\r\nContent-Length: 11\r\nConnection: close\r\n\r\n").await?;
+        socket.write_all(b"{\"ok\":").await?;
+        socket.write_all(b"true}").await?;
+        Ok::<_, std::io::Error>(request)
+    });
+    let mut exec = Execution {
+        request: Request {
+            url,
+            query: vec![field("q", "one"), field("q", "two")],
+            headers: vec![field("X-Tenant", "alpha"), field("X-Tenant", "beta")],
+            ..Request::default()
+        },
+        ..Execution::default()
+    };
+    exec.request.network.proxy = "direct".into();
+    let files = Default::default();
+    let cookies = Arc::new(CookieJar::default());
+    let client = http::make_client(0, Some(cookies.clone()), Some((&exec, &files)))?;
+    let (request, headers) = http::prepare(&client, &exec, &files).await?;
+    let target = request.url().clone();
+    let temp = tempfile::NamedTempFile::new().map_err(http::file_error)?;
+    let output: File = temp.reopen().map_err(http::file_error)?;
+    let info = http::send(
+        client,
+        request,
+        headers,
+        "loopback".into(),
+        output,
+        Arc::new(Mutex::new(None)),
+    )
+    .await?;
+    let sent = tokio::time::timeout(Duration::from_secs(3), server)
+        .await
+        .map_err(|_| AppError::internal())?
+        .map_err(|_| AppError::internal())?
+        .map_err(http::file_error)?;
+    let sent = String::from_utf8_lossy(&sent);
+    assert!(sent.starts_with("GET /test?q=one&q=two HTTP/1.1"));
+    assert!(sent.contains("x-tenant: alpha\r\nx-tenant: beta"));
+    assert_eq!(info.status, 200);
+    assert_eq!(info.bytes, 11);
+    assert!(info.total_ms >= info.headers_ms);
+    assert!(info
+        .headers
+        .iter()
+        .any(|row| row.name == "set-cookie" && row.masked));
+    assert_eq!(
+        cookies
+            .cookies(&target)
+            .and_then(|value| value.to_str().ok().map(str::to_owned))
+            .as_deref(),
+        Some("sid=123")
+    );
+    let mut data = String::new();
+    temp.reopen()
+        .map_err(http::file_error)?
+        .read_to_string(&mut data)
+        .map_err(http::file_error)?;
+    assert_eq!(data, "{\"ok\":true}");
+    Ok(())
+}

@@ -260,6 +260,12 @@ mod win_cred {
     }
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) use win_cred::{
+    delete_secret as delete_windows_credential, read_secret as read_windows_credential,
+    write_secret as write_windows_credential,
+};
+
 #[derive(Debug, Default)]
 pub struct CredentialStoreState {
     #[cfg_attr(target_os = "windows", allow(dead_code))]
