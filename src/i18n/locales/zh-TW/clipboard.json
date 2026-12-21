@@ -69,7 +69,13 @@
     "createSnippet": "新增片段",
     "useSnippet": "使用片段",
     "selectAll": "全選",
-    "clearSelection": "取消選取"
+    "clearSelection": "取消選取",
+    "loadMore": "載入更多"
+  },
+  "list": {
+    "fileCount": "{{count}} 個檔案",
+    "selectItem": "選取項目",
+    "showingCount": "已顯示 {{shown}} / {{total}} 筆"
   },
   "filters": {
     "searchPlaceholder": "搜尋剪貼簿歷程、來源應用、路徑或標籤...",
@@ -81,7 +87,12 @@
     "dateWeek": "最近 7 天",
     "dateMonth": "最近 30 天",
     "viewList": "清單檢視",
-    "viewGrid": "圖片格線"
+    "viewGrid": "圖片格線",
+    "filterButton": "篩選",
+    "moreActions": "更多操作",
+    "resetFilters": "重設篩選",
+    "showMoreTags": "展開更多 ({{count}})",
+    "showLessTags": "收合標籤"
   },
   "kinds": {
     "text": "純文字",
@@ -135,6 +146,7 @@
       "preview": "內容預覽",
       "edit": "文字編輯",
       "diff": "差異比對",
+      "split": "文字拆分",
       "formats": "原始格式",
       "meta": "屬性詳情"
     },
@@ -153,15 +165,61 @@
     "fileStatusAvailable": "檔案有效",
     "htmlSafeNotice": "已對 HTML 片段進行靜態消毒預覽（停用腳本執行與外部網路載入）。",
     "rtfSafeNotice": "已安全擷取 RTF 文字預覽（再次貼上時保留原始 RTF 格式）。",
-    "charLineStats": "{{chars}} 字元 · {{lines}} 行 · {{bytes}}"
+    "charLineStats": "{{chars}} 字元 · {{lines}} 行 · {{bytes}}",
+    "zoomIn": "放大圖片",
+    "zoomOut": "縮小圖片"
   },
   "quickPaste": {
     "title": "快速貼上",
     "searchPlaceholder": "輸入關鍵字篩選（Enter 貼上，Ctrl+Enter 複製，Esc 關閉）...",
+    "searchPlaceholderShort": "搜尋歷程、應用或標籤...",
     "empty": "沒有符合的剪貼簿記錄",
+    "previewEmpty": "選取左側項目以預覽內容",
+    "pasteShort": "貼上",
+    "plainTextShort": "純文字",
+    "openMain": "主工作區",
+    "snippetVarsNotice": "該片段包含自訂變數，已開啟主工作區填寫",
+    "footerBrand": "剪貼簿歷程",
+    "actionsMenu": "操作",
+    "pasteToApp": "貼上至 {{app}}",
+    "searchActionsPlaceholder": "搜尋操作...",
+    "information": "資訊",
+    "metadata": "中繼資料",
+    "metaSize": "大小",
+    "optionsMenu": "選項",
+    "dragHandle": "按住拖曳視窗",
+    "infoType": "內容類型",
+    "infoSize": "大小 / 字元",
+    "infoCopyCount": "複製次數",
+    "infoUseCount": "使用次數",
+    "groups": {
+      "pinned": "釘選",
+      "today": "今天",
+      "yesterday": "昨天",
+      "earlier": "較早"
+    },
+    "tabs": {
+      "all": "全部",
+      "text": "文字",
+      "images": "圖片",
+      "code": "程式碼",
+      "files": "檔案",
+      "favorites": "收藏",
+      "snippets": "片段"
+    },
     "hints": "↑↓ 選取 · Enter 貼上 · Ctrl+Enter 複製 · Ctrl+1..9 快速選取 · Del 刪除 · Esc 關閉",
+    "hintsShort": {
+      "select": "選取",
+      "paste": "貼上",
+      "plain": "純文字",
+      "copy": "複製",
+      "scope": "分類",
+      "close": "關閉"
+    },
     "pastedToast": "已貼上至 {{target}}",
-    "copiedFallbackToast": "內容已寫入剪貼簿，請在目標視窗按 Ctrl+V 貼上"
+    "copiedFallbackToast": "內容已寫入剪貼簿，請在目標視窗按 Ctrl+V 貼上",
+    "uipiBlockedToast": "目標視窗受權限或 UIPI 隔離限制，內容已複製，請手動按 Ctrl+V",
+    "targetUnavailableToast": "未偵測到可用目標視窗，內容已寫入剪貼簿，請手動按 Ctrl+V"
   },
   "collections": {
     "title": "自訂分組",
@@ -170,17 +228,22 @@
     "color": "標記色",
     "empty": "尚無分組",
     "deleteConfirmTitle": "刪除分組？",
-    "deleteConfirmDesc": "請選擇將組內項目保留於全部歷程，或一併移至資源回收筒。"
+    "deleteConfirmDesc": "請選擇將組內項目保留於全部歷程，或一併移至資源回收筒。",
+    "keepItems": "保留組內項目"
   },
   "snippets": {
     "title": "常用文字與程式碼片段",
+    "editTitle": "編輯片段",
+    "searchPlaceholder": "篩選片段...",
     "titleField": "片段名稱",
     "groupField": "分組",
     "languageField": "語言類型",
     "contentField": "範本內容",
     "variablesHint": "支援內建安全變數 {{date}}、{{time}}、{{datetime}}、{{uuid}}、{{clipboard}} 與自訂變數 {{name}}。",
     "empty": "尚無常用片段",
-    "fillVariablesTitle": "填寫片段變數"
+    "fillVariablesTitle": "填寫片段變數",
+    "deleteConfirmTitle": "刪除片段？",
+    "deleteConfirmDesc": "確認永久刪除片段「{{name}}」？此操作無法復原。"
   },
   "transforms": {
     "title": "文字格式轉換",
@@ -266,16 +329,19 @@
     "title": "剪貼簿使用統計",
     "totalActive": "有效記錄數",
     "favoritesPinned": "收藏 / 釘選",
+    "copyPasteTotal": "累計複製 / 貼上",
     "imagesFiles": "本機儲存圖片",
     "storageUsed": "本機儲存佔用",
     "dailyTrend": "近 14 天複製與貼上趨勢",
     "topKinds": "內容類型分佈",
-    "topApps": "高頻來源應用"
+    "topApps": "高頻來源應用",
+    "empty": "尚無統計資料"
   },
   "backup": {
     "exportTitle": "匯出剪貼簿歷程",
     "importTitle": "匯入剪貼簿備份",
     "format": "匯出格式",
+    "encryptedFormat": "加密備份 (.dtclip)",
     "includeSensitive": "包含敏感內容項目",
     "sanitizeCsv": "跳脫 CSV 公式前綴 (=, +, -, @)",
     "passphrase": "加密口令",
@@ -285,6 +351,48 @@
     "strategyKeepBoth": "保留兩者",
     "pickFile": "選擇備份檔案",
     "previewSummary": "{{items}} 筆記錄 · {{collections}} 個分組 · {{snippets}} 個片段"
+  },
+  "clearHistoryDialog": {
+    "title": "清理剪貼簿歷程？",
+    "description": "將永久清理未受保護的歷程記錄（已收藏、已釘選及已加入分組的項目會被保留）。此操作無法復原。"
+  },
+  "splitter": {
+    "title": "文字拆分",
+    "backToPreview": "返回預覽",
+    "ignoreWhitespace": "忽略空白",
+    "ignorePunctuation": "忽略標點",
+    "customDelimiterPlaceholder": "自訂分隔符",
+    "regexPlaceholder": "輸入正規表示式（如 \\s+|,）",
+    "invalidRegex": "正規表示式語法無效",
+    "filterPlaceholder": "篩選詞塊...",
+    "tokenCount": "{{count}} 項",
+    "selectedCount": "已選 {{count}} 項",
+    "invertSelection": "反選目前詞塊",
+    "truncatedNotice": "文字較長，僅顯示前 2000 個詞塊以維持流暢。",
+    "empty": "沒有可拆分的詞塊",
+    "chipHint": "單擊選取/取消 · Shift 連選 · 雙擊複製單一詞塊",
+    "joinerLabel": "拼接符",
+    "addToQueue": "加入貼上佇列",
+    "queueShort": "入佇列",
+    "queueTooltip": "將選取詞塊依序加入貼上佇列（不污染歷程）",
+    "queuedToast": "已將 {{count}} 個詞塊加入循序貼上佇列",
+    "modes": {
+      "smart": "智慧分詞",
+      "lines": "依行",
+      "delimiter": "分隔符",
+      "tokens": "詞/符號",
+      "regex": "正規"
+    },
+    "delimiters": {
+      "space": "空格"
+    },
+    "joiners": {
+      "none": "無",
+      "space": "空格",
+      "newline": "換行",
+      "comma": "逗號",
+      "custom": "自訂"
+    }
   },
   "settings": {
     "sectionTitle": "剪貼簿管理",

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  ClipboardChangedEventDto,
   ClipboardItemDetailDto,
   ClipboardItemSummaryDto,
   ClipboardScope,
@@ -28,9 +29,15 @@ import type {
   ClipboardWorkspaceSection,
 } from '../types/clipboardTypes';
 
+const PAGE_SIZE = 200;
+
+let itemsRequestSeq = 0;
+let detailRequestSeq = 0;
+
 interface ClipboardStoreState {
   readonly initialized: boolean;
   readonly loading: boolean;
+  readonly loadingMore: boolean;
   readonly detailLoading: boolean;
   readonly busy: boolean;
   readonly errorKey: string | null;
@@ -40,6 +47,7 @@ interface ClipboardStoreState {
   readonly items: readonly ClipboardItemSummaryDto[];
   readonly totalMatched: number;
   readonly hasMore: boolean;
+  readonly sourceApps: readonly string[];
 
   readonly activeSection: ClipboardWorkspaceSection;
   readonly selectedCollectionId: string | null;
@@ -65,9 +73,11 @@ interface ClipboardStoreState {
 
   initialize: () => Promise<void>;
   refreshAll: () => Promise<void>;
-  refreshItems: () => Promise<void>;
+  refreshItems: (options?: { forceDetailRefresh?: boolean }) => Promise<void>;
+  loadMoreItems: () => Promise<void>;
   refreshSidebarMeta: () => Promise<void>;
   refreshStats: () => Promise<void>;
+  handleChangedEvent: (event: ClipboardChangedEventDto) => Promise<void>;
   applyExternalStatus: (status: ClipboardStatusDto) => void;
 
   setActiveSection: (section: ClipboardWorkspaceSection, collectionId?: string | null) => void;
@@ -124,6 +134,7 @@ interface ClipboardStoreState {
   ) => Promise<PasteDeliveryOutcome>;
 
   setPasteQueueFromSelection: (ids: readonly string[]) => Promise<void>;
+  setPasteQueueFromTexts: (texts: readonly string[]) => Promise<void>;
   advancePasteQueue: (mode: PasteActionMode) => Promise<PasteDeliveryOutcome | null>;
   clearPasteQueue: () => Promise<void>;
 }
@@ -135,9 +146,23 @@ function resolveScope(section: ClipboardWorkspaceSection): ClipboardScope {
   return section;
 }
 
+function collectSourceApps(
+  items: readonly ClipboardItemSummaryDto[],
+  existing: readonly string[],
+): readonly string[] {
+  const seen = new Set<string>(existing);
+  for (const item of items) {
+    if (item.sourceAppName) {
+      seen.add(item.sourceAppName);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a.localeCompare(b));
+}
+
 export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
   initialized: false,
   loading: false,
+  loadingMore: false,
   detailLoading: false,
   busy: false,
   errorKey: null,
@@ -147,6 +172,7 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
   items: [],
   totalMatched: 0,
   hasMore: false,
+  sourceApps: [],
 
   activeSection: 'all',
   selectedCollectionId: null,
@@ -208,9 +234,10 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
     }
   },
 
-  async refreshItems() {
+  async refreshItems(options) {
+    const reqId = ++itemsRequestSeq;
     const state = get();
-    set({ loading: true });
+    set({ loading: true, errorKey: null });
     try {
       const scope = resolveScope(state.activeSection);
       const res = await clipboardService.listItems({
@@ -224,30 +251,105 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
         sourceApp: state.sourceAppFilter === 'all' ? undefined : state.sourceAppFilter,
         tag: state.tagFilter === 'all' ? undefined : state.tagFilter,
         dateRange: state.dateRangeFilter,
-        limit: 300,
+        limit: PAGE_SIZE,
         offset: 0,
         pinnedFirst: true,
       });
 
-      const currentSel = state.selectedId;
+      if (reqId !== itemsRequestSeq) {
+        return;
+      }
+
+      const currentSel = get().selectedId;
       const stillExists = currentSel && res.items.some((i) => i.id === currentSel);
       const nextSelectedId = stillExists ? currentSel : (res.items[0]?.id ?? null);
+      const visibleIds = new Set(res.items.map((i) => i.id));
+      const prunedMultiSel = get().selectedIds.filter((id) => visibleIds.has(id));
+      const prevDetail = get().selectedDetail;
+      const shouldFetchDetail =
+        Boolean(nextSelectedId) &&
+        (options?.forceDetailRefresh || prevDetail?.summary.id !== nextSelectedId || !stillExists);
 
       set({
         items: res.items,
         totalMatched: res.totalMatched,
         hasMore: res.hasMore,
+        sourceApps: collectSourceApps(res.items, get().sourceApps),
         selectedId: nextSelectedId,
+        selectedIds: prunedMultiSel,
+        ...(nextSelectedId ? {} : { selectedDetail: null }),
       });
 
-      if (nextSelectedId) {
-        const detail = await clipboardService.getItemDetail(nextSelectedId, state.revealSensitive);
-        set({ selectedDetail: detail });
-      } else {
-        set({ selectedDetail: null });
+      if (nextSelectedId && shouldFetchDetail) {
+        const dReqId = ++detailRequestSeq;
+        set({ detailLoading: true });
+        try {
+          const detail = await clipboardService.getItemDetail(
+            nextSelectedId,
+            get().revealSensitive,
+          );
+          if (dReqId === detailRequestSeq && get().selectedId === nextSelectedId) {
+            set({ selectedDetail: detail });
+          }
+        } finally {
+          if (dReqId === detailRequestSeq) {
+            set({ detailLoading: false });
+          }
+        }
+      }
+    } catch {
+      if (reqId === itemsRequestSeq) {
+        set({ errorKey: 'errors:codes.INTERNAL_ERROR' });
       }
     } finally {
-      set({ loading: false });
+      if (reqId === itemsRequestSeq) {
+        set({ loading: false });
+      }
+    }
+  },
+
+  async loadMoreItems() {
+    const state = get();
+    if (state.loading || state.loadingMore || !state.hasMore) {
+      return;
+    }
+    const reqId = itemsRequestSeq;
+    set({ loadingMore: true });
+    try {
+      const scope = resolveScope(state.activeSection);
+      const res = await clipboardService.listItems({
+        scope,
+        collectionId:
+          state.activeSection === 'collection' && state.selectedCollectionId
+            ? state.selectedCollectionId
+            : undefined,
+        search: state.searchQuery.trim() || undefined,
+        contentKind: state.contentKindFilter === 'all' ? undefined : state.contentKindFilter,
+        sourceApp: state.sourceAppFilter === 'all' ? undefined : state.sourceAppFilter,
+        tag: state.tagFilter === 'all' ? undefined : state.tagFilter,
+        dateRange: state.dateRangeFilter,
+        limit: PAGE_SIZE,
+        offset: state.items.length,
+        pinnedFirst: true,
+      });
+
+      if (reqId !== itemsRequestSeq) {
+        return;
+      }
+
+      const existingIds = new Set(get().items.map((i) => i.id));
+      const appended = res.items.filter((i) => !existingIds.has(i.id));
+      const merged = [...get().items, ...appended];
+      set({
+        items: merged,
+        totalMatched: res.totalMatched,
+        hasMore: res.hasMore,
+        sourceApps: collectSourceApps(appended, get().sourceApps),
+      });
+    } catch {
+      set({ errorKey: 'errors:codes.INTERNAL_ERROR' });
+    } finally {
+      set({ loadingMore: false });
     }
   },
 
@@ -264,6 +366,67 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
   async refreshStats() {
     const stats = await clipboardService.getStats();
     set({ stats });
+  },
+
+  async handleChangedEvent(event) {
+    // Always apply the pushed status snapshot immediately without an extra IPC round-trip.
+    set({ status: event.status });
+
+    const { reason, itemId } = event;
+    if (
+      reason === 'paused' ||
+      reason === 'resumed' ||
+      reason === 'privacyExpired' ||
+      reason === 'status' ||
+      reason === 'excluded'
+    ) {
+      return;
+    }
+
+    if (reason === 'settingsUpdated') {
+      const settings = await clipboardService.getSettings();
+      set({ settings });
+      return;
+    }
+
+    if (
+      reason === 'snippetsUpdated' ||
+      reason === 'collectionsUpdated' ||
+      reason === 'queueUpdated' ||
+      reason === 'queueCleared' ||
+      reason === 'queueAdvanced'
+    ) {
+      await get().refreshSidebarMeta();
+      if (reason === 'collectionsUpdated' && get().activeSection === 'collection') {
+        await get().refreshItems();
+      }
+      return;
+    }
+
+    const active = get().activeSection;
+    const tasks: Promise<void>[] = [];
+    if (active === 'stats') {
+      tasks.push(get().refreshStats());
+    } else if (active !== 'snippets') {
+      const forceDetail =
+        reason === 'edited' ||
+        reason === 'updated' ||
+        (Boolean(itemId) && itemId === get().selectedId);
+      tasks.push(get().refreshItems({ forceDetailRefresh: forceDetail }));
+    }
+    if (
+      reason === 'updated' ||
+      reason === 'deleted' ||
+      reason === 'purged' ||
+      reason === 'trashEmptied' ||
+      reason === 'cleared' ||
+      reason === 'imported' ||
+      reason === 'restored' ||
+      reason === 'maintenance'
+    ) {
+      tasks.push(get().refreshSidebarMeta());
+    }
+    await Promise.all(tasks);
   },
 
   applyExternalStatus(status) {
@@ -317,6 +480,7 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
   },
 
   async selectItem(id) {
+    const dReqId = ++detailRequestSeq;
     set({ selectedId: id, revealSensitive: false, detailLoading: Boolean(id) });
     if (!id) {
       set({ selectedDetail: null, detailLoading: false });
@@ -324,11 +488,17 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
     }
     try {
       const detail = await clipboardService.getItemDetail(id, false);
-      if (get().selectedId === id) {
+      if (dReqId === detailRequestSeq && get().selectedId === id) {
         set({ selectedDetail: detail });
       }
+    } catch {
+      if (dReqId === detailRequestSeq) {
+        set({ errorKey: 'errors:codes.INTERNAL_ERROR' });
+      }
     } finally {
-      set({ detailLoading: false });
+      if (dReqId === detailRequestSeq) {
+        set({ detailLoading: false });
+      }
     }
   },
 
@@ -337,15 +507,18 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
     if (!id) {
       return;
     }
+    const dReqId = ++detailRequestSeq;
     const nextReveal = !get().revealSensitive;
     set({ revealSensitive: nextReveal, detailLoading: true });
     try {
       const detail = await clipboardService.getItemDetail(id, nextReveal);
-      if (get().selectedId === id) {
+      if (dReqId === detailRequestSeq && get().selectedId === id) {
         set({ selectedDetail: detail });
       }
     } finally {
-      set({ detailLoading: false });
+      if (dReqId === detailRequestSeq) {
+        set({ detailLoading: false });
+      }
     }
   },
 
@@ -515,6 +688,11 @@ export const useClipboardStore = create<ClipboardStoreState>((set, get) => ({
 
   async setPasteQueueFromSelection(ids) {
     const pasteQueue = await clipboardService.setPasteQueue(ids);
+    set({ pasteQueue });
+  },
+
+  async setPasteQueueFromTexts(texts) {
+    const pasteQueue = await clipboardService.setPasteQueueTexts(texts);
     set({ pasteQueue });
   },
 

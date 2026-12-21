@@ -2,20 +2,17 @@ import {
   BarChart3,
   Clock,
   FileCode2,
-  Folder,
-  FolderPlus,
+  Hash,
   Image as ImageIcon,
   Layers,
   Pin,
+  Plus,
   Star,
-  Tag,
   Trash2,
 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/button-extras';
 import {
   Dialog,
   DialogDescription,
@@ -30,6 +27,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import type { ClipboardStatusDto, CollectionDto, TagDto } from '@/shared/ipc';
 import { cn } from '@/shared/utils';
 import type { ClipboardWorkspaceSection } from '../types/clipboardTypes';
+import { ActionTooltip } from './ActionTooltip';
 
 interface ClipboardSidebarProps {
   readonly activeSection: ClipboardWorkspaceSection;
@@ -47,7 +45,8 @@ interface ClipboardSidebarProps {
   readonly onDeleteCollection: (id: string, deleteItems: boolean) => Promise<void>;
 }
 
-const COLLECTION_COLORS = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'];
+const COLLECTION_COLORS = ['#34D399', '#60A5FA', '#A78BFA', '#FBBF24', '#F87171', '#2DD4BF'];
+const DEFAULT_VISIBLE_TAGS = 6;
 
 export function ClipboardSidebar({
   activeSection,
@@ -65,10 +64,11 @@ export function ClipboardSidebar({
   const [createOpen, setCreateOpen] = useState(false);
   const [colName, setColName] = useState('');
   const [colDesc, setColDesc] = useState('');
-  const [colColor, setColColor] = useState<string>(COLLECTION_COLORS[0] ?? '#2563EB');
+  const [colColor, setColColor] = useState<string>(COLLECTION_COLORS[0] ?? '#34D399');
   const [deleteTarget, setDeleteTarget] = useState<CollectionDto | null>(null);
+  const [tagsExpanded, setTagsExpanded] = useState(false);
 
-  const navItems: Array<{
+  const primaryNav: Array<{
     id: ClipboardWorkspaceSection;
     label: string;
     icon: typeof Clock;
@@ -79,9 +79,17 @@ export function ClipboardSidebar({
     { id: 'pinned', label: t('scopes.pinned'), icon: Pin, count: status.pinnedItems },
     { id: 'images', label: t('scopes.images'), icon: ImageIcon },
     { id: 'files', label: t('scopes.files'), icon: Layers },
+  ];
+
+  const secondaryNav: Array<{
+    id: ClipboardWorkspaceSection;
+    label: string;
+    icon: typeof Clock;
+    count?: number;
+  }> = [
     { id: 'snippets', label: t('scopes.snippets'), icon: FileCode2, count: status.snippetCount },
-    { id: 'trash', label: t('scopes.trash'), icon: Trash2, count: status.trashItems },
     { id: 'stats', label: t('scopes.stats'), icon: BarChart3 },
+    { id: 'trash', label: t('scopes.trash'), icon: Trash2, count: status.trashItems },
   ];
 
   const handleSaveCollection = async (): Promise<void> => {
@@ -95,138 +103,187 @@ export function ClipboardSidebar({
     setCreateOpen(false);
   };
 
-  return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-card/40">
-      <ScrollArea className="flex-1 px-2.5 py-3">
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const IconComp = item.icon;
-            const active = activeSection === item.id && selectedCollectionId === null;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectSection(item.id, null)}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm transition-colors',
-                  active
-                    ? 'bg-primary/12 font-medium text-primary'
-                    : 'text-foreground/85 hover:bg-muted/70',
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <IconComp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {typeof item.count === 'number' ? (
-                  <Badge variant="outline" className="ml-1.5 px-1.5 py-0 text-[11px] tabular-nums">
-                    {item.count}
-                  </Badge>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+  const renderNavRow = (item: {
+    id: ClipboardWorkspaceSection;
+    label: string;
+    icon: typeof Clock;
+    count?: number;
+  }): ReactElement => {
+    const IconComp = item.icon;
+    const active = activeSection === item.id && selectedCollectionId === null;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectSection(item.id, null)}
+        className={cn(
+          'flex h-[30px] w-full items-center justify-between rounded-full px-2.5 text-left text-[12.5px] transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+          active
+            ? 'dt-linear-pill-active font-medium'
+            : 'text-foreground/75 hover:bg-[var(--cb-s3-hover)] hover:text-foreground',
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <IconComp
+            className={cn(
+              'h-3.5 w-3.5 shrink-0',
+              active ? 'text-foreground' : 'text-muted-foreground',
+            )}
+            aria-hidden="true"
+          />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {typeof item.count === 'number' ? (
+          <span className="ml-2 text-[11px] text-muted-foreground tabular-nums">{item.count}</span>
+        ) : null}
+      </button>
+    );
+  };
 
-        <div className="mt-5">
-          <div className="mb-1.5 flex items-center justify-between px-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {t('collections.title')}
-            </span>
-            <IconButton
-              label={t('actions.createCollection')}
-              icon={<FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />}
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setCreateOpen(true)}
-            />
-          </div>
-          {collections.length === 0 ? (
-            <p className="px-2 py-1 text-xs text-muted-foreground">{t('collections.empty')}</p>
-          ) : (
-            <div className="space-y-0.5">
-              {collections.map((col) => {
-                const active = activeSection === 'collection' && selectedCollectionId === col.id;
-                return (
-                  <div
-                    key={col.id}
-                    className={cn(
-                      'group flex items-center justify-between rounded-md px-2 py-1 text-sm',
-                      active
-                        ? 'bg-primary/12 font-medium text-primary'
-                        : 'text-foreground/85 hover:bg-muted/70',
-                    )}
-                  >
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                      onClick={() => onSelectSection('collection', col.id)}
+  const visibleTags = tagsExpanded ? tags : tags.slice(0, DEFAULT_VISIBLE_TAGS);
+  const hiddenTagCount = Math.max(0, tags.length - DEFAULT_VISIBLE_TAGS);
+
+  return (
+    <aside className="relative flex w-[196px] shrink-0 flex-col border-r border-[var(--cb-hairline)] bg-[var(--cb-s0)]">
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <ScrollArea className="h-full px-2 py-2.5">
+          <nav className="space-y-0.5">{primaryNav.map(renderNavRow)}</nav>
+
+          <nav className="mt-4 space-y-0.5">{secondaryNav.map(renderNavRow)}</nav>
+
+          <div className="mt-5">
+            <div className="mb-1 flex items-center justify-between px-2.5">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {t('collections.title')}
+              </span>
+              <ActionTooltip label={t('actions.createCollection')}>
+                <button
+                  type="button"
+                  aria-label={t('actions.createCollection')}
+                  onClick={() => setCreateOpen(true)}
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-[var(--cb-s3)] hover:text-foreground"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </ActionTooltip>
+            </div>
+            {collections.length === 0 ? (
+              <p className="px-2.5 py-1 text-[11px] text-muted-foreground/70">
+                {t('collections.empty')}
+              </p>
+            ) : (
+              <div className="space-y-0.5">
+                {collections.map((col) => {
+                  const active = activeSection === 'collection' && selectedCollectionId === col.id;
+                  return (
+                    <div
+                      key={col.id}
+                      className={cn(
+                        'group flex h-[30px] items-center justify-between rounded-full px-2.5 text-[12.5px] transition-colors',
+                        active
+                          ? 'dt-linear-pill-active font-medium'
+                          : 'text-foreground/75 hover:bg-[var(--cb-s3-hover)] hover:text-foreground',
+                      )}
                     >
-                      <Folder
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: col.color ?? undefined }}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate">{col.name}</span>
-                    </button>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {col.itemCount}
-                      </span>
                       <button
                         type="button"
-                        aria-label={t('actions.deleteForever')}
-                        onClick={() => setDeleteTarget(col)}
-                        className="hidden rounded p-0.5 text-muted-foreground hover:text-destructive group-hover:inline-flex"
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                        onClick={() => onSelectSection('collection', col.id)}
                       >
-                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: col.color ?? '#8e9299' }}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{col.name}</span>
                       </button>
+                      <div className="flex items-center gap-1">
+                        <span className="text-[11px] text-muted-foreground tabular-nums group-hover:hidden">
+                          {col.itemCount}
+                        </span>
+                        <ActionTooltip label={t('actions.deleteForever')}>
+                          <button
+                            type="button"
+                            aria-label={t('actions.deleteForever')}
+                            onClick={() => setDeleteTarget(col)}
+                            className="hidden h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--cb-s3)] hover:text-rose-500 group-hover:inline-flex"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </ActionTooltip>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {tags.length > 0 ? (
-          <div className="mt-5">
-            <div className="mb-1.5 flex items-center justify-between px-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {t('inspector.tagsLabel')}
-              </span>
-              {activeTag !== 'all' ? (
-                <button
-                  type="button"
-                  onClick={() => onSelectTag('all')}
-                  className="text-[11px] text-primary hover:underline"
-                >
-                  {t('filters.allTags')}
-                </button>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap gap-1 px-1.5">
-              {tags.slice(0, 18).map((tg) => (
-                <button
-                  key={tg.name}
-                  type="button"
-                  onClick={() => onSelectTag(activeTag === tg.name ? 'all' : tg.name)}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] transition-colors',
-                    activeTag === tg.name
-                      ? 'border-primary bg-primary/12 text-primary'
-                      : 'border-border bg-background/60 text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Tag className="h-2.5 w-2.5" aria-hidden="true" />
-                  <span>{tg.name}</span>
-                  <span className="opacity-70 tabular-nums">{tg.itemCount}</span>
-                </button>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        ) : null}
-      </ScrollArea>
+
+          {tags.length > 0 ? (
+            <div className="mt-5 pb-6">
+              <div className="mb-1 flex items-center justify-between px-2.5">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  {t('inspector.tagsLabel')}
+                </span>
+                {activeTag !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectTag('all')}
+                    className="text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    {t('filters.allTags')}
+                  </button>
+                ) : null}
+              </div>
+              <div className="space-y-0.5">
+                {visibleTags.map((tg) => {
+                  const active = activeTag === tg.name;
+                  return (
+                    <button
+                      key={tg.name}
+                      type="button"
+                      onClick={() => onSelectTag(active ? 'all' : tg.name)}
+                      className={cn(
+                        'flex h-7 w-full items-center justify-between rounded-full px-2.5 text-left text-[12px] transition-colors',
+                        active
+                          ? 'dt-linear-pill-active font-medium'
+                          : 'text-foreground/75 hover:bg-[var(--cb-s3-hover)] hover:text-foreground',
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Hash
+                          className="h-3 w-3 shrink-0 text-muted-foreground/80"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{tg.name}</span>
+                      </span>
+                      <span className="ml-2 text-[11px] text-muted-foreground tabular-nums">
+                        {tg.itemCount}
+                      </span>
+                    </button>
+                  );
+                })}
+                {hiddenTagCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTagsExpanded((v) => !v)}
+                    className="flex h-7 w-full items-center rounded-full px-2.5 text-left text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    {tagsExpanded
+                      ? t('filters.showLessTags')
+                      : t('filters.showMoreTags', { count: hiddenTagCount })}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </ScrollArea>
+      </div>
+
+      <div
+        className="dt-linear-fade-s0 pointer-events-none absolute inset-x-0 bottom-0 h-7"
+        aria-hidden="true"
+      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogPopup className="max-w-md">
@@ -252,8 +309,8 @@ export function ClipboardSidebar({
                     aria-label={c}
                     onClick={() => setColColor(c)}
                     className={cn(
-                      'h-6 w-6 rounded-full border-2',
-                      colColor === c ? 'border-foreground scale-110' : 'border-transparent',
+                      'h-5 w-5 rounded-full border-2 transition-transform',
+                      colColor === c ? 'scale-110 border-foreground' : 'border-transparent',
                     )}
                     style={{ backgroundColor: c }}
                   />
@@ -291,7 +348,7 @@ export function ClipboardSidebar({
                 }
               }}
             >
-              {t('actions.restore')}
+              {t('collections.keepItems')}
             </Button>
             <Button
               variant="destructive"

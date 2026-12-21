@@ -343,6 +343,17 @@ pub fn clipboard_convert_image(
 }
 
 #[tauri::command]
+pub fn clipboard_copy_resized_image(
+    window: WebviewWindow,
+    state: State<'_, ClipboardModuleState>,
+    id: String,
+    max_width: u32,
+) -> AppResult<()> {
+    ensure_clipboard_ipc_caller(&window)?;
+    state.copy_resized_image(&id, max_width)
+}
+
+#[tauri::command]
 pub fn clipboard_save_image_with_dialog(
     window: WebviewWindow,
     state: State<'_, ClipboardModuleState>,
@@ -390,6 +401,16 @@ pub fn clipboard_set_paste_queue(
 ) -> AppResult<Vec<PasteQueueEntryDto>> {
     ensure_clipboard_ipc_caller(&window)?;
     state.set_paste_queue_from_items(ids)
+}
+
+#[tauri::command]
+pub fn clipboard_set_paste_queue_texts(
+    window: WebviewWindow,
+    state: State<'_, ClipboardModuleState>,
+    texts: Vec<String>,
+) -> AppResult<Vec<PasteQueueEntryDto>> {
+    ensure_clipboard_ipc_caller(&window)?;
+    state.set_paste_queue_from_texts(texts)
 }
 
 #[tauri::command]

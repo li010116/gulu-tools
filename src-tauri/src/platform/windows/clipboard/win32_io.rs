@@ -410,7 +410,10 @@ mod imp {
         // Fill byte lengths for tracked core formats only (avoid forcing delayed rendering on exotic private formats).
         for fmt in &mut formats {
             if fmt.format_id == CF_UNICODETEXT_ID {
-                fmt.byte_len = plain_text.as_ref().map(|t| t.len() * 2).unwrap_or(0);
+                fmt.byte_len = plain_text
+                    .as_ref()
+                    .map(|t| t.encode_utf16().count() * 2)
+                    .unwrap_or(0);
             } else if Some(fmt.format_id) == html_fmt {
                 fmt.byte_len = parsed_html
                     .as_ref()

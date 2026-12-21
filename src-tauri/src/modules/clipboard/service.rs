@@ -185,6 +185,7 @@ impl ClipboardModuleState {
         let handle = thread::Builder::new()
             .name("clipboard-worker".to_string())
             .spawn(move || {
+                let mut last_full_cleanup = std::time::Instant::now();
                 while !stop_flag.load(Ordering::SeqCst) {
                     match rx.recv_timeout(Duration::from_secs(10)) {
                         Ok(signal) => {
@@ -194,7 +195,11 @@ impl ClipboardModuleState {
                             Self::handle_listener_signal(&inner_arc, &storage_opt, signal);
                         }
                         Err(RecvTimeoutError::Timeout) => {
-                            Self::handle_periodic_maintenance(&inner_arc, &storage_opt);
+                            let run_full = last_full_cleanup.elapsed() >= Duration::from_secs(300);
+                            Self::handle_periodic_maintenance(&inner_arc, &storage_opt, run_full);
+                            if run_full {
+                                last_full_cleanup = std::time::Instant::now();
+                            }
                         }
                         Err(RecvTimeoutError::Disconnected) => break,
                     }
@@ -210,6 +215,7 @@ impl ClipboardModuleState {
     fn handle_periodic_maintenance(
         inner_arc: &Arc<Mutex<ClipboardRuntimeInner>>,
         storage_opt: &Option<Arc<ClipboardStorage>>,
+        run_full_cleanup: bool,
     ) {
         let now_ms = current_now_ms();
         let (expired_privacy, settings_copy, app_opt) = {
@@ -233,30 +239,37 @@ impl ClipboardModuleState {
             (changed, guard.settings.clone(), guard.app.clone())
         };
 
-        if let Some(ref st) = storage_opt {
-            if let Ok(removed) = st.run_retention_and_capacity_cleanup(
-                now_ms,
-                settings_copy.max_items,
-                settings_copy.retention_days,
-                settings_copy.trash_retention_days,
-                settings_copy.max_total_mb,
-                settings_copy.auto_cleanup_enabled,
-            ) {
-                if removed > 0 || expired_privacy {
-                    if let Some(ref app) = app_opt {
-                        Self::emit_changed_internal(
-                            app,
-                            inner_arc,
-                            storage_opt,
-                            "maintenance",
-                            None,
-                        );
-                    }
-                }
+        let removed = if let Some(ref st) = storage_opt {
+            if run_full_cleanup {
+                st.run_retention_and_capacity_cleanup(
+                    now_ms,
+                    settings_copy.max_items,
+                    settings_copy.retention_days,
+                    settings_copy.trash_retention_days,
+                    settings_copy.max_total_mb,
+                    settings_copy.auto_cleanup_enabled,
+                )
+                .unwrap_or(0)
+            } else {
+                st.delete_expired_only(now_ms).unwrap_or(0)
             }
-        } else if expired_privacy {
+        } else {
+            0
+        };
+
+        if removed > 0 || expired_privacy {
             if let Some(ref app) = app_opt {
-                Self::emit_changed_internal(app, inner_arc, storage_opt, "privacyExpired", None);
+                Self::emit_changed_internal(
+                    app,
+                    inner_arc,
+                    storage_opt,
+                    if expired_privacy && removed == 0 {
+                        "privacyExpired"
+                    } else {
+                        "maintenance"
+                    },
+                    None,
+                );
             }
         }
     }
@@ -411,25 +424,41 @@ impl ClipboardModuleState {
                     return;
                 }
 
-                if let Ok(Some(item_id)) = Self::ingest_snapshot(storage, &settings, &snapshot) {
-                    if let Ok(mut guard) = inner_arc.lock() {
-                        guard.monitor_state.0 = MonitorState::Monitoring;
-                        guard.last_captured_at_ms = Some(snapshot.captured_at_ms);
-                        guard.last_excluded_reason = None;
-                        guard.last_error = None;
+                match Self::ingest_snapshot(storage, &settings, &snapshot) {
+                    Ok(Some(item_id)) => {
+                        if let Ok(mut guard) = inner_arc.lock() {
+                            guard.monitor_state.0 = MonitorState::Monitoring;
+                            guard.last_captured_at_ms = Some(snapshot.captured_at_ms);
+                            guard.last_excluded_reason = None;
+                            guard.last_error = None;
+                        }
+                        if let Some(ref app) = app_opt {
+                            Self::emit_changed_internal(
+                                app,
+                                inner_arc,
+                                storage_opt,
+                                "captured",
+                                Some(item_id),
+                            );
+                            crate::core::tray::refresh_tray_menu(app);
+                        }
                     }
-                    if let Some(ref app) = app_opt {
-                        Self::emit_changed_internal(
-                            app,
-                            inner_arc,
-                            storage_opt,
-                            "captured",
-                            Some(item_id),
+                    Ok(None) => {
+                        if let Ok(mut guard) = inner_arc.lock() {
+                            guard.monitor_state.0 = MonitorState::Monitoring;
+                        }
+                    }
+                    Err(err) => {
+                        log_event(
+                            LogLevel::Warn,
+                            "modules::clipboard",
+                            &format!("Failed to ingest clipboard snapshot: {err}"),
                         );
-                        crate::core::tray::refresh_tray_menu(app);
+                        if let Ok(mut guard) = inner_arc.lock() {
+                            guard.monitor_state.0 = MonitorState::Monitoring;
+                            guard.last_error = Some("clipboardIngestFailed".to_string());
+                        }
                     }
-                } else if let Ok(mut guard) = inner_arc.lock() {
-                    guard.monitor_state.0 = MonitorState::Monitoring;
                 }
             }
         }
@@ -662,26 +691,29 @@ impl ClipboardModuleState {
 
     fn build_status_snapshot(
         inner: &ClipboardRuntimeInner,
-        storage_opt: &Option<Arc<ClipboardStorage>>,
+        counts: &crate::modules::clipboard::storage::ClipboardStatusCounts,
     ) -> ClipboardStatusDto {
-        let stats = storage_opt.as_ref().and_then(|s| s.stats_summary().ok());
         ClipboardStatusDto {
             monitor_state: inner.monitor_state.0,
             consent_accepted: inner.settings.consent_accepted,
             history_enabled: inner.settings.history_enabled,
             privacy_mode_until_ms: inner.privacy_mode_until_ms,
-            total_items: stats.as_ref().map(|s| s.total_items).unwrap_or(0),
-            active_items: stats.as_ref().map(|s| s.active_items).unwrap_or(0),
-            favorite_items: stats.as_ref().map(|s| s.favorite_items).unwrap_or(0),
-            pinned_items: stats.as_ref().map(|s| s.pinned_items).unwrap_or(0),
-            trash_items: stats.as_ref().map(|s| s.trash_items).unwrap_or(0),
-            snippet_count: stats.as_ref().map(|s| s.snippet_count).unwrap_or(0),
+            total_items: counts.total_items,
+            active_items: counts.active_items,
+            favorite_items: counts.favorite_items,
+            pinned_items: counts.pinned_items,
+            trash_items: counts.trash_items,
+            snippet_count: counts.snippet_count,
             last_sequence_number: inner.last_sequence_number,
             last_captured_at_ms: inner.last_captured_at_ms,
             last_excluded_reason: inner.last_excluded_reason.clone(),
             last_error: inner.last_error.clone(),
             queue_count: inner.paste_queue.len(),
             has_previous_clipboard: inner.previous_clipboard.is_some(),
+            target_process_name: inner
+                .target_window
+                .as_ref()
+                .and_then(|t| t.process_name.clone()),
         }
     }
 
@@ -692,10 +724,15 @@ impl ClipboardModuleState {
         reason: &str,
         item_id: Option<String>,
     ) {
+        // Compute lightweight SQL counts outside the runtime mutex lock.
+        let counts = storage_opt
+            .as_ref()
+            .and_then(|s| s.stats_counts().ok())
+            .unwrap_or_default();
         let Ok(guard) = inner_arc.lock() else {
             return;
         };
-        let status = Self::build_status_snapshot(&guard, storage_opt);
+        let status = Self::build_status_snapshot(&guard, &counts);
         drop(guard);
         let payload = ClipboardChangedEventDto {
             reason: reason.to_string(),
@@ -717,13 +754,13 @@ impl ClipboardModuleState {
 
     pub fn tray_summary(&self) -> (MonitorState, bool, usize, bool) {
         let st_opt = self.storage.lock().ok().and_then(|g| g.clone());
+        let count = st_opt
+            .and_then(|s| s.stats_counts().ok())
+            .map(|s| s.active_items)
+            .unwrap_or(0);
         let Ok(guard) = self.inner.lock() else {
             return (MonitorState::Disabled, false, 0, false);
         };
-        let count = st_opt
-            .and_then(|s| s.stats_summary().ok())
-            .map(|s| s.active_items)
-            .unwrap_or(0);
         let privacy_on = guard
             .privacy_mode_until_ms
             .map(|u| u > current_now_ms())
@@ -738,11 +775,15 @@ impl ClipboardModuleState {
 
     pub fn get_status(&self) -> AppResult<ClipboardStatusDto> {
         let st_opt = self.storage.lock().ok().and_then(|g| g.clone());
+        let counts = st_opt
+            .as_ref()
+            .and_then(|s| s.stats_counts().ok())
+            .unwrap_or_default();
         let guard = self
             .inner
             .lock()
             .map_err(|_| AppError::new(ErrorCode::InternalError))?;
-        Ok(Self::build_status_snapshot(&guard, &st_opt))
+        Ok(Self::build_status_snapshot(&guard, &counts))
     }
 
     pub fn get_settings(&self) -> AppResult<ClipboardSettingsDto> {
@@ -1268,6 +1309,28 @@ impl ClipboardModuleState {
         }
     }
 
+    pub fn copy_resized_image(&self, id: &str, max_width: u32) -> AppResult<()> {
+        let st = self.storage()?;
+        let png_bytes = st
+            .load_item_raw_image_bytes(id)?
+            .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
+        let target_w = max_width.clamp(32, 4096);
+        let resized_png = resize_png_to_width(&png_bytes, target_w).unwrap_or(png_bytes);
+        let payload = ClipboardWritePayload {
+            plain_text: None,
+            html_raw: None,
+            rtf_raw: None,
+            png_bytes: Some(resized_png),
+            file_paths: Vec::new(),
+            internal_marker: format!("dt:resize:{}", generate_uuid_v4()),
+            mark_sensitive_privacy: false,
+        };
+        self.write_with_self_marker(&payload)?;
+        st.record_item_paste(id, current_now_ms())?;
+        self.emit_changed("copied", Some(id.to_string()));
+        Ok(())
+    }
+
     pub fn save_image_to_file(&self, id: &str, dest_path: &Path) -> AppResult<()> {
         let st = self.storage()?;
         let png_bytes = st
@@ -1325,6 +1388,35 @@ impl ClipboardModuleState {
                     position: pos,
                 });
             }
+        }
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        guard.paste_queue = entries.clone();
+        drop(guard);
+        self.emit_changed("queueUpdated", None);
+        Ok(entries)
+    }
+
+    pub fn set_paste_queue_from_texts(
+        &self,
+        texts: Vec<String>,
+    ) -> AppResult<Vec<PasteQueueEntryDto>> {
+        let mut entries = Vec::new();
+        for (pos, raw) in texts.into_iter().take(500).enumerate() {
+            if raw.is_empty() {
+                continue;
+            }
+            let preview = build_preview_text(&raw, 120);
+            entries.push(PasteQueueEntryDto {
+                id: generate_uuid_v4(),
+                item_id: None,
+                label: format!("#{}", pos + 1),
+                preview,
+                text_content: Some(raw),
+                position: pos,
+            });
         }
         let mut guard = self
             .inner
@@ -1411,27 +1503,48 @@ pub fn render_snippet_template(
     let time_str = format!("{hh:02}:{mm:02}:{ss:02}");
     let datetime_str = format!("{date_str}T{time_str}Z");
 
-    let mut out = template
-        .replace("{{date}}", &date_str)
-        .replace("{{time}}", &time_str)
-        .replace("{{datetime}}", &datetime_str);
+    let mut cached_clipboard: Option<String> = None;
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
 
-    while out.contains("{{uuid}}") {
-        out = out.replacen("{{uuid}}", &generate_uuid_v4(), 1);
+    // Single-pass token replacement so user vars cannot rewrite substituted {{clipboard}} content.
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            rest = "";
+            break;
+        };
+        let raw_key = &after[..end];
+        let key = raw_key.trim();
+        match key {
+            "date" => out.push_str(&date_str),
+            "time" => out.push_str(&time_str),
+            "datetime" => out.push_str(&datetime_str),
+            "uuid" => out.push_str(&generate_uuid_v4()),
+            "clipboard" => {
+                let clip = cached_clipboard.get_or_insert_with(|| {
+                    win32_io::read_clipboard_snapshot()
+                        .ok()
+                        .and_then(|s| s.plain_text)
+                        .unwrap_or_default()
+                });
+                out.push_str(clip);
+            }
+            _ => {
+                if let Some(val) = user_vars.get(key) {
+                    out.push_str(val);
+                } else {
+                    out.push_str("{{");
+                    out.push_str(raw_key);
+                    out.push_str("}}");
+                }
+            }
+        }
+        rest = &after[end + 2..];
     }
-
-    if out.contains("{{clipboard}}") {
-        let current_clip = win32_io::read_clipboard_snapshot()
-            .ok()
-            .and_then(|s| s.plain_text)
-            .unwrap_or_default();
-        out = out.replace("{{clipboard}}", &current_clip);
-    }
-
-    for (k, v) in user_vars {
-        let token = format!("{{{{{k}}}}}");
-        out = out.replace(&token, v);
-    }
+    out.push_str(rest);
     out
 }
 
@@ -1540,6 +1653,15 @@ mod tests {
         assert!(out.starts_with("deploy staging on "));
         assert!(!out.contains("{{date}}"));
         assert!(!out.contains("{{uuid}}"));
+    }
+
+    #[test]
+    fn snippet_template_does_not_re_expand_injected_values() {
+        let mut vars = HashMap::new();
+        vars.insert("a".to_string(), "{{b}}".to_string());
+        vars.insert("b".to_string(), "should-not-appear".to_string());
+        let out = render_snippet_template("{{a}} / {{b}} / {{unknown}}", &vars);
+        assert_eq!(out, "{{b}} / should-not-appear / {{unknown}}");
     }
 
     #[test]

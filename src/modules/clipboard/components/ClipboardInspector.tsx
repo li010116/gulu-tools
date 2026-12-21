@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   FolderOpen,
+  Hash,
   Lock,
   Pin,
   Save,
@@ -15,11 +16,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, KeyValueList } from '@/components/data-display';
 import { CodeEditor, ConfigDiffViewer } from '@/components/editors';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,18 +31,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { toastManager } from '@/components/ui/toast';
 import { formatDateTime, formatFileSize } from '@/i18n/formatters';
 import type { ClipboardItemDetailDto, CollectionDto, TransformSpecDto } from '@/shared/ipc';
+import { cn } from '@/shared/utils';
 import { clipboardService } from '../services/clipboardService';
 import {
+  extractSafeColorValue,
+  getContentKindDotColor,
   getSensitiveKindLabelKey,
   isEditableTextItem,
+  isSafeHttpUrl,
   mapContentKindToMonacoLanguage,
+  sanitizeHtmlForStaticPreview,
   type ClipboardInspectorTab,
 } from '../types/clipboardTypes';
+import { ActionTooltip } from './ActionTooltip';
+import { TextSplitterPanel } from './TextSplitterPanel';
 
 interface ClipboardInspectorProps {
   readonly detail: ClipboardItemDetailDto | null;
@@ -66,24 +72,17 @@ interface ClipboardInspectorProps {
   readonly onSaveEditedText: (id: string, text: string, saveAsNew: boolean) => Promise<void>;
   readonly onCopyTransformedText: (text: string) => Promise<void>;
   readonly onSaveTransformedAsNew: (text: string) => Promise<void>;
-}
-
-function sanitizeHtmlForStaticPreview(raw: string): string {
-  return raw
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<object[\s\S]*?>[\s\S]*?<\/object>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(['"])[\s\S]*?\1/gi, '')
-    .replace(/\s(src|href)\s*=\s*(['"])\s*(https?:|javascript:|data:)[^'"]*\2/gi, '');
+  readonly onPasteSplitText: (text: string) => Promise<void>;
+  readonly onQueueSplitTexts: (texts: readonly string[]) => Promise<void>;
 }
 
 export function ClipboardInspector(props: ClipboardInspectorProps): ReactElement {
   const { t } = useTranslation(['clipboard', 'common']);
   if (!props.detail) {
     return (
-      <div className="flex flex-1 items-center justify-center border-l border-border bg-card/20 p-6">
+      <div className="flex flex-1 items-center justify-center border-l border-[var(--cb-hairline)] bg-[var(--cb-s1)] p-6">
         <EmptyState
-          icon={<Clipboard className="h-8 w-8 text-muted-foreground" aria-hidden="true" />}
+          icon={<Clipboard className="h-7 w-7 text-muted-foreground/70" aria-hidden="true" />}
           title={t('moduleTitle')}
           description={props.loading ? t('states.reading') : t('inspector.selectPrompt')}
         />
@@ -103,7 +102,7 @@ interface ClipboardInspectorBodyProps extends Omit<ClipboardInspectorProps, 'det
   readonly detail: ClipboardItemDetailDto;
 }
 
-function ClipboardInspectorBody({
+export function ClipboardInspectorBody({
   detail,
   activeTab,
   revealSensitive,
@@ -120,6 +119,8 @@ function ClipboardInspectorBody({
   onSaveEditedText,
   onCopyTransformedText,
   onSaveTransformedAsNew,
+  onPasteSplitText,
+  onQueueSplitTexts,
 }: ClipboardInspectorBodyProps): ReactElement {
   const { t, i18n } = useTranslation(['clipboard', 'common']);
 
@@ -134,6 +135,9 @@ function ClipboardInspectorBody({
   const [paramB, setParamB] = useState('');
   const [transformOutput, setTransformOutput] = useState<string | null>(null);
   const [metaSaved, setMetaSaved] = useState(false);
+  const metaSavedTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(metaSavedTimerRef.current), []);
 
   const activeTransformSpec = useMemo(
     () => transforms.find((x) => x.id === selectedTransformId),
@@ -143,6 +147,27 @@ function ClipboardInspectorBody({
   const { summary } = detail;
   const editable = isEditableTextItem(summary);
   const maskedLocked = summary.isSensitive && !revealSensitive;
+  const effectiveTab: ClipboardInspectorTab =
+    (!editable || maskedLocked) &&
+    (activeTab === 'edit' || activeTab === 'diff' || activeTab === 'split')
+      ? 'preview'
+      : activeTab;
+  const safeColor = summary.contentKind === 'color' ? extractSafeColorValue(originalText) : null;
+  const safeUrl = summary.contentKind === 'url' && isSafeHttpUrl(originalText);
+  const dotColor = getContentKindDotColor(summary);
+
+  const availableTabs: readonly { id: ClipboardInspectorTab; label: string }[] = [
+    { id: 'preview', label: t('inspector.tabs.preview') },
+    ...(editable && !maskedLocked
+      ? [
+          { id: 'edit' as const, label: t('inspector.tabs.edit') },
+          { id: 'diff' as const, label: t('inspector.tabs.diff') },
+          { id: 'split' as const, label: t('inspector.tabs.split') },
+        ]
+      : []),
+    { id: 'formats', label: t('inspector.tabs.formats') },
+    { id: 'meta', label: t('inspector.tabs.meta') },
+  ];
 
   const handleRunTransform = async (mode: 'preview' | 'copy' | 'save'): Promise<void> => {
     try {
@@ -172,15 +197,19 @@ function ClipboardInspectorBody({
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    await onUpdateTagsAndNotes(summary.id, parsedTags, notesText);
-    setMetaSaved(true);
-    window.setTimeout(() => setMetaSaved(false), 1800);
+    try {
+      await onUpdateTagsAndNotes(summary.id, parsedTags, notesText);
+      setMetaSaved(true);
+      window.clearTimeout(metaSavedTimerRef.current);
+      metaSavedTimerRef.current = window.setTimeout(() => setMetaSaved(false), 1800);
+    } catch {
+      toastManager.add({ type: 'error', title: t('errors.writeClipboardFailed') });
+    }
   };
 
-  const handleCopyResizedImage = async (maxWidth?: number): Promise<void> => {
+  const handleCopyResizedImage = async (maxWidth: number): Promise<void> => {
     try {
-      await clipboardService.convertImage(summary.id, 'png', maxWidth);
-      await clipboardService.pasteItem(summary.id, 'copyOnly');
+      await clipboardService.copyResizedImage(summary.id, maxWidth);
       toastManager.add({ type: 'success', title: t('actions.copyToClipboard') });
     } catch {
       toastManager.add({ type: 'error', title: t('errors.writeClipboardFailed') });
@@ -210,16 +239,28 @@ function ClipboardInspectorBody({
 
   return (
     <section
-      className="flex min-w-0 flex-1 flex-col border-l border-border bg-card/20"
+      className="flex min-w-0 flex-1 flex-col border-l border-[var(--cb-hairline)] bg-[var(--cb-s1)]"
       data-testid="clipboard-inspector"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{t(`kinds.${summary.contentKind}`)}</Badge>
-          {summary.sourceAppName ? (
-            <Badge variant="secondary">{summary.sourceAppName}</Badge>
-          ) : null}
-          <span className="text-xs text-muted-foreground tabular-nums">
+      <div className="shrink-0 space-y-2.5 px-4 pb-2 pt-3">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: dotColor }}
+              aria-hidden="true"
+            />
+            <span className="font-medium text-foreground">{t(`kinds.${summary.contentKind}`)}</span>
+            {summary.sourceAppName ? (
+              <>
+                <span className="text-muted-foreground" aria-hidden="true">
+                  ·
+                </span>
+                <span className="truncate text-muted-foreground">{summary.sourceAppName}</span>
+              </>
+            ) : null}
+          </div>
+          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
             {t('inspector.charLineStats', {
               chars: summary.charCount,
               lines: summary.lineCount,
@@ -228,46 +269,30 @@ function ClipboardInspectorBody({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button size="xs" variant="default" onClick={() => onPaste(summary.id, false)}>
-            <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('actions.pasteToTarget')}
-          </Button>
-          <Button size="xs" variant="outline" onClick={() => onCopy(summary.id)}>
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('actions.copyToClipboard')}
-          </Button>
-          {summary.hasHtml || summary.hasRtf ? (
-            <Button size="xs" variant="ghost" onClick={() => onPaste(summary.id, true)}>
-              {t('actions.pastePlainText')}
-            </Button>
-          ) : null}
-          <Button
-            size="xs"
-            variant={summary.isPinned ? 'secondary' : 'ghost'}
-            onClick={() => onTogglePin(summary.id, !summary.isPinned)}
-          >
-            <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
-          <Button
-            size="xs"
-            variant={summary.isFavorite ? 'secondary' : 'ghost'}
-            onClick={() => onToggleFavorite(summary.id, !summary.isFavorite)}
-          >
-            <Star
-              className={
-                summary.isFavorite ? 'h-3.5 w-3.5 fill-amber-400 text-amber-500' : 'h-3.5 w-3.5'
-              }
-              aria-hidden="true"
-            />
-          </Button>
+        <div className="dt-scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {availableTabs.map((tab) => {
+            const active = effectiveTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                className={cn(
+                  'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                  active ? 'dt-linear-pill-active' : 'dt-linear-pill-idle',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {summary.isSensitive ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/8 px-4 py-2 text-xs">
+        <div className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs">
           <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
-            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               <strong>{t('sensitive.bannerTitle')}:</strong>{' '}
               {t('sensitive.bannerDesc', {
@@ -275,421 +300,559 @@ function ClipboardInspectorBody({
               })}
             </span>
           </div>
-          <Button size="xs" variant="outline" onClick={onToggleRevealSensitive}>
+          <button
+            type="button"
+            onClick={onToggleRevealSensitive}
+            className="dt-linear-pill-idle inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-foreground"
+          >
             {revealSensitive ? (
               <>
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <EyeOff className="h-3 w-3" aria-hidden="true" />
                 {t('actions.hideSensitive')}
               </>
             ) : (
               <>
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <Eye className="h-3 w-3" aria-hidden="true" />
                 {t('actions.revealSensitive')}
               </>
             )}
-          </Button>
+          </button>
         </div>
       ) : null}
 
-      <div className="border-b border-border px-4 py-1.5">
-        <Tabs value={activeTab} onValueChange={(v) => onTabChange(v as ClipboardInspectorTab)}>
-          <TabsList variant="underline">
-            <TabsTab value="preview">{t('inspector.tabs.preview')}</TabsTab>
-            {editable && !maskedLocked ? (
-              <>
-                <TabsTab value="edit">{t('inspector.tabs.edit')}</TabsTab>
-                <TabsTab value="diff">{t('inspector.tabs.diff')}</TabsTab>
-              </>
-            ) : null}
-            <TabsTab value="formats">{t('inspector.tabs.formats')}</TabsTab>
-            <TabsTab value="meta">{t('inspector.tabs.meta')}</TabsTab>
-          </TabsList>
-        </Tabs>
-      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <ScrollArea className="h-full px-4 pb-4 pt-1">
+          {effectiveTab === 'preview' ? (
+            <div className="space-y-3.5">
+              {maskedLocked ? (
+                <div className="rounded-xl bg-[var(--cb-s2)] p-8 text-center shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                  <Lock className="mx-auto mb-2 h-5 w-5 text-amber-500" aria-hidden="true" />
+                  <p className="font-mono text-xs text-foreground">{summary.previewText}</p>
+                </div>
+              ) : null}
 
-      <ScrollArea className="flex-1 p-4">
-        {activeTab === 'preview' ? (
-          <div className="space-y-4">
-            {maskedLocked ? (
-              <div className="rounded-lg border border-dashed border-amber-500/40 bg-muted/40 p-6 text-center">
-                <Lock className="mx-auto mb-2 h-6 w-6 text-amber-500" aria-hidden="true" />
-                <p className="font-mono text-sm text-foreground">{summary.previewText}</p>
-              </div>
-            ) : null}
+              {!maskedLocked && safeColor ? (
+                <div className="flex items-center gap-4 rounded-xl bg-[var(--cb-s2)] p-4 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                  <div
+                    className="h-12 w-12 rounded-xl shadow-[inset_0_0_0_1px_var(--cb-hairline)]"
+                    style={{ backgroundColor: safeColor }}
+                  />
+                  <div className="font-mono text-sm font-semibold text-foreground">{safeColor}</div>
+                </div>
+              ) : null}
 
-            {!maskedLocked && summary.contentKind === 'color' ? (
-              <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4">
-                <div
-                  className="h-14 w-14 rounded-lg border border-border shadow-inner"
-                  style={{ backgroundColor: originalText.trim() }}
-                />
-                <div className="font-mono text-base font-semibold">{originalText.trim()}</div>
-              </div>
-            ) : null}
-
-            {!maskedLocked && detail.imageDataUrl ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {summary.imageWidth} × {summary.imageHeight}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => setImageZoom((z) => Math.max(0.25, z - 0.25))}
-                    >
-                      <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                    <span className="text-xs tabular-nums">{Math.round(imageZoom * 100)}%</span>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => setImageZoom((z) => Math.min(3, z + 0.25))}
-                    >
-                      <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                    <Button size="xs" variant="outline" onClick={() => void handleSaveImage()}>
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('actions.saveImage')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => void handleCopyImageBase64()}
-                    >
-                      {t('actions.copyImageBase64')}
-                    </Button>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => void handleCopyResizedImage(800)}
-                    >
-                      {t('actions.copyResizedImage')} (800px)
-                    </Button>
+              {!maskedLocked && detail.imageDataUrl ? (
+                <div className="relative overflow-hidden rounded-xl bg-[var(--cb-s2)] shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                  <div className="pointer-events-none absolute right-2.5 top-2.5 z-10">
+                    <div className="dt-material-acrylic pointer-events-auto flex items-center gap-1 rounded-full px-1.5 py-1 shadow-sm">
+                      <span className="px-1.5 text-[10.5px] text-muted-foreground tabular-nums">
+                        {summary.imageWidth}×{summary.imageHeight}
+                      </span>
+                      <span className="h-3 w-px bg-[var(--cb-hairline)]" aria-hidden="true" />
+                      <ActionTooltip label={t('inspector.zoomOut')}>
+                        <button
+                          type="button"
+                          aria-label={t('inspector.zoomOut')}
+                          onClick={() => setImageZoom((z) => Math.max(0.25, z - 0.25))}
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-foreground/80 hover:bg-[var(--cb-s3)] hover:text-foreground"
+                        >
+                          <ZoomOut className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </ActionTooltip>
+                      <span className="min-w-[34px] text-center text-[10.5px] text-foreground tabular-nums">
+                        {Math.round(imageZoom * 100)}%
+                      </span>
+                      <ActionTooltip label={t('inspector.zoomIn')}>
+                        <button
+                          type="button"
+                          aria-label={t('inspector.zoomIn')}
+                          onClick={() => setImageZoom((z) => Math.min(3, z + 0.25))}
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-foreground/80 hover:bg-[var(--cb-s3)] hover:text-foreground"
+                        >
+                          <ZoomIn className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </ActionTooltip>
+                      <span className="h-3 w-px bg-[var(--cb-hairline)]" aria-hidden="true" />
+                      <ActionTooltip label={t('actions.saveImage')}>
+                        <button
+                          type="button"
+                          aria-label={t('actions.saveImage')}
+                          onClick={() => void handleSaveImage()}
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-foreground/80 hover:bg-[var(--cb-s3)] hover:text-foreground"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </ActionTooltip>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyImageBase64()}
+                        className="inline-flex h-6 items-center rounded-full px-2 text-[10.5px] text-foreground/85 hover:bg-[var(--cb-s3)] hover:text-foreground"
+                      >
+                        Base64
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyResizedImage(800)}
+                        className="inline-flex h-6 items-center rounded-full px-2 text-[10.5px] text-foreground/85 hover:bg-[var(--cb-s3)] hover:text-foreground"
+                      >
+                        800px
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex max-h-[440px] min-h-[180px] overflow-auto px-5 pb-5 pt-14">
+                    <img
+                      src={detail.imageDataUrl}
+                      alt={summary.previewText}
+                      style={{ width: `${Math.round(imageZoom * 100)}%` }}
+                      className="m-auto max-w-none rounded-lg transition-[width]"
+                    />
                   </div>
                 </div>
-                <div className="flex max-h-[420px] items-center justify-center overflow-auto rounded-lg border border-border bg-muted/40 p-4">
-                  <img
-                    src={detail.imageDataUrl}
-                    alt={summary.previewText}
-                    style={{ transform: `scale(${imageZoom})`, transformOrigin: 'center' }}
-                    className="max-w-full rounded transition-transform"
+              ) : null}
+
+              {!maskedLocked && detail.files.length > 0 ? (
+                <div className="space-y-2 rounded-xl bg-[var(--cb-s2)] p-3 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[11.5px] font-medium text-muted-foreground">
+                      {t('scopes.files')} · {detail.files.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void clipboardService
+                          .pasteRawText(detail.files.map((f) => f.path).join('\n'), 'copyOnly')
+                          .then(() =>
+                            toastManager.add({
+                              type: 'success',
+                              title: t('actions.copyPaths'),
+                            }),
+                          )
+                          .catch(() =>
+                            toastManager.add({
+                              type: 'error',
+                              title: t('errors.writeClipboardFailed'),
+                            }),
+                          )
+                      }
+                      className="dt-linear-pill-idle inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px]"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      {t('actions.copyPaths')}
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {detail.files.map((f) => (
+                      <div
+                        key={f.path}
+                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-[var(--cb-s3-hover)]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-foreground">{f.name}</p>
+                          <p className="truncate font-mono text-[11px] text-muted-foreground">
+                            {f.path}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span
+                            className={cn(
+                              'text-[11px] tabular-nums',
+                              f.exists ? 'text-muted-foreground' : 'text-rose-500',
+                            )}
+                          >
+                            {f.exists
+                              ? f.sizeBytes != null
+                                ? formatFileSize(f.sizeBytes, i18n.language)
+                                : t('inspector.fileStatusAvailable')
+                              : t('inspector.fileStatusMissing')}
+                          </span>
+                          {f.exists ? (
+                            <ActionTooltip label={t('actions.openFileLocation')}>
+                              <button
+                                type="button"
+                                aria-label={t('actions.openFileLocation')}
+                                onClick={() =>
+                                  void clipboardService.openFileLocation(f.path).catch(() => {
+                                    toastManager.add({
+                                      type: 'error',
+                                      title: t('inspector.fileStatusMissing'),
+                                    });
+                                  })
+                                }
+                                className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--cb-s3)] hover:text-foreground"
+                              >
+                                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </ActionTooltip>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {!maskedLocked && detail.htmlFragment ? (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('inspector.htmlSafeNotice')}
+                  </p>
+                  <iframe
+                    title={t('inspector.tabs.preview')}
+                    sandbox=""
+                    srcDoc={`<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:13px;margin:10px;color:#1e293b;background:#ffffff;">${sanitizeHtmlForStaticPreview(detail.htmlFragment)}</body></html>`}
+                    className="h-44 w-full rounded-xl bg-white shadow-[inset_0_0_0_1px_var(--cb-hairline)]"
                   />
                 </div>
-              </div>
-            ) : null}
+              ) : null}
 
-            {!maskedLocked && detail.files.length > 0 ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {t('scopes.files')} ({detail.files.length})
-                  </span>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() =>
-                      void clipboardService.pasteRawText(
-                        detail.files.map((f) => f.path).join('\n'),
-                        'copyOnly',
-                      )
-                    }
-                  >
-                    <Copy className="h-3 w-3" aria-hidden="true" />
-                    {t('actions.copyPaths')}
-                  </Button>
-                </div>
-                <div className="divide-y divide-border rounded-lg border border-border bg-card">
-                  {detail.files.map((f) => (
-                    <div
-                      key={f.path}
-                      className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-foreground">{f.name}</p>
-                        <p className="truncate font-mono text-[11px] text-muted-foreground">
-                          {f.path}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant={f.exists ? 'outline' : 'destructive'}>
-                          {f.exists
-                            ? f.sizeBytes != null
-                              ? formatFileSize(f.sizeBytes, i18n.language)
-                              : t('inspector.fileStatusAvailable')
-                            : t('inspector.fileStatusMissing')}
-                        </Badge>
-                        {f.exists ? (
-                          <Button
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={t('actions.openFileLocation')}
-                            onClick={() => void clipboardService.openFileLocation(f.path)}
-                          >
-                            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+              {!maskedLocked && detail.rtfRaw && !detail.plainText ? (
+                <p className="text-[11px] text-muted-foreground">{t('inspector.rtfSafeNotice')}</p>
+              ) : null}
 
-            {!maskedLocked && detail.htmlFragment ? (
-              <div className="space-y-1.5">
-                <p className="text-[11px] text-muted-foreground">{t('inspector.htmlSafeNotice')}</p>
-                <iframe
-                  title={t('inspector.tabs.preview')}
-                  sandbox=""
-                  srcDoc={`<!doctype html><html><body style="font-family:system-ui,sans-serif;font-size:13px;margin:10px;color:#1e293b;background:#ffffff;">${sanitizeHtmlForStaticPreview(detail.htmlFragment)}</body></html>`}
-                  className="h-44 w-full rounded-lg border border-border bg-white"
-                />
-              </div>
-            ) : null}
+              {!maskedLocked && originalText ? (
+                <div className="space-y-3">
+                  <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--cb-s2)] p-4 font-mono text-xs leading-relaxed text-foreground shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                    {originalText}
+                  </pre>
 
-            {!maskedLocked && detail.rtfRaw && !detail.plainText ? (
-              <p className="text-[11px] text-muted-foreground">{t('inspector.rtfSafeNotice')}</p>
-            ) : null}
-
-            {!maskedLocked && originalText ? (
-              <div className="space-y-3">
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-3 font-mono text-xs leading-relaxed text-foreground">
-                  {originalText}
-                </pre>
-
-                {summary.contentKind === 'url' ? (
-                  <div className="flex items-center gap-2">
+                  {safeUrl ? (
                     <a
                       href={originalText.trim()}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      {originalText.trim()}
+                      <span className="truncate">{originalText.trim()}</span>
                     </a>
-                  </div>
-                ) : null}
+                  ) : null}
 
-                {transforms.length > 0 ? (
-                  <div className="space-y-2 rounded-lg border border-border bg-card/50 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-                        <Wand2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                        {t('transforms.title')}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Select
-                          value={selectedTransformId}
-                          onValueChange={(v) => setSelectedTransformId(v ?? 'case.upper')}
-                        >
-                          <SelectTrigger className="w-52">
-                            <SelectValue>
-                              {activeTransformSpec
-                                ? t(activeTransformSpec.titleKey as 'moduleTitle')
-                                : ''}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectPopup>
-                            {transforms.map((spec) => (
-                              <SelectItem key={spec.id} value={spec.id}>
-                                {t(spec.titleKey as 'moduleTitle')}
-                              </SelectItem>
-                            ))}
-                          </SelectPopup>
-                        </Select>
-                        <Button
-                          size="xs"
-                          variant="secondary"
-                          onClick={() => void handleRunTransform('preview')}
-                        >
-                          {t('inspector.tabs.preview')}
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() => void handleRunTransform('copy')}
-                        >
-                          {t('transforms.applyAndCopy')}
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="default"
-                          onClick={() => void handleRunTransform('save')}
-                        >
-                          {t('transforms.applyAndSave')}
-                        </Button>
+                  {transforms.length > 0 ? (
+                    <div className="space-y-2.5 rounded-xl bg-[var(--cb-s2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                          <Wand2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          {t('transforms.title')}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Select
+                            value={selectedTransformId}
+                            onValueChange={(v) => {
+                              setSelectedTransformId(v ?? 'case.upper');
+                              setTransformOutput(null);
+                            }}
+                          >
+                            <SelectTrigger className="h-7 w-48 rounded-full text-xs">
+                              <SelectValue>
+                                {activeTransformSpec
+                                  ? t(activeTransformSpec.titleKey as 'moduleTitle')
+                                  : ''}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              {transforms.map((spec) => (
+                                <SelectItem key={spec.id} value={spec.id}>
+                                  <span className="flex items-center justify-between gap-2">
+                                    <span>{t(spec.titleKey as 'moduleTitle')}</span>
+                                    <span className="text-[10px] text-muted-foreground">
+                                      {t(`transforms.categories.${spec.category}` as 'moduleTitle')}
+                                    </span>
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectPopup>
+                          </Select>
+                          <button
+                            type="button"
+                            onClick={() => void handleRunTransform('preview')}
+                            className="dt-linear-pill-idle inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-medium"
+                          >
+                            {t('inspector.tabs.preview')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRunTransform('copy')}
+                            className="dt-linear-pill-idle inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-medium"
+                          >
+                            {t('transforms.applyAndCopy')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRunTransform('save')}
+                            className="dt-linear-inv-btn inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-medium"
+                          >
+                            {t('transforms.applyAndSave')}
+                          </button>
+                        </div>
                       </div>
-                    </div>
 
-                    {activeTransformSpec?.supportsParams ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <Input
-                          placeholder={t('transforms.paramA')}
-                          value={paramA}
-                          onChange={(e) => setParamA(e.target.value)}
-                        />
-                        {selectedTransformId === 'lines.findReplace' ? (
+                      {activeTransformSpec?.supportsParams ? (
+                        <div className="grid grid-cols-2 gap-2">
                           <Input
-                            placeholder={t('transforms.paramB')}
-                            value={paramB}
-                            onChange={(e) => setParamB(e.target.value)}
+                            className="h-7 text-xs"
+                            placeholder={t('transforms.paramA')}
+                            value={paramA}
+                            onChange={(e) => setParamA(e.target.value)}
                           />
-                        ) : null}
-                      </div>
-                    ) : null}
+                          {selectedTransformId === 'lines.findReplace' ? (
+                            <Input
+                              className="h-7 text-xs"
+                              placeholder={t('transforms.paramB')}
+                              value={paramB}
+                              onChange={(e) => setParamB(e.target.value)}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
 
-                    {transformOutput !== null ? (
-                      <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded border border-border bg-background p-2 font-mono text-xs">
-                        {transformOutput}
-                      </pre>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+                      {transformOutput !== null ? (
+                        <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--cb-s1)] p-2.5 font-mono text-xs text-foreground shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                          {transformOutput}
+                        </pre>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
-        {activeTab === 'edit' && editable && !maskedLocked ? (
-          <div className="space-y-3">
-            <CodeEditor
-              value={draftText}
-              onChange={setDraftText}
-              language={mapContentKindToMonacoLanguage(summary.contentKind)}
-              height={320}
-              ariaLabel={t('inspector.tabs.edit')}
-            />
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void onSaveEditedText(summary.id, draftText, true)}
-              >
-                {t('actions.saveAsNew')}
-              </Button>
-              <Button
-                size="sm"
-                variant="default"
-                onClick={() => void onSaveEditedText(summary.id, draftText, false)}
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('actions.saveChanges')}
-              </Button>
+              {summary.tags.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
+                  {summary.tags.map((tg) => (
+                    <span
+                      key={tg}
+                      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--cb-s2)] px-2 py-0.5"
+                    >
+                      <Hash className="h-2.5 w-2.5 opacity-70" aria-hidden="true" />
+                      {tg}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'diff' && editable && !maskedLocked ? (
-          <ConfigDiffViewer
-            original={originalText}
-            modified={draftText}
-            language={mapContentKindToMonacoLanguage(summary.contentKind)}
-            height={360}
-          />
-        ) : null}
-
-        {activeTab === 'formats' ? (
-          <div className="space-y-3">
-            <KeyValueList
-              items={detail.formats.map((f) => ({
-                key: f.formatName,
-                value: formatFileSize(f.byteLen, i18n.language),
-                mono: true,
-              }))}
-            />
-          </div>
-        ) : null}
-
-        {activeTab === 'meta' ? (
-          <div className="space-y-4">
-            <KeyValueList
-              items={[
-                { key: t('inspector.sourceApp'), value: summary.sourceAppName ?? '—' },
-                {
-                  key: t('inspector.copiedAt'),
-                  value: formatDateTime(summary.createdAtMs, i18n.language),
-                  mono: true,
-                },
-                {
-                  key: t('inspector.lastUsedAt'),
-                  value: formatDateTime(summary.lastUsedAtMs, i18n.language),
-                  mono: true,
-                },
-                {
-                  key: t('inspector.copyPasteCount'),
-                  value: `${summary.copyCount} / ${summary.pasteCount}`,
-                  mono: true,
-                },
-                { key: 'SHA-256', value: summary.contentHash.slice(0, 16), mono: true },
-              ]}
-            />
-
-            <div className="space-y-2 rounded-lg border border-border bg-card/50 p-3">
-              <div className="space-y-1">
-                <Label>{t('inspector.collectionLabel')}</Label>
-                <Select
-                  value={summary.collectionId ?? '__none__'}
-                  onValueChange={(val) =>
-                    onAssignCollection(summary.id, val === '__none__' || !val ? null : val)
-                  }
+          {effectiveTab === 'edit' && editable && !maskedLocked ? (
+            <div className="space-y-3">
+              <CodeEditor
+                value={draftText}
+                onChange={setDraftText}
+                language={mapContentKindToMonacoLanguage(summary.contentKind)}
+                height={320}
+                ariaLabel={t('inspector.tabs.edit')}
+              />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => void onSaveEditedText(summary.id, draftText, true)}
+                  className="dt-linear-pill-idle inline-flex h-7 items-center rounded-full px-3 text-xs font-medium"
                 >
-                  <SelectTrigger>
-                    <SelectValue>
-                      {summary.collectionId
-                        ? (collections.find((c) => c.id === summary.collectionId)?.name ??
-                          t('inspector.noCollection'))
-                        : t('inspector.noCollection')}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup>
-                    <SelectItem value="__none__">{t('inspector.noCollection')}</SelectItem>
-                    {collections.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label>{t('inspector.tagsLabel')}</Label>
-                <Input
-                  placeholder={t('inspector.tagsPlaceholder')}
-                  value={tagsText}
-                  onChange={(e) => setTagsText(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label>{t('inspector.notesLabel')}</Label>
-                <Textarea
-                  rows={3}
-                  placeholder={t('inspector.notesPlaceholder')}
-                  value={notesText}
-                  onChange={(e) => setNotesText(e.target.value)}
-                />
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <Button size="xs" onClick={() => void handleSaveTagsNotes()}>
-                  {metaSaved ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('common:actions.save')}
-                    </>
-                  ) : (
-                    t('actions.saveChanges')
-                  )}
-                </Button>
+                  {t('actions.saveAsNew')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void onSaveEditedText(summary.id, draftText, false)}
+                  className="dt-linear-inv-btn inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('actions.saveChanges')}
+                </button>
               </div>
             </div>
-          </div>
-        ) : null}
-      </ScrollArea>
+          ) : null}
+
+          {effectiveTab === 'diff' && editable && !maskedLocked ? (
+            <ConfigDiffViewer
+              original={originalText}
+              modified={draftText}
+              language={mapContentKindToMonacoLanguage(summary.contentKind)}
+              height={360}
+            />
+          ) : null}
+
+          {effectiveTab === 'split' && editable && !maskedLocked ? (
+            <TextSplitterPanel
+              text={draftText || originalText}
+              onCopyText={onCopyTransformedText}
+              onPasteText={onPasteSplitText}
+              onSaveAsNew={onSaveTransformedAsNew}
+              onQueueTexts={onQueueSplitTexts}
+            />
+          ) : null}
+
+          {effectiveTab === 'formats' ? (
+            <div className="rounded-xl bg-[var(--cb-s2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+              <KeyValueList
+                items={detail.formats.map((f) => ({
+                  key: f.formatName,
+                  value: formatFileSize(f.byteLen, i18n.language),
+                  mono: true,
+                }))}
+              />
+            </div>
+          ) : null}
+
+          {effectiveTab === 'meta' ? (
+            <div className="space-y-3.5">
+              <div className="rounded-xl bg-[var(--cb-s2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                <KeyValueList
+                  items={[
+                    { key: t('inspector.sourceApp'), value: summary.sourceAppName ?? '—' },
+                    {
+                      key: t('inspector.copiedAt'),
+                      value: formatDateTime(summary.createdAtMs, i18n.language),
+                      mono: true,
+                    },
+                    {
+                      key: t('inspector.lastUsedAt'),
+                      value: formatDateTime(summary.lastUsedAtMs, i18n.language),
+                      mono: true,
+                    },
+                    {
+                      key: t('inspector.copyPasteCount'),
+                      value: `${summary.copyCount} / ${summary.pasteCount}`,
+                      mono: true,
+                    },
+                    { key: 'SHA-256', value: summary.contentHash.slice(0, 16), mono: true },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-2.5 rounded-xl bg-[var(--cb-s2)] p-3.5 shadow-[inset_0_0_0_1px_var(--cb-hairline)]">
+                <div className="space-y-1">
+                  <Label className="text-[11.5px] text-muted-foreground">
+                    {t('inspector.collectionLabel')}
+                  </Label>
+                  <Select
+                    value={summary.collectionId ?? '__none__'}
+                    onValueChange={(val) =>
+                      onAssignCollection(summary.id, val === '__none__' || !val ? null : val)
+                    }
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue>
+                        {summary.collectionId
+                          ? (collections.find((c) => c.id === summary.collectionId)?.name ??
+                            t('inspector.noCollection'))
+                          : t('inspector.noCollection')}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="__none__">{t('inspector.noCollection')}</SelectItem>
+                      {collections.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11.5px] text-muted-foreground">
+                    {t('inspector.tagsLabel')}
+                  </Label>
+                  <Input
+                    className="h-8 text-xs"
+                    placeholder={t('inspector.tagsPlaceholder')}
+                    value={tagsText}
+                    onChange={(e) => setTagsText(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11.5px] text-muted-foreground">
+                    {t('inspector.notesLabel')}
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    className="text-xs"
+                    placeholder={t('inspector.notesPlaceholder')}
+                    value={notesText}
+                    onChange={(e) => setNotesText(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <Button size="xs" onClick={() => void handleSaveTagsNotes()}>
+                    {metaSaved ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('common:actions.save')}
+                      </>
+                    ) : (
+                      t('actions.saveChanges')
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </ScrollArea>
+      </div>
+
+      <footer className="flex h-11 shrink-0 items-center justify-between gap-2 border-t border-[var(--cb-hairline)] bg-[var(--cb-s0)] px-3.5">
+        <div className="flex items-center gap-1.5">
+          <ActionTooltip label={summary.isPinned ? t('actions.unpin') : t('actions.pin')}>
+            <button
+              type="button"
+              aria-label={summary.isPinned ? t('actions.unpin') : t('actions.pin')}
+              onClick={() => onTogglePin(summary.id, !summary.isPinned)}
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                summary.isPinned ? 'dt-linear-inv-btn' : 'dt-linear-pill-idle',
+              )}
+            >
+              <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </ActionTooltip>
+          <ActionTooltip
+            label={summary.isFavorite ? t('actions.unfavorite') : t('actions.favorite')}
+          >
+            <button
+              type="button"
+              aria-label={summary.isFavorite ? t('actions.unfavorite') : t('actions.favorite')}
+              onClick={() => onToggleFavorite(summary.id, !summary.isFavorite)}
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                summary.isFavorite ? 'dt-linear-pill-active text-amber-400' : 'dt-linear-pill-idle',
+              )}
+            >
+              <Star
+                className={cn('h-3.5 w-3.5', summary.isFavorite && 'fill-amber-400 text-amber-400')}
+                aria-hidden="true"
+              />
+            </button>
+          </ActionTooltip>
+          {summary.hasHtml || summary.hasRtf ? (
+            <button
+              type="button"
+              onClick={() => onPaste(summary.id, true)}
+              className="dt-linear-pill-idle ml-1 inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-medium"
+            >
+              {t('actions.pastePlainText')}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onCopy(summary.id)}
+            className="dt-linear-pill-idle inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11.5px] font-medium transition-colors"
+          >
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('actions.copyToClipboard')}
+          </button>
+          <button
+            type="button"
+            onClick={() => onPaste(summary.id, false)}
+            className="dt-linear-inv-btn inline-flex h-7 items-center gap-1.5 rounded-full px-3.5 text-[11.5px] font-medium transition-opacity"
+          >
+            <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('actions.pasteToTarget')}
+          </button>
+        </div>
+      </footer>
     </section>
   );
 }

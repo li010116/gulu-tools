@@ -51,8 +51,30 @@ export function ClipboardBackupDialogs({
   const [conflictStrategy, setConflictStrategy] = useState<'skip' | 'overwrite' | 'keep_both'>(
     'skip',
   );
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleExportOpenChange = (nextOpen: boolean): void => {
+    if (!nextOpen) {
+      setExportPass('');
+    }
+    onExportOpenChange(nextOpen);
+  };
+
+  const handleImportOpenChange = (nextOpen: boolean): void => {
+    if (!nextOpen) {
+      setImportPass('');
+      setImportPath('');
+      setImportPreview(null);
+    }
+    onImportOpenChange(nextOpen);
+  };
 
   const handleExport = async (): Promise<void> => {
+    if (format === 'encrypted' && !exportPass.trim()) {
+      toastManager.add({ type: 'warning', title: t('errors.passphraseRequired') });
+      return;
+    }
+    setSubmitting(true);
     try {
       const count = await clipboardService.exportWithDialog(
         {
@@ -65,7 +87,7 @@ export function ClipboardBackupDialogs({
       );
       if (typeof count === 'number') {
         toastManager.add({ type: 'success', title: `${t('actions.exportBackup')}: ${count}` });
-        onExportOpenChange(false);
+        handleExportOpenChange(false);
       }
     } catch {
       toastManager.add({
@@ -75,6 +97,8 @@ export function ClipboardBackupDialogs({
             ? t('errors.passphraseRequired')
             : t('errors.writeClipboardFailed'),
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -97,6 +121,7 @@ export function ClipboardBackupDialogs({
     if (!importPath) {
       return;
     }
+    setSubmitting(true);
     try {
       const res = await clipboardService.commitImport({
         path: importPath,
@@ -107,18 +132,20 @@ export function ClipboardBackupDialogs({
         type: 'success',
         title: `${t('actions.importBackup')}: ${res.importedItems}`,
       });
-      setImportPreview(null);
-      setImportPath('');
-      onImportOpenChange(false);
+      handleImportOpenChange(false);
       await onImportCommitted();
     } catch {
       toastManager.add({ type: 'error', title: t('errors.invalidPassphrase') });
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const encryptedMissingPassphrase = format === 'encrypted' && !exportPass.trim();
+
   return (
     <>
-      <Dialog open={exportOpen} onOpenChange={onExportOpenChange}>
+      <Dialog open={exportOpen} onOpenChange={handleExportOpenChange}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t('backup.exportTitle')}</DialogTitle>
@@ -133,12 +160,14 @@ export function ClipboardBackupDialogs({
                 }
               >
                 <SelectTrigger>
-                  <SelectValue>{format.toUpperCase()}</SelectValue>
+                  <SelectValue>
+                    {format === 'encrypted' ? t('backup.encryptedFormat') : format.toUpperCase()}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   <SelectItem value="json">JSON</SelectItem>
                   <SelectItem value="zip">ZIP</SelectItem>
-                  <SelectItem value="encrypted">Encrypted (.dtclip)</SelectItem>
+                  <SelectItem value="encrypted">{t('backup.encryptedFormat')}</SelectItem>
                   <SelectItem value="csv">CSV</SelectItem>
                   <SelectItem value="txt">TXT</SelectItem>
                 </SelectPopup>
@@ -171,15 +200,20 @@ export function ClipboardBackupDialogs({
             ) : null}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onExportOpenChange(false)}>
+            <Button variant="outline" onClick={() => handleExportOpenChange(false)}>
               {t('common:actions.cancel')}
             </Button>
-            <Button onClick={() => void handleExport()}>{t('actions.exportBackup')}</Button>
+            <Button
+              disabled={submitting || encryptedMissingPassphrase}
+              onClick={() => void handleExport()}
+            >
+              {t('actions.exportBackup')}
+            </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>
 
-      <Dialog open={importOpen} onOpenChange={onImportOpenChange}>
+      <Dialog open={importOpen} onOpenChange={handleImportOpenChange}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t('backup.importTitle')}</DialogTitle>
@@ -198,12 +232,21 @@ export function ClipboardBackupDialogs({
             </div>
 
             {importPreview ? (
-              <div className="rounded-md border border-border bg-muted/40 p-2.5 text-xs">
-                {t('backup.previewSummary', {
-                  items: importPreview.itemCount,
-                  collections: importPreview.collectionCount,
-                  snippets: importPreview.snippetCount,
-                })}
+              <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-2.5 text-xs">
+                <p>
+                  {t('backup.previewSummary', {
+                    items: importPreview.itemCount,
+                    collections: importPreview.collectionCount,
+                    snippets: importPreview.snippetCount,
+                  })}
+                </p>
+                {importPreview.warnings.length > 0 ? (
+                  <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-amber-600 dark:text-amber-400">
+                    {importPreview.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             ) : null}
 
@@ -233,10 +276,13 @@ export function ClipboardBackupDialogs({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onImportOpenChange(false)}>
+            <Button variant="outline" onClick={() => handleImportOpenChange(false)}>
               {t('common:actions.cancel')}
             </Button>
-            <Button onClick={() => void handleCommitImport()} disabled={!importPreview}>
+            <Button
+              onClick={() => void handleCommitImport()}
+              disabled={submitting || !importPreview || !importPreview.valid}
+            >
               {t('actions.importBackup')}
             </Button>
           </DialogFooter>

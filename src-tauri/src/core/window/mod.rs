@@ -74,7 +74,7 @@ impl WindowKind {
             Self::Main => (1280, 800),
             Self::Utility => (920, 640),
             Self::Launcher => (680, 440),
-            Self::Clipboard => (480, 620),
+            Self::Clipboard => (780, 490),
             Self::CaptureOverlay => (960, 640),
             Self::RecordingControl => (420, 120),
             Self::FloatingMonitor => (360, 62),
@@ -751,7 +751,10 @@ pub async fn execute_window_open(
     let webview_url = WebviewUrl::App("index.html".into());
     let needs_transparent = matches!(
         request.kind,
-        WindowKind::CaptureOverlay | WindowKind::RecordingControl | WindowKind::FloatingMonitor
+        WindowKind::Clipboard
+            | WindowKind::CaptureOverlay
+            | WindowKind::RecordingControl
+            | WindowKind::FloatingMonitor
     );
     let mut builder = WebviewWindowBuilder::new(&app, &requested_label, webview_url)
         .initialization_script(&init_route_script)
@@ -773,7 +776,8 @@ pub async fn execute_window_open(
     } else if request.kind == WindowKind::Clipboard {
         builder = builder
             .skip_taskbar(true)
-            .resizable(true)
+            .resizable(false)
+            .shadow(false)
             .always_on_top(true);
     }
 
@@ -815,6 +819,8 @@ pub async fn execute_window_open(
                 emit_window_state(overlay.app_handle(), &state);
             }
         });
+    } else if request.kind == WindowKind::Clipboard {
+        install_floating_frame(&created, |_| {});
     }
 
     if request.kind == WindowKind::Clipboard {
@@ -1007,8 +1013,8 @@ pub fn toggle_or_open_quick_paste(app: &AppHandle) {
         route: "/quick-paste".to_string(),
         label: Some(CLIPBOARD_WINDOW_LABEL.to_string()),
         title: Some("Quick Paste".to_string()),
-        width: Some(500),
-        height: Some(600),
+        width: Some(780),
+        height: Some(490),
         always_on_top: Some(true),
         decorations: Some(false),
         native_backdrop: None,

@@ -69,7 +69,13 @@
     "createSnippet": "新建片段",
     "useSnippet": "使用片段",
     "selectAll": "全选",
-    "clearSelection": "取消选择"
+    "clearSelection": "取消选择",
+    "loadMore": "加载更多"
+  },
+  "list": {
+    "fileCount": "{{count}} 个文件",
+    "selectItem": "选择条目",
+    "showingCount": "已显示 {{shown}} / {{total}} 条"
   },
   "filters": {
     "searchPlaceholder": "搜索剪贴板历史、来源应用、路径或标签...",
@@ -81,7 +87,12 @@
     "dateWeek": "最近 7 天",
     "dateMonth": "最近 30 天",
     "viewList": "列表视图",
-    "viewGrid": "图片网格"
+    "viewGrid": "图片网格",
+    "filterButton": "筛选",
+    "moreActions": "更多操作",
+    "resetFilters": "重置筛选",
+    "showMoreTags": "展开更多 ({{count}})",
+    "showLessTags": "收起标签"
   },
   "kinds": {
     "text": "纯文本",
@@ -135,6 +146,7 @@
       "preview": "内容预览",
       "edit": "文本编辑",
       "diff": "文本对比",
+      "split": "文字拆分",
       "formats": "原始格式",
       "meta": "属性详情"
     },
@@ -153,15 +165,61 @@
     "fileStatusAvailable": "文件有效",
     "htmlSafeNotice": "已对 HTML 片段进行静态脱敏预览（禁用脚本执行与外部网络加载）。",
     "rtfSafeNotice": "已安全提取 RTF 文本预览（再次粘贴时保留原始 RTF 格式）。",
-    "charLineStats": "{{chars}} 字符 · {{lines}} 行 · {{bytes}}"
+    "charLineStats": "{{chars}} 字符 · {{lines}} 行 · {{bytes}}",
+    "zoomIn": "放大图片",
+    "zoomOut": "缩小图片"
   },
   "quickPaste": {
     "title": "快速粘贴",
     "searchPlaceholder": "输入关键词筛选（Enter 粘贴，Ctrl+Enter 复制，Esc 关闭）...",
+    "searchPlaceholderShort": "搜索历史、应用或标签...",
     "empty": "没有匹配的剪贴板记录",
+    "previewEmpty": "选择左侧条目以预览内容",
+    "pasteShort": "粘贴",
+    "plainTextShort": "纯文本",
+    "openMain": "主工作区",
+    "snippetVarsNotice": "该片段包含自定义变量，已跳转主工作区填写",
+    "footerBrand": "剪贴板历史",
+    "actionsMenu": "操作",
+    "pasteToApp": "粘贴到 {{app}}",
+    "searchActionsPlaceholder": "搜索操作...",
+    "information": "信息",
+    "metadata": "元数据",
+    "metaSize": "大小",
+    "optionsMenu": "选项",
+    "dragHandle": "按住拖动窗口",
+    "infoType": "内容类型",
+    "infoSize": "大小 / 字符",
+    "infoCopyCount": "复制次数",
+    "infoUseCount": "使用次数",
+    "groups": {
+      "pinned": "置顶",
+      "today": "今天",
+      "yesterday": "昨天",
+      "earlier": "更早"
+    },
+    "tabs": {
+      "all": "全部",
+      "text": "文本",
+      "images": "图片",
+      "code": "代码",
+      "files": "文件",
+      "favorites": "收藏",
+      "snippets": "片段"
+    },
     "hints": "↑↓ 选择 · Enter 粘贴 · Ctrl+Enter 复制 · Ctrl+1..9 快捷选择 · Del 删除 · Esc 关闭",
+    "hintsShort": {
+      "select": "选择",
+      "paste": "粘贴",
+      "plain": "纯文本",
+      "copy": "复制",
+      "scope": "分类",
+      "close": "关闭"
+    },
     "pastedToast": "已粘贴到 {{target}}",
-    "copiedFallbackToast": "内容已写入剪贴板，请在目标窗口按 Ctrl+V 粘贴"
+    "copiedFallbackToast": "内容已写入剪贴板，请在目标窗口按 Ctrl+V 粘贴",
+    "uipiBlockedToast": "目标窗口受权限或 UIPI 隔离限制，内容已复制，请手动按 Ctrl+V",
+    "targetUnavailableToast": "未检测到可用目标窗口，内容已写入剪贴板，请手动按 Ctrl+V"
   },
   "collections": {
     "title": "自定义分组",
@@ -170,17 +228,22 @@
     "color": "标记色",
     "empty": "暂无分组",
     "deleteConfirmTitle": "删除分组？",
-    "deleteConfirmDesc": "请选择保留组内条目到全部历史，或一并移入回收站。"
+    "deleteConfirmDesc": "请选择保留组内条目到全部历史，或一并移入回收站。",
+    "keepItems": "保留组内条目"
   },
   "snippets": {
     "title": "常用文本与代码片段",
+    "editTitle": "编辑片段",
+    "searchPlaceholder": "筛选片段...",
     "titleField": "片段名称",
     "groupField": "分组",
     "languageField": "语言类型",
     "contentField": "模板内容",
     "variablesHint": "支持内置安全变量 {{date}}、{{time}}、{{datetime}}、{{uuid}}、{{clipboard}} 及自定义变量 {{name}}。",
     "empty": "暂无常用片段",
-    "fillVariablesTitle": "填写片段变量"
+    "fillVariablesTitle": "填写片段变量",
+    "deleteConfirmTitle": "删除片段？",
+    "deleteConfirmDesc": "确认永久删除片段「{{name}}」？此操作无法撤销。"
   },
   "transforms": {
     "title": "文本格式转换",
@@ -266,16 +329,19 @@
     "title": "剪贴板使用统计",
     "totalActive": "有效记录数",
     "favoritesPinned": "收藏 / 置顶",
+    "copyPasteTotal": "累计复制 / 粘贴",
     "imagesFiles": "本地存储图片",
     "storageUsed": "本地存储占用",
     "dailyTrend": "近 14 天复制与粘贴趋势",
     "topKinds": "内容类型分布",
-    "topApps": "高频来源应用"
+    "topApps": "高频来源应用",
+    "empty": "暂无统计数据"
   },
   "backup": {
     "exportTitle": "导出剪贴板历史",
     "importTitle": "导入剪贴板备份",
     "format": "导出格式",
+    "encryptedFormat": "加密备份 (.dtclip)",
     "includeSensitive": "包含敏感内容条目",
     "sanitizeCsv": "转义 CSV 公式前缀 (=, +, -, @)",
     "passphrase": "加密口令",
@@ -285,6 +351,48 @@
     "strategyKeepBoth": "保留两者",
     "pickFile": "选择备份文件",
     "previewSummary": "{{items}} 条记录 · {{collections}} 个分组 · {{snippets}} 个片段"
+  },
+  "clearHistoryDialog": {
+    "title": "清理剪贴板历史？",
+    "description": "将永久清理未受保护的历史记录（已收藏、已置顶和已加入分组的条目会被保留）。此操作无法撤销。"
+  },
+  "splitter": {
+    "title": "文字拆分",
+    "backToPreview": "返回预览",
+    "ignoreWhitespace": "忽略空白",
+    "ignorePunctuation": "忽略标点",
+    "customDelimiterPlaceholder": "自定义分隔符",
+    "regexPlaceholder": "输入正则表达式（如 \\s+|,）",
+    "invalidRegex": "正则表达式语法无效",
+    "filterPlaceholder": "筛选词块...",
+    "tokenCount": "{{count}} 项",
+    "selectedCount": "已选 {{count}} 项",
+    "invertSelection": "反选当前词块",
+    "truncatedNotice": "文本较长，已仅展示前 2000 个词块以保证流畅。",
+    "empty": "没有可拆分的词块",
+    "chipHint": "单击选/取消 · Shift 连选 · 双击复制单个词块",
+    "joinerLabel": "拼接符",
+    "addToQueue": "加入粘贴队列",
+    "queueShort": "入队",
+    "queueTooltip": "将选中词块按顺序加入粘贴队列（不污染历史）",
+    "queuedToast": "已将 {{count}} 个词块加入顺序粘贴队列",
+    "modes": {
+      "smart": "智能分词",
+      "lines": "按行",
+      "delimiter": "分隔符",
+      "tokens": "词/符号",
+      "regex": "正则"
+    },
+    "delimiters": {
+      "space": "空格"
+    },
+    "joiners": {
+      "none": "无",
+      "space": "空格",
+      "newline": "换行",
+      "comma": "逗号",
+      "custom": "自定义"
+    }
   },
   "settings": {
     "sectionTitle": "剪贴板管理",
