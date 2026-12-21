@@ -159,11 +159,10 @@ pub fn apply_native_window_backdrop(
         _ => NativeWindowBackdrop::None,
     };
 
-    // The floating monitor is a custom 24px rounded-pill transparent overlay. Windows DWM
-    // SetWindowCompositionAttribute / SystemBackdrop blurs always fill the full rectangular HWND
-    // (or fixed 8px Win11 corners) and spill outside pill corners, so keep native backdrop off
-    // and let WebView2 per-pixel alpha render crisp anti-aliased pill edges.
-    if window.label() == "floating-monitor" {
+    // Custom rounded-corner transparent overlays (floating-monitor and Quick Paste clipboard)
+    // must keep native DWM backdrop off so WebView2 per-pixel alpha renders crisp rounded edges
+    // without rectangular/8px Win11 corner spill.
+    if window.label() == "floating-monitor" || window.label() == "clipboard" {
         let _ = window.set_effects(None);
         return NativeWindowBackdrop::None;
     }

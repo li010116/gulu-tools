@@ -69,7 +69,13 @@
     "createSnippet": "New Snippet",
     "useSnippet": "Use Snippet",
     "selectAll": "Select All",
-    "clearSelection": "Clear Selection"
+    "clearSelection": "Clear Selection",
+    "loadMore": "Load More"
+  },
+  "list": {
+    "fileCount": "{{count}} files",
+    "selectItem": "Select item",
+    "showingCount": "Showing {{shown}} / {{total}}"
   },
   "filters": {
     "searchPlaceholder": "Search clipboard history, apps, paths, tags...",
@@ -81,7 +87,12 @@
     "dateWeek": "Last 7 Days",
     "dateMonth": "Last 30 Days",
     "viewList": "List View",
-    "viewGrid": "Image Grid"
+    "viewGrid": "Image Grid",
+    "filterButton": "Filter",
+    "moreActions": "More actions",
+    "resetFilters": "Reset filters",
+    "showMoreTags": "Show more ({{count}})",
+    "showLessTags": "Show less"
   },
   "kinds": {
     "text": "Text",
@@ -135,6 +146,7 @@
       "preview": "Preview",
       "edit": "Editor",
       "diff": "Diff",
+      "split": "Split",
       "formats": "Formats",
       "meta": "Metadata"
     },
@@ -153,15 +165,61 @@
     "fileStatusAvailable": "Available",
     "htmlSafeNotice": "Sanitized HTML fragment preview (scripts & remote requests disabled).",
     "rtfSafeNotice": "Extracted plain text preview (raw RTF preserved for native paste).",
-    "charLineStats": "{{chars}} chars · {{lines}} lines · {{bytes}}"
+    "charLineStats": "{{chars}} chars · {{lines}} lines · {{bytes}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
   },
   "quickPaste": {
     "title": "Quick Paste",
     "searchPlaceholder": "Type to filter history (Enter to paste, Ctrl+Enter to copy, Esc to close)...",
+    "searchPlaceholderShort": "Search history, apps, or tags...",
     "empty": "No matching clipboard entries",
+    "previewEmpty": "Select an item to preview",
+    "pasteShort": "Paste",
+    "plainTextShort": "Plain",
+    "openMain": "Workspace",
+    "snippetVarsNotice": "This snippet has custom variables — opened workspace to fill them in",
+    "footerBrand": "Clipboard History",
+    "actionsMenu": "Actions",
+    "pasteToApp": "Paste to {{app}}",
+    "searchActionsPlaceholder": "Search for actions...",
+    "information": "Information",
+    "metadata": "Metadata",
+    "metaSize": "Size",
+    "optionsMenu": "Options",
+    "dragHandle": "Drag to move window",
+    "infoType": "Content Type",
+    "infoSize": "Size / Chars",
+    "infoCopyCount": "Times Copied",
+    "infoUseCount": "Times Used",
+    "groups": {
+      "pinned": "Pinned",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "tabs": {
+      "all": "All",
+      "text": "Text",
+      "images": "Images",
+      "code": "Code",
+      "files": "Files",
+      "favorites": "Favorites",
+      "snippets": "Snippets"
+    },
     "hints": "↑↓ Navigate · Enter Paste · Ctrl+Enter Copy · Ctrl+1..9 Quick Pick · Del Trash · Esc Close",
+    "hintsShort": {
+      "select": "Select",
+      "paste": "Paste",
+      "plain": "Plain",
+      "copy": "Copy",
+      "scope": "Tab",
+      "close": "Close"
+    },
     "pastedToast": "Pasted to {{target}}",
-    "copiedFallbackToast": "Copied to clipboard — press Ctrl+V in target app to paste"
+    "copiedFallbackToast": "Copied to clipboard — press Ctrl+V in target app to paste",
+    "uipiBlockedToast": "Target window is protected by UIPI/elevation; copied to clipboard — press Ctrl+V manually",
+    "targetUnavailableToast": "No active target window available; copied to clipboard — press Ctrl+V manually"
   },
   "collections": {
     "title": "Collections",
@@ -170,17 +228,22 @@
     "color": "Color",
     "empty": "No collections yet",
     "deleteConfirmTitle": "Delete Collection?",
-    "deleteConfirmDesc": "Choose whether to keep items in All History or move them to Trash."
+    "deleteConfirmDesc": "Choose whether to keep items in All History or move them to Trash.",
+    "keepItems": "Keep Items"
   },
   "snippets": {
     "title": "Snippets",
+    "editTitle": "Edit Snippet",
+    "searchPlaceholder": "Filter snippets...",
     "titleField": "Title",
     "groupField": "Group",
     "languageField": "Language",
     "contentField": "Template Content",
     "variablesHint": "Supports {{date}}, {{time}}, {{datetime}}, {{uuid}}, {{clipboard}}, and custom {{name}} prompts.",
     "empty": "No snippets yet",
-    "fillVariablesTitle": "Fill Snippet Variables"
+    "fillVariablesTitle": "Fill Snippet Variables",
+    "deleteConfirmTitle": "Delete Snippet?",
+    "deleteConfirmDesc": "Permanently delete snippet \"{{name}}\"? This action cannot be undone."
   },
   "transforms": {
     "title": "Text Transforms",
@@ -347,16 +410,19 @@
     "title": "Clipboard Usage Statistics",
     "totalActive": "Active Entries",
     "favoritesPinned": "Favorites / Pinned",
+    "copyPasteTotal": "Total Copies / Pastes",
     "imagesFiles": "Stored Images",
     "storageUsed": "Storage Footprint",
     "dailyTrend": "14-Day Copy & Paste Activity",
     "topKinds": "Content Breakdown",
-    "topApps": "Top Source Applications"
+    "topApps": "Top Source Applications",
+    "empty": "No statistics yet"
   },
   "backup": {
     "exportTitle": "Export Clipboard History",
     "importTitle": "Import Clipboard Backup",
     "format": "Export Format",
+    "encryptedFormat": "Encrypted (.dtclip)",
     "includeSensitive": "Include sensitive entries",
     "sanitizeCsv": "Sanitize CSV formulas (=, +, -, @)",
     "passphrase": "Encryption Passphrase",
@@ -366,6 +432,48 @@
     "strategyKeepBoth": "Keep Both",
     "pickFile": "Select Backup File",
     "previewSummary": "{{items}} items · {{collections}} collections · {{snippets}} snippets"
+  },
+  "clearHistoryDialog": {
+    "title": "Clear Clipboard History?",
+    "description": "Unprotected history entries will be permanently removed (favorites, pinned items, and items in collections are preserved). This action cannot be undone."
+  },
+  "splitter": {
+    "title": "Text Split",
+    "backToPreview": "Back to Preview",
+    "ignoreWhitespace": "Skip whitespace",
+    "ignorePunctuation": "Skip punctuation",
+    "customDelimiterPlaceholder": "Custom delimiter",
+    "regexPlaceholder": "Regex pattern (e.g. \\s+|,)",
+    "invalidRegex": "Invalid regular expression",
+    "filterPlaceholder": "Filter segments...",
+    "tokenCount": "{{count}} segments",
+    "selectedCount": "{{count}} selected",
+    "invertSelection": "Invert selection",
+    "truncatedNotice": "Input is large — showing the first 2,000 segments for responsiveness.",
+    "empty": "No segments found",
+    "chipHint": "Click to toggle · Shift+Click range · Double-click to copy one",
+    "joinerLabel": "Join with",
+    "addToQueue": "Queue Paste",
+    "queueShort": "Queue",
+    "queueTooltip": "Add selected segments to the sequential paste queue without polluting history",
+    "queuedToast": "Added {{count}} segments to the paste queue",
+    "modes": {
+      "smart": "Smart",
+      "lines": "Lines",
+      "delimiter": "Delimiter",
+      "tokens": "Tokens",
+      "regex": "Regex"
+    },
+    "delimiters": {
+      "space": "Space"
+    },
+    "joiners": {
+      "none": "None",
+      "space": "Space",
+      "newline": "Newline",
+      "comma": "Comma",
+      "custom": "Custom"
+    }
   },
   "settings": {
     "sectionTitle": "Clipboard Manager",

@@ -80,6 +80,7 @@ export {
   invokeWindowSetNativeMaterial,
   invokeWindowShow,
   invokeWindowToggleMaximize,
+  startCurrentWindowDragging,
 } from './window';
 export * from './clipboard';
 export * from './frp';

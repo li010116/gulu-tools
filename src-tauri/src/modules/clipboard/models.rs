@@ -173,6 +173,7 @@ pub struct ClipboardStatusDto {
     pub last_error: Option<String>,
     pub queue_count: usize,
     pub has_previous_clipboard: bool,
+    pub target_process_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

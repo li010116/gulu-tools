@@ -101,6 +101,7 @@ export interface ClipboardStatusDto {
   readonly lastError: string | null;
   readonly queueCount: number;
   readonly hasPreviousClipboard: boolean;
+  readonly targetProcessName?: string | null;
 }
 
 export interface ClipboardFormatMetaDto {
@@ -616,6 +617,18 @@ export function invokeClipboardConvertImage(
   );
 }
 
+export function invokeClipboardCopyResizedImage(
+  id: string,
+  maxWidth: number,
+  options?: IpcInvokeOptions,
+) {
+  return invokeIpc<void, { id: string; maxWidth: number }>(
+    'clipboard_copy_resized_image',
+    { id, maxWidth },
+    options,
+  );
+}
+
 export function invokeClipboardSaveImageWithDialog(
   id: string,
   title?: string,
@@ -640,6 +653,17 @@ export function invokeClipboardSetPasteQueue(ids: readonly string[], options?: I
   return invokeIpc<readonly PasteQueueEntryDto[], { ids: readonly string[] }>(
     'clipboard_set_paste_queue',
     { ids },
+    options,
+  );
+}
+
+export function invokeClipboardSetPasteQueueTexts(
+  texts: readonly string[],
+  options?: IpcInvokeOptions,
+) {
+  return invokeIpc<readonly PasteQueueEntryDto[], { texts: readonly string[] }>(
+    'clipboard_set_paste_queue_texts',
+    { texts },
     options,
   );
 }

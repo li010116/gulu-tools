@@ -104,6 +104,18 @@ struct ExportItemRecord {
     content_hash: String,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ClipboardStatusCounts {
+    pub total_items: usize,
+    pub active_items: usize,
+    pub favorite_items: usize,
+    pub pinned_items: usize,
+    pub trash_items: usize,
+    pub snippet_count: usize,
+}
+
+const MAX_THUMB_CACHE_ENTRIES: usize = 256;
+
 pub struct ClipboardStorage {
     data_dir: PathBuf,
     db_path: PathBuf,
@@ -112,6 +124,7 @@ pub struct ClipboardStorage {
     conn: Mutex<Connection>,
     vault: ClipboardVaultCrypto,
     session_only: Mutex<HashMap<String, ClipboardItemDetailDto>>,
+    thumb_cache: Mutex<HashMap<String, String>>,
 }
 
 impl ClipboardStorage {
@@ -135,6 +148,7 @@ impl ClipboardStorage {
             conn: Mutex::new(conn),
             vault: ClipboardVaultCrypto::load_or_create(),
             session_only: Mutex::new(HashMap::new()),
+            thumb_cache: Mutex::new(HashMap::new()),
         })
     }
 
@@ -157,6 +171,7 @@ impl ClipboardStorage {
             conn: Mutex::new(conn),
             vault: ClipboardVaultCrypto::from_raw_key([9u8; 32]),
             session_only: Mutex::new(HashMap::new()),
+            thumb_cache: Mutex::new(HashMap::new()),
         })
     }
 
@@ -248,6 +263,9 @@ impl ClipboardStorage {
                 PRIMARY KEY (item_id, tag_name),
                 FOREIGN KEY(item_id) REFERENCES clipboard_items(id) ON DELETE CASCADE
             );
+
+            CREATE INDEX IF NOT EXISTS idx_clipboard_item_tags_name
+                ON clipboard_item_tags(tag_name);
 
             CREATE TABLE IF NOT EXISTS clipboard_snippets (
                 id TEXT PRIMARY KEY,
@@ -577,6 +595,9 @@ impl ClipboardStorage {
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty());
+        let date_cutoff = date_range_cutoff_ms(query.date_range.as_deref());
+        let limit = query.limit.unwrap_or(200).clamp(1, 500);
+        let offset = query.offset.unwrap_or(0);
 
         let mut results: Vec<ClipboardItemSummaryDto> = Vec::new();
         if matches!(scope, "all" | "favorites" | "pinned" | "images" | "files")
@@ -584,23 +605,60 @@ impl ClipboardStorage {
         {
             if let Ok(ram) = self.session_only.lock() {
                 for detail in ram.values() {
+                    let s = &detail.summary;
+                    let scope_match = match scope {
+                        "all" => true,
+                        "favorites" => s.is_favorite,
+                        "pinned" => s.is_pinned,
+                        "images" => s.has_image,
+                        "files" => s.has_files,
+                        _ => false,
+                    };
+                    if !scope_match {
+                        continue;
+                    }
                     if let Some(kind) = query.content_kind {
-                        if detail.summary.content_kind != kind {
+                        if s.content_kind != kind {
+                            continue;
+                        }
+                    }
+                    if let Some(ref app) = query.source_app {
+                        let trimmed = app.trim();
+                        if !trimmed.is_empty()
+                            && !s
+                                .source_app_name
+                                .as_deref()
+                                .map(|a| a.eq_ignore_ascii_case(trimmed))
+                                .unwrap_or(false)
+                        {
+                            continue;
+                        }
+                    }
+                    if let Some(ref tag) = query.tag {
+                        let trimmed = tag.trim();
+                        if !trimmed.is_empty()
+                            && !s.tags.iter().any(|t| t.eq_ignore_ascii_case(trimmed))
+                        {
+                            continue;
+                        }
+                    }
+                    if let Some(cutoff) = date_cutoff {
+                        if s.updated_at_ms < cutoff {
                             continue;
                         }
                     }
                     if let Some(q) = search_trimmed {
                         let ql = q.to_lowercase();
-                        if !detail.summary.preview_text.to_lowercase().contains(&ql) {
+                        let app_match = s
+                            .source_app_name
+                            .as_deref()
+                            .map(|a| a.to_lowercase().contains(&ql))
+                            .unwrap_or(false);
+                        if !s.preview_text.to_lowercase().contains(&ql) && !app_match {
                             continue;
                         }
                     }
-                    if scope == "all"
-                        || (scope == "favorites" && detail.summary.is_favorite)
-                        || (scope == "pinned" && detail.summary.is_pinned)
-                    {
-                        results.push(detail.summary.clone());
-                    }
+                    results.push(s.clone());
                 }
             }
         }
@@ -610,71 +668,53 @@ impl ClipboardStorage {
             .lock()
             .map_err(|_| AppError::new(ErrorCode::InternalError))?;
 
-        let mut sql = String::from(
-            "SELECT
-                ci.id, ci.created_at_ms, ci.updated_at_ms, ci.last_used_at_ms,
-                ci.copy_count, ci.paste_count, ci.content_kind, ci.preview_text,
-                ci.search_hint, ci.byte_len, ci.char_count, ci.line_count,
-                ci.has_plain_text, ci.has_html, ci.has_rtf, ci.has_image, ci.has_files,
-                ci.image_width, ci.image_height, ci.thumb_rel_path,
-                ci.file_count, ci.file_names_json, ci.source_app_name,
-                ci.is_favorite, ci.is_pinned, ci.is_deleted, ci.deleted_at_ms,
-                ci.is_sensitive, ci.sensitive_kind, ci.is_encrypted, ci.expires_at_ms,
-                ci.collection_id, ci.content_hash
-            FROM clipboard_items ci
-            WHERE 1=1",
-        );
-
-        let mut bind_strings: Vec<String> = Vec::new();
-        let mut bind_ints: Vec<(usize, i64)> = Vec::new();
+        let mut where_sql = String::from(" WHERE 1=1");
+        let mut sql_values: Vec<rusqlite::types::Value> = Vec::new();
         let mut next_idx = 1usize;
 
         match scope {
-            "trash" => sql.push_str(" AND ci.is_deleted = 1"),
-            "favorites" => sql.push_str(" AND ci.is_deleted = 0 AND ci.is_favorite = 1"),
-            "pinned" => sql.push_str(" AND ci.is_deleted = 0 AND ci.is_pinned = 1"),
-            "images" => sql.push_str(" AND ci.is_deleted = 0 AND ci.has_image = 1"),
-            "files" => sql.push_str(" AND ci.is_deleted = 0 AND ci.has_files = 1"),
-            "collection" => {
-                sql.push_str(" AND ci.is_deleted = 0");
-            }
-            _ => sql.push_str(" AND ci.is_deleted = 0"),
+            "trash" => where_sql.push_str(" AND ci.is_deleted = 1"),
+            "favorites" => where_sql.push_str(" AND ci.is_deleted = 0 AND ci.is_favorite = 1"),
+            "pinned" => where_sql.push_str(" AND ci.is_deleted = 0 AND ci.is_pinned = 1"),
+            "images" => where_sql.push_str(" AND ci.is_deleted = 0 AND ci.has_image = 1"),
+            "files" => where_sql.push_str(" AND ci.is_deleted = 0 AND ci.has_files = 1"),
+            _ => where_sql.push_str(" AND ci.is_deleted = 0"),
         }
 
         if let Some(ref cid) = query.collection_id {
-            sql.push_str(&format!(" AND ci.collection_id = ?{next_idx}"));
-            bind_strings.push(cid.clone());
+            where_sql.push_str(&format!(" AND ci.collection_id = ?{next_idx}"));
+            sql_values.push(rusqlite::types::Value::Text(cid.clone()));
             next_idx += 1;
         }
         if let Some(kind) = query.content_kind {
-            sql.push_str(&format!(" AND ci.content_kind = ?{next_idx}"));
-            bind_strings.push(kind_to_str(kind).to_string());
+            where_sql.push_str(&format!(" AND ci.content_kind = ?{next_idx}"));
+            sql_values.push(rusqlite::types::Value::Text(kind_to_str(kind).to_string()));
             next_idx += 1;
         }
         if let Some(ref app) = query.source_app {
             let trimmed = app.trim();
             if !trimmed.is_empty() {
-                sql.push_str(&format!(
+                where_sql.push_str(&format!(
                     " AND LOWER(COALESCE(ci.source_app_name, '')) = LOWER(?{next_idx})"
                 ));
-                bind_strings.push(trimmed.to_string());
+                sql_values.push(rusqlite::types::Value::Text(trimmed.to_string()));
                 next_idx += 1;
             }
         }
         if let Some(ref tag) = query.tag {
             let trimmed = tag.trim();
             if !trimmed.is_empty() {
-                sql.push_str(&format!(
+                where_sql.push_str(&format!(
                     " AND EXISTS (SELECT 1 FROM clipboard_item_tags t WHERE t.item_id = ci.id AND LOWER(t.tag_name) = LOWER(?{next_idx}))"
                 ));
-                bind_strings.push(trimmed.to_string());
+                sql_values.push(rusqlite::types::Value::Text(trimmed.to_string()));
                 next_idx += 1;
             }
         }
 
-        if let Some(cutoff) = date_range_cutoff_ms(query.date_range.as_deref()) {
-            sql.push_str(&format!(" AND ci.updated_at_ms >= ?{next_idx}"));
-            bind_ints.push((next_idx, cutoff));
+        if let Some(cutoff) = date_cutoff {
+            where_sql.push_str(&format!(" AND ci.updated_at_ms >= ?{next_idx}"));
+            sql_values.push(rusqlite::types::Value::Integer(cutoff));
             next_idx += 1;
         }
 
@@ -685,7 +725,7 @@ impl ClipboardStorage {
             if let Some(fts) = fts_tokens {
                 let p_like = next_idx;
                 let p_fts = next_idx + 1;
-                sql.push_str(&format!(
+                where_sql.push_str(&format!(
                     " AND (
                         ci.preview_text LIKE ?{p_like} ESCAPE '\\'
                         OR COALESCE(ci.search_hint, '') LIKE ?{p_like} ESCAPE '\\'
@@ -695,11 +735,12 @@ impl ClipboardStorage {
                         OR ci.id IN (SELECT item_id FROM clipboard_items_fts WHERE clipboard_items_fts MATCH ?{p_fts})
                     )"
                 ));
-                bind_strings.push(like_pat);
-                bind_strings.push(fts);
+                sql_values.push(rusqlite::types::Value::Text(like_pat));
+                sql_values.push(rusqlite::types::Value::Text(fts));
+                next_idx += 2;
             } else {
                 let p_like = next_idx;
-                sql.push_str(&format!(
+                where_sql.push_str(&format!(
                     " AND (
                         ci.preview_text LIKE ?{p_like} ESCAPE '\\'
                         OR COALESCE(ci.search_hint, '') LIKE ?{p_like} ESCAPE '\\'
@@ -708,33 +749,47 @@ impl ClipboardStorage {
                         OR COALESCE(ci.source_app_name, '') LIKE ?{p_like} ESCAPE '\\'
                     )"
                 ));
-                bind_strings.push(like_pat);
+                sql_values.push(rusqlite::types::Value::Text(like_pat));
+                next_idx += 1;
             }
         }
 
-        if query.pinned_first.unwrap_or(true) {
-            sql.push_str(" ORDER BY ci.is_pinned DESC, ci.updated_at_ms DESC");
+        let count_sql = format!("SELECT COUNT(*) FROM clipboard_items ci{where_sql}");
+        let db_total: usize = guard
+            .query_row(
+                &count_sql,
+                rusqlite::params_from_iter(sql_values.iter()),
+                |r| r.get::<_, i64>(0),
+            )
+            .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?
+            .max(0) as usize;
+
+        let order_sql = if query.pinned_first.unwrap_or(true) {
+            " ORDER BY ci.is_pinned DESC, ci.updated_at_ms DESC"
         } else {
-            sql.push_str(" ORDER BY ci.updated_at_ms DESC");
-        }
+            " ORDER BY ci.updated_at_ms DESC"
+        };
+
+        let fetch_limit = offset.saturating_add(limit).min(5000);
+        let limit_param_idx = next_idx;
+        let sql = format!(
+            "SELECT
+                ci.id, ci.created_at_ms, ci.updated_at_ms, ci.last_used_at_ms,
+                ci.copy_count, ci.paste_count, ci.content_kind, ci.preview_text,
+                ci.search_hint, ci.byte_len, ci.char_count, ci.line_count,
+                ci.has_plain_text, ci.has_html, ci.has_rtf, ci.has_image, ci.has_files,
+                ci.image_width, ci.image_height, ci.thumb_rel_path,
+                ci.file_count, ci.file_names_json, ci.source_app_name,
+                ci.is_favorite, ci.is_pinned, ci.is_deleted, ci.deleted_at_ms,
+                ci.is_sensitive, ci.sensitive_kind, ci.is_encrypted, ci.expires_at_ms,
+                ci.collection_id, ci.content_hash
+            FROM clipboard_items ci{where_sql}{order_sql} LIMIT ?{limit_param_idx}"
+        );
+        sql_values.push(rusqlite::types::Value::Integer(fetch_limit as i64));
 
         let mut stmt = guard
             .prepare(&sql)
             .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
-
-        let mut sql_values: Vec<rusqlite::types::Value> = Vec::new();
-        let mut s_iter = bind_strings.into_iter();
-        let mut i_map: HashMap<usize, i64> = bind_ints.into_iter().collect();
-        let total_params = next_idx - 1
-            + usize::from(search_trimmed.is_some())
-            + usize::from(search_trimmed.and_then(build_fts_query).is_some());
-        for pos in 1..=total_params {
-            if let Some(iv) = i_map.remove(&pos) {
-                sql_values.push(rusqlite::types::Value::Integer(iv));
-            } else if let Some(sv) = s_iter.next() {
-                sql_values.push(rusqlite::types::Value::Text(sv));
-            }
-        }
 
         let mut db_rows = Vec::new();
         let rows = stmt
@@ -829,9 +884,7 @@ impl ClipboardStorage {
         }
         drop(stmt);
 
-        let limit = query.limit.unwrap_or(200).clamp(1, 500);
-        let offset = query.offset.unwrap_or(0);
-        let total_matched = results.len() + db_rows.len();
+        let total_matched = results.len() + db_total;
 
         let mut combined: Vec<(ClipboardItemSummaryDto, Option<String>)> = results
             .into_iter()
@@ -853,9 +906,20 @@ impl ClipboardStorage {
             combined.into_iter().skip(offset).take(limit).collect();
         let has_more = offset + sliced.len() < total_matched;
 
+        let db_ids: Vec<String> = sliced
+            .iter()
+            .filter(|(dto, _)| !dto.is_session_only)
+            .map(|(dto, _)| dto.id.clone())
+            .collect();
+        let mut tags_map = Self::load_tags_for_items(&guard, &db_ids);
+
         let mut items = Vec::with_capacity(sliced.len());
         for (mut dto, thumb_rel) in sliced {
-            dto.tags = Self::load_tags_for_item(&guard, &dto.id);
+            if !dto.is_session_only {
+                if let Some(tags) = tags_map.remove(&dto.id) {
+                    dto.tags = tags;
+                }
+            }
             if let Some(ref rel) = thumb_rel {
                 dto.thumbnail_data_url = self.load_png_data_url(rel);
             }
@@ -1041,15 +1105,24 @@ impl ClipboardStorage {
         let rtf_raw = decrypt_if_needed(raw_rtf);
         let rtf_plain_text = decrypt_if_needed(raw_rtf_plain);
 
+        let file_paths: Vec<String> = serde_json::from_str(&files_json).unwrap_or_default();
+        let files: Vec<FileEntryStateDto> =
+            file_paths.iter().map(|p| inspect_file_entry(p)).collect();
+
         let image_data_url = image_rel_path
             .as_deref()
-            .and_then(|rel| self.load_png_data_url(rel));
+            .and_then(|rel| self.load_png_data_url(rel))
+            .or_else(|| {
+                // Best-effort live preview when a single local image file is copied (e.g., PixPin screenshot).
+                if files.len() == 1 {
+                    load_local_image_file_data_url(&files[0])
+                } else {
+                    None
+                }
+            });
         let image_path = image_rel_path
             .as_deref()
             .map(|rel| self.data_dir.join(rel).to_string_lossy().to_string());
-
-        let file_paths: Vec<String> = serde_json::from_str(&files_json).unwrap_or_default();
-        let files = file_paths.iter().map(|p| inspect_file_entry(p)).collect();
         let formats: Vec<ClipboardFormatMetaDto> =
             serde_json::from_str(&formats_json).unwrap_or_default();
         let extra_metadata =
@@ -1120,36 +1193,38 @@ impl ClipboardStorage {
             }
         }
 
-        let guard = self
+        let mut guard = self
             .conn
             .lock()
             .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let tx = guard
+            .transaction()
+            .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
         for id in ids {
             if let Some(fav) = is_favorite {
-                guard
-                    .execute(
-                        "UPDATE clipboard_items SET is_favorite = ?1 WHERE id = ?2",
-                        params![i32::from(fav), id],
-                    )
-                    .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
+                tx.execute(
+                    "UPDATE clipboard_items SET is_favorite = ?1 WHERE id = ?2",
+                    params![i32::from(fav), id],
+                )
+                .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
             }
             if let Some(pin) = is_pinned {
-                guard
-                    .execute(
-                        "UPDATE clipboard_items SET is_pinned = ?1 WHERE id = ?2",
-                        params![i32::from(pin), id],
-                    )
-                    .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
+                tx.execute(
+                    "UPDATE clipboard_items SET is_pinned = ?1 WHERE id = ?2",
+                    params![i32::from(pin), id],
+                )
+                .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
             }
             if update_collection {
-                guard
-                    .execute(
-                        "UPDATE clipboard_items SET collection_id = ?1 WHERE id = ?2",
-                        params![collection_id, id],
-                    )
-                    .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
+                tx.execute(
+                    "UPDATE clipboard_items SET collection_id = ?1 WHERE id = ?2",
+                    params![collection_id, id],
+                )
+                .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
             }
         }
+        tx.commit()
+            .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
         Ok(())
     }
 
@@ -1338,7 +1413,7 @@ impl ClipboardStorage {
 
             if is_sensitive == Some(true) {
                 // Sensitive items bypass trash and get permanently wiped immediately.
-                Self::permanent_delete_single(&guard, &self.data_dir, id)?;
+                self.permanent_delete_single(&guard, id)?;
             } else {
                 guard
                     .execute(
@@ -1378,7 +1453,7 @@ impl ClipboardStorage {
             .lock()
             .map_err(|_| AppError::new(ErrorCode::InternalError))?;
         for id in ids {
-            Self::permanent_delete_single(&guard, &self.data_dir, id)?;
+            self.permanent_delete_single(&guard, id)?;
         }
         Ok(())
     }
@@ -1399,7 +1474,7 @@ impl ClipboardStorage {
         drop(stmt);
         let count = ids.len();
         for id in ids {
-            Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+            self.permanent_delete_single(&guard, &id)?;
         }
         Ok(count)
     }
@@ -1437,9 +1512,39 @@ impl ClipboardStorage {
         drop(stmt);
         let count = ids.len();
         for id in ids {
-            Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+            self.permanent_delete_single(&guard, &id)?;
         }
         Ok(count)
+    }
+
+    /// Lightweight expiry sweep suitable for frequent background ticks (no full table/disk scan).
+    pub fn delete_expired_only(&self, now_ms: i64) -> AppResult<usize> {
+        let mut removed = 0usize;
+
+        if let Ok(mut ram) = self.session_only.lock() {
+            let before = ram.len();
+            ram.retain(|_, v| v.summary.expires_at_ms.map(|e| e > now_ms).unwrap_or(true));
+            removed += before.saturating_sub(ram.len());
+        }
+
+        let guard = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let mut exp_stmt = guard
+            .prepare("SELECT id FROM clipboard_items WHERE expires_at_ms IS NOT NULL AND expires_at_ms <= ?1")
+            .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?;
+        let expired_ids: Vec<String> = exp_stmt
+            .query_map(params![now_ms], |r| r.get::<_, String>(0))
+            .map_err(|e| AppError::new(ErrorCode::StorageError).with_source(e))?
+            .filter_map(Result::ok)
+            .collect();
+        drop(exp_stmt);
+        for id in expired_ids {
+            self.permanent_delete_single(&guard, &id)?;
+            removed += 1;
+        }
+        Ok(removed)
     }
 
     pub fn run_retention_and_capacity_cleanup(
@@ -1475,7 +1580,7 @@ impl ClipboardStorage {
             .collect();
         drop(exp_stmt);
         for id in expired_ids {
-            Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+            self.permanent_delete_single(&guard, &id)?;
             removed += 1;
         }
 
@@ -1492,7 +1597,7 @@ impl ClipboardStorage {
                 .collect();
             drop(tr_stmt);
             for id in old_trash {
-                Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+                self.permanent_delete_single(&guard, &id)?;
                 removed += 1;
             }
         }
@@ -1518,7 +1623,7 @@ impl ClipboardStorage {
                 .collect();
             drop(age_stmt);
             for id in stale_ids {
-                Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+                self.permanent_delete_single(&guard, &id)?;
                 removed += 1;
             }
         }
@@ -1547,12 +1652,12 @@ impl ClipboardStorage {
                 .collect();
             drop(cap_stmt);
             for id in old_ids {
-                Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+                self.permanent_delete_single(&guard, &id)?;
                 removed += 1;
             }
         }
 
-        // 5. Image storage cap cleanup if configured.
+        // 5. Image storage cap cleanup if configured (decrement freed bytes incrementally).
         let max_bytes = (max_total_mb as u64).saturating_mul(1024 * 1024);
         if max_bytes > 0 {
             let mut used = dir_size_bytes(&self.images_dir) + dir_size_bytes(&self.thumbs_dir);
@@ -1574,9 +1679,9 @@ impl ClipboardStorage {
                     if used <= max_bytes {
                         break;
                     }
-                    Self::permanent_delete_single(&guard, &self.data_dir, &id)?;
+                    let freed = self.permanent_delete_single(&guard, &id)?;
                     removed += 1;
-                    used = dir_size_bytes(&self.images_dir) + dir_size_bytes(&self.thumbs_dir);
+                    used = used.saturating_sub(freed);
                 }
             }
         }
@@ -1584,7 +1689,7 @@ impl ClipboardStorage {
         Ok(removed)
     }
 
-    fn permanent_delete_single(conn: &Connection, data_dir: &Path, id: &str) -> AppResult<()> {
+    fn permanent_delete_single(&self, conn: &Connection, id: &str) -> AppResult<u64> {
         let paths: Option<(Option<String>, Option<String>)> = conn
             .query_row(
                 "SELECT image_rel_path, thumb_rel_path FROM clipboard_items WHERE id = ?1",
@@ -1601,6 +1706,7 @@ impl ClipboardStorage {
             params![id],
         );
 
+        let mut freed_bytes = 0u64;
         if let Some((img_rel, thumb_rel)) = paths {
             for rel in [img_rel, thumb_rel].into_iter().flatten() {
                 let ref_count: i64 = conn
@@ -1611,11 +1717,18 @@ impl ClipboardStorage {
                     )
                     .unwrap_or(0);
                 if ref_count == 0 {
-                    let _ = fs::remove_file(data_dir.join(rel));
+                    let full_path = self.data_dir.join(&rel);
+                    if let Ok(meta) = fs::metadata(&full_path) {
+                        freed_bytes = freed_bytes.saturating_add(meta.len());
+                    }
+                    let _ = fs::remove_file(full_path);
+                    if let Ok(mut cache) = self.thumb_cache.lock() {
+                        cache.remove(&rel);
+                    }
                 }
             }
         }
-        Ok(())
+        Ok(freed_bytes)
     }
 
     // Collections CRUD
@@ -1934,6 +2047,45 @@ impl ClipboardStorage {
         Ok(snippet)
     }
 
+    /// Lightweight aggregate counts for status snapshots and tray refreshes (zero disk scanning).
+    pub fn stats_counts(&self) -> AppResult<ClipboardStatusCounts> {
+        let ram_count = self.session_only.lock().map(|g| g.len()).unwrap_or(0);
+        let guard = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::InternalError))?;
+        let (total_db, active_db, favorite_items, pinned_items, trash_items): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = guard
+            .query_row(
+                "SELECT
+                    COUNT(*),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 AND is_favorite = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 AND is_pinned = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 1 THEN 1 ELSE 0 END), 0)
+                 FROM clipboard_items",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap_or((0, 0, 0, 0, 0));
+        let snippet_count: i64 = guard
+            .query_row("SELECT COUNT(*) FROM clipboard_snippets", [], |r| r.get(0))
+            .unwrap_or(0);
+        Ok(ClipboardStatusCounts {
+            total_items: (total_db.max(0) as usize) + ram_count,
+            active_items: (active_db.max(0) as usize) + ram_count,
+            favorite_items: favorite_items.max(0) as usize,
+            pinned_items: pinned_items.max(0) as usize,
+            trash_items: trash_items.max(0) as usize,
+            snippet_count: snippet_count.max(0) as usize,
+        })
+    }
+
     pub fn stats_summary(&self) -> AppResult<ClipboardStatsDto> {
         let ram_count = self.session_only.lock().map(|g| g.len()).unwrap_or(0);
         let guard = self
@@ -1941,44 +2093,42 @@ impl ClipboardStorage {
             .lock()
             .map_err(|_| AppError::new(ErrorCode::InternalError))?;
 
-        let total_db: i64 = guard
-            .query_row("SELECT COUNT(*) FROM clipboard_items", [], |r| r.get(0))
-            .unwrap_or(0);
-        let active_db: i64 = guard
+        let (
+            total_db,
+            active_db,
+            favorite_items,
+            pinned_items,
+            trash_items,
+            image_count,
+            total_copies,
+            total_pastes,
+        ): (i64, i64, i64, i64, i64, i64, i64, i64) = guard
             .query_row(
-                "SELECT COUNT(*) FROM clipboard_items WHERE is_deleted = 0",
+                "SELECT
+                    COUNT(*),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 AND is_favorite = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 AND is_pinned = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN is_deleted = 0 AND has_image = 1 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(copy_count), 0),
+                    COALESCE(SUM(paste_count), 0)
+                 FROM clipboard_items",
                 [],
-                |r| r.get(0),
+                |r| {
+                    Ok((
+                        r.get(0)?,
+                        r.get(1)?,
+                        r.get(2)?,
+                        r.get(3)?,
+                        r.get(4)?,
+                        r.get(5)?,
+                        r.get(6)?,
+                        r.get(7)?,
+                    ))
+                },
             )
-            .unwrap_or(0);
-        let favorite_items: i64 = guard
-            .query_row(
-                "SELECT COUNT(*) FROM clipboard_items WHERE is_deleted = 0 AND is_favorite = 1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
-        let pinned_items: i64 = guard
-            .query_row(
-                "SELECT COUNT(*) FROM clipboard_items WHERE is_deleted = 0 AND is_pinned = 1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
-        let trash_items: i64 = guard
-            .query_row(
-                "SELECT COUNT(*) FROM clipboard_items WHERE is_deleted = 1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
-        let image_count: i64 = guard
-            .query_row(
-                "SELECT COUNT(*) FROM clipboard_items WHERE is_deleted = 0 AND has_image = 1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
+            .unwrap_or((0, 0, 0, 0, 0, 0, 0, 0));
         let snippet_count: i64 = guard
             .query_row("SELECT COUNT(*) FROM clipboard_snippets", [], |r| r.get(0))
             .unwrap_or(0);
@@ -1986,20 +2136,6 @@ impl ClipboardStorage {
             .query_row("SELECT COUNT(*) FROM clipboard_collections", [], |r| {
                 r.get(0)
             })
-            .unwrap_or(0);
-        let total_copies: i64 = guard
-            .query_row(
-                "SELECT COALESCE(SUM(copy_count), 0) FROM clipboard_items",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap_or(0);
-        let total_pastes: i64 = guard
-            .query_row(
-                "SELECT COALESCE(SUM(paste_count), 0) FROM clipboard_items",
-                [],
-                |r| r.get(0),
-            )
             .unwrap_or(0);
 
         let mut daily_stmt = guard
@@ -2472,9 +2608,56 @@ impl ClipboardStorage {
         rows.filter_map(Result::ok).collect()
     }
 
+    fn load_tags_for_items(conn: &Connection, item_ids: &[String]) -> HashMap<String, Vec<String>> {
+        let mut map: HashMap<String, Vec<String>> = HashMap::new();
+        if item_ids.is_empty() {
+            return map;
+        }
+        // Chunk by 400 to stay comfortably under SQLite's bind parameter limit.
+        for chunk in item_ids.chunks(400) {
+            let placeholders = (1..=chunk.len())
+                .map(|i| format!("?{i}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let sql = format!(
+                "SELECT item_id, tag_name FROM clipboard_item_tags
+                 WHERE item_id IN ({placeholders})
+                 ORDER BY tag_name ASC"
+            );
+            let Ok(mut stmt) = conn.prepare(&sql) else {
+                continue;
+            };
+            let params_vec: Vec<rusqlite::types::Value> = chunk
+                .iter()
+                .map(|id| rusqlite::types::Value::Text(id.clone()))
+                .collect();
+            let Ok(rows) = stmt.query_map(rusqlite::params_from_iter(params_vec.iter()), |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            }) else {
+                continue;
+            };
+            for row in rows.flatten() {
+                map.entry(row.0).or_default().push(row.1);
+            }
+        }
+        map
+    }
+
     fn load_png_data_url(&self, rel_path: &str) -> Option<String> {
+        if let Ok(cache) = self.thumb_cache.lock() {
+            if let Some(cached) = cache.get(rel_path) {
+                return Some(cached.clone());
+            }
+        }
         let bytes = fs::read(self.data_dir.join(rel_path)).ok()?;
-        Some(format!("data:image/png;base64,{}", BASE64.encode(bytes)))
+        let data_url = format!("data:image/png;base64,{}", BASE64.encode(bytes));
+        if let Ok(mut cache) = self.thumb_cache.lock() {
+            if cache.len() >= MAX_THUMB_CACHE_ENTRIES {
+                cache.clear();
+            }
+            cache.insert(rel_path.to_string(), data_url.clone());
+        }
+        Some(data_url)
     }
 
     fn record_daily_stat(
@@ -2606,6 +2789,31 @@ fn make_png_thumbnail(png_bytes: &[u8], max_edge: u32) -> Option<Vec<u8>> {
     writer.write_image_data(&rgba).ok()?;
     drop(writer);
     Some(out)
+}
+
+fn load_local_image_file_data_url(entry: &FileEntryStateDto) -> Option<String> {
+    const MAX_PREVIEW_BYTES: u64 = 6 * 1024 * 1024;
+    if !entry.exists || entry.is_dir {
+        return None;
+    }
+    let size = entry.size_bytes?;
+    if size == 0 || size > MAX_PREVIEW_BYTES {
+        return None;
+    }
+    let ext = Path::new(&entry.path)
+        .extension()
+        .and_then(|e| e.to_str())?
+        .to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        _ => return None,
+    };
+    let bytes = fs::read(&entry.path).ok()?;
+    Some(format!("data:{mime};base64,{}", BASE64.encode(bytes)))
 }
 
 fn dir_size_bytes(dir: &Path) -> u64 {
@@ -2852,6 +3060,92 @@ mod tests {
             let active = st.list_items(&ClipboardListQuery::default());
             assert_eq!(active.ok().map(|r| r.items.len()), Some(0));
         }
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn paginates_batch_loads_tags_and_computes_stats_counts() {
+        let dir = std::env::temp_dir().join(format!("dt_clip_opt_{}", generate_uuid_v4()));
+        let storage = ClipboardStorage::open_for_test(dir.clone()).ok();
+        assert!(storage.is_some());
+        if let Some(storage) = storage {
+            for i in 0..5 {
+                let res = storage.insert_captured_item(NewCapturedItem {
+                    id: format!("item-{i}"),
+                    now_ms: 1_704_067_200_000 + (i as i64) * 1000,
+                    content_kind: ContentKind::Text,
+                    preview_text: format!("entry {i}"),
+                    search_hint: None,
+                    byte_len: 8,
+                    char_count: 7,
+                    line_count: 1,
+                    has_plain_text: true,
+                    has_html: false,
+                    has_rtf: false,
+                    has_image: false,
+                    has_files: false,
+                    image_width: None,
+                    image_height: None,
+                    image_png_bytes: None,
+                    file_paths: Vec::new(),
+                    formats: Vec::new(),
+                    source_app_name: Some("Code.exe".to_string()),
+                    source_app_exe: None,
+                    is_sensitive: false,
+                    sensitive_kind: None,
+                    is_encrypted: false,
+                    is_session_only: false,
+                    expires_at_ms: if i == 0 {
+                        Some(1_704_067_201_000)
+                    } else {
+                        None
+                    },
+                    content_hash: format!("hash-{i}"),
+                    plain_text: Some(format!("entry {i}")),
+                    html_fragment: None,
+                    html_raw: None,
+                    html_source_url: None,
+                    rtf_raw: None,
+                    rtf_plain_text: None,
+                    extra_metadata: serde_json::json!({}),
+                });
+                assert!(res.is_ok());
+            }
+
+            assert!(storage
+                .update_item_tags_and_notes("item-4", Some(vec!["rust".to_string()]), None)
+                .is_ok());
+            assert!(storage
+                .update_item_flags(&["item-3".to_string()], Some(true), Some(true), false, None)
+                .is_ok());
+
+            let page1 = storage
+                .list_items(&ClipboardListQuery {
+                    limit: Some(2),
+                    offset: Some(0),
+                    ..Default::default()
+                })
+                .ok();
+            assert!(page1.is_some());
+            if let Some(page1) = page1 {
+                assert_eq!(page1.total_matched, 5);
+                assert!(page1.has_more);
+                assert_eq!(page1.items.len(), 2);
+                assert_eq!(page1.items[0].id, "item-3"); // pinned first
+                assert_eq!(page1.items[1].id, "item-4");
+                assert_eq!(page1.items[1].tags, vec!["rust".to_string()]);
+            }
+
+            let counts = storage.stats_counts().ok();
+            assert_eq!(counts.as_ref().map(|c| c.active_items), Some(5));
+            assert_eq!(counts.as_ref().map(|c| c.favorite_items), Some(1));
+            assert_eq!(counts.as_ref().map(|c| c.pinned_items), Some(1));
+
+            let expired_removed = storage.delete_expired_only(1_704_067_205_000).ok();
+            assert_eq!(expired_removed, Some(1));
+            assert_eq!(storage.stats_counts().ok().map(|c| c.active_items), Some(4));
+        }
+
         let _ = fs::remove_dir_all(dir);
     }
 }

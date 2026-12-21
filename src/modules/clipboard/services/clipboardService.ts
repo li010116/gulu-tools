@@ -4,6 +4,7 @@ import {
   invokeClipboardClearPasteQueue,
   invokeClipboardCommitImport,
   invokeClipboardConvertImage,
+  invokeClipboardCopyResizedImage,
   invokeClipboardCreateManualItem,
   invokeClipboardDeleteCollection,
   invokeClipboardDeleteSnippet,
@@ -36,6 +37,7 @@ import {
   invokeClipboardSaveSnippet,
   invokeClipboardSetPaused,
   invokeClipboardSetPasteQueue,
+  invokeClipboardSetPasteQueueTexts,
   invokeClipboardSoftDeleteItems,
   invokeClipboardUpdateFlags,
   invokeClipboardUpdateSettings,
@@ -106,6 +108,7 @@ export const DEFAULT_CLIPBOARD_STATUS: ClipboardStatusDto = {
   lastError: null,
   queueCount: 0,
   hasPreviousClipboard: false,
+  targetProcessName: null,
 };
 
 export const clipboardService = {
@@ -292,6 +295,10 @@ export const clipboardService = {
     return invokeClipboardConvertImage(id, format, maxWidth);
   },
 
+  copyResizedImage(id: string, maxWidth: number): Promise<void> {
+    return invokeClipboardCopyResizedImage(id, maxWidth);
+  },
+
   saveImageWithDialog(id: string, title?: string): Promise<string | null> {
     return invokeClipboardSaveImageWithDialog(id, title);
   },
@@ -309,6 +316,10 @@ export const clipboardService = {
 
   setPasteQueue(ids: readonly string[]): Promise<readonly PasteQueueEntryDto[]> {
     return invokeClipboardSetPasteQueue(ids);
+  },
+
+  setPasteQueueTexts(texts: readonly string[]): Promise<readonly PasteQueueEntryDto[]> {
+    return invokeClipboardSetPasteQueueTexts(texts);
   },
 
   advancePasteQueue(actionMode: PasteActionMode): Promise<PasteDeliveryOutcome | null> {

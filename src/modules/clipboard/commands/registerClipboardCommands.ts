@@ -13,10 +13,11 @@ export async function openQuickPasteOverlayWindow(navigate?: NavigateFunction): 
     route: '/quick-paste',
     label: 'clipboard',
     title: 'Quick Paste',
-    width: 500,
-    height: 600,
+    width: 780,
+    height: 490,
     alwaysOnTop: true,
     decorations: false,
+    nativeBackdrop: 'none',
   });
 }
 

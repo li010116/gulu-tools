@@ -1,10 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
-import { FolderOpen, Trash2 } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { StatusIcon } from '@/components/icons';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DangerDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -16,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { toastManager } from '@/components/ui/toast';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   isTauriRuntime,
   type ClipboardChangedEventDto,
@@ -28,7 +26,7 @@ import { ClipboardInspector } from '../components/ClipboardInspector';
 import { ClipboardSidebar } from '../components/ClipboardSidebar';
 import { ClipboardSnippetsView } from '../components/ClipboardSnippetsView';
 import { ClipboardStatsView } from '../components/ClipboardStatsView';
-import { ClipboardToolbar } from '../components/ClipboardToolbar';
+import { ClipboardFloatingBatchBar, ClipboardToolbar } from '../components/ClipboardToolbar';
 import { ConsentOnboardingCard } from '../components/ConsentOnboardingCard';
 import { clipboardService } from '../services/clipboardService';
 import { useClipboardStore } from '../stores/useClipboardStore';
@@ -42,10 +40,15 @@ export function ClipboardPage(): ReactElement {
   const detailLoading = useClipboardStore((s) => s.detailLoading);
   const status = useClipboardStore((s) => s.status);
   const items = useClipboardStore((s) => s.items);
+  const totalMatched = useClipboardStore((s) => s.totalMatched);
+  const hasMore = useClipboardStore((s) => s.hasMore);
+  const loadingMore = useClipboardStore((s) => s.loadingMore);
+  const sourceApps = useClipboardStore((s) => s.sourceApps);
   const activeSection = useClipboardStore((s) => s.activeSection);
   const selectedCollectionId = useClipboardStore((s) => s.selectedCollectionId);
   const searchQuery = useClipboardStore((s) => s.searchQuery);
   const contentKindFilter = useClipboardStore((s) => s.contentKindFilter);
+  const sourceAppFilter = useClipboardStore((s) => s.sourceAppFilter);
   const tagFilter = useClipboardStore((s) => s.tagFilter);
   const dateRangeFilter = useClipboardStore((s) => s.dateRangeFilter);
   const viewMode = useClipboardStore((s) => s.viewMode);
@@ -63,9 +66,12 @@ export function ClipboardPage(): ReactElement {
 
   const initialize = useClipboardStore((s) => s.initialize);
   const refreshAll = useClipboardStore((s) => s.refreshAll);
+  const handleChangedEvent = useClipboardStore((s) => s.handleChangedEvent);
+  const loadMoreItems = useClipboardStore((s) => s.loadMoreItems);
   const setActiveSection = useClipboardStore((s) => s.setActiveSection);
   const setSearchQuery = useClipboardStore((s) => s.setSearchQuery);
   const setContentKindFilter = useClipboardStore((s) => s.setContentKindFilter);
+  const setSourceAppFilter = useClipboardStore((s) => s.setSourceAppFilter);
   const setTagFilter = useClipboardStore((s) => s.setTagFilter);
   const setDateRangeFilter = useClipboardStore((s) => s.setDateRangeFilter);
   const setViewMode = useClipboardStore((s) => s.setViewMode);
@@ -97,6 +103,7 @@ export function ClipboardPage(): ReactElement {
   const deleteSnippet = useClipboardStore((s) => s.deleteSnippet);
   const renderAndPasteSnippet = useClipboardStore((s) => s.renderAndPasteSnippet);
   const setPasteQueueFromSelection = useClipboardStore((s) => s.setPasteQueueFromSelection);
+  const setPasteQueueFromTexts = useClipboardStore((s) => s.setPasteQueueFromTexts);
   const advancePasteQueue = useClipboardStore((s) => s.advancePasteQueue);
   const clearPasteQueue = useClipboardStore((s) => s.clearPasteQueue);
 
@@ -106,6 +113,8 @@ export function ClipboardPage(): ReactElement {
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const refreshTimerRef = useRef<number | undefined>(undefined);
+  const pendingEventRef = useRef<ClipboardChangedEventDto | null>(null);
 
   useEffect(() => {
     void initialize();
@@ -113,7 +122,16 @@ export function ClipboardPage(): ReactElement {
 
   useEffect(() => {
     const sectionParam = searchParams.get('section');
-    if (sectionParam === 'snippets' || sectionParam === 'stats' || sectionParam === 'trash') {
+    if (
+      sectionParam === 'all' ||
+      sectionParam === 'favorites' ||
+      sectionParam === 'pinned' ||
+      sectionParam === 'images' ||
+      sectionParam === 'files' ||
+      sectionParam === 'snippets' ||
+      sectionParam === 'stats' ||
+      sectionParam === 'trash'
+    ) {
       setActiveSection(sectionParam);
     }
   }, [searchParams, setActiveSection]);
@@ -122,190 +140,166 @@ export function ClipboardPage(): ReactElement {
     if (!isTauriRuntime()) {
       return;
     }
-    const unlistenPromise = listen<ClipboardChangedEventDto>('clipboard:changed', () => {
-      void refreshAll();
+    const unlistenPromise = listen<ClipboardChangedEventDto>('clipboard:changed', (evt) => {
+      pendingEventRef.current = evt.payload;
+      window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = window.setTimeout(() => {
+        const latest = pendingEventRef.current;
+        pendingEventRef.current = null;
+        if (latest) {
+          void handleChangedEvent(latest);
+        }
+      }, 60);
     });
     return () => {
+      window.clearTimeout(refreshTimerRef.current);
       void unlistenPromise.then((u) => u());
     };
-  }, [refreshAll]);
+  }, [handleChangedEvent]);
 
-  const notifyPasteOutcome = (outcome: PasteDeliveryOutcome): void => {
-    if (outcome.outcome === 'pastedToTarget') {
-      toastManager.add({
-        type: 'success',
-        title: t('quickPaste.pastedToast', {
-          target: outcome.targetProcessName ?? 'Target',
-        }),
-      });
-    } else {
-      toastManager.add({
-        type: 'info',
-        title: t('quickPaste.copiedFallbackToast'),
-      });
+  const notifyPasteOutcome = useCallback(
+    (outcome: PasteDeliveryOutcome): void => {
+      if (outcome.outcome === 'pastedToTarget') {
+        toastManager.add({
+          type: 'success',
+          title: t('quickPaste.pastedToast', {
+            target: outcome.targetProcessName ?? 'Target',
+          }),
+        });
+      } else if (outcome.outcome === 'permissionOrUipiBlockedCopiedOnly') {
+        toastManager.add({
+          type: 'warning',
+          title: t('quickPaste.uipiBlockedToast'),
+        });
+      } else if (outcome.outcome === 'targetUnavailableCopiedOnly') {
+        toastManager.add({
+          type: 'info',
+          title: t('quickPaste.targetUnavailableToast'),
+        });
+      } else {
+        toastManager.add({
+          type: 'info',
+          title: t('quickPaste.copiedFallbackToast'),
+        });
+      }
+    },
+    [t],
+  );
+
+  const handlePaste = async (id: string, plainOnly = false): Promise<void> => {
+    try {
+      const out = await pasteItem(id, plainOnly ? 'pastePlainText' : 'pasteToTarget');
+      notifyPasteOutcome(out);
+    } catch {
+      toastManager.add({ type: 'error', title: t('errors.writeClipboardFailed') });
     }
   };
 
-  const handlePaste = async (id: string, plainOnly = false): Promise<void> => {
-    const out = await pasteItem(id, plainOnly ? 'pastePlainText' : 'pasteToTarget');
-    notifyPasteOutcome(out);
-  };
-
   const handleCopy = async (id: string): Promise<void> => {
-    await pasteItem(id, 'copyOnly');
-    toastManager.add({ type: 'success', title: t('actions.copyToClipboard') });
+    try {
+      await pasteItem(id, 'copyOnly');
+      toastManager.add({ type: 'success', title: t('actions.copyToClipboard') });
+    } catch {
+      toastManager.add({ type: 'error', title: t('errors.writeClipboardFailed') });
+    }
   };
-
-  const statusTone =
-    status.monitorState === 'monitoring'
-      ? 'connected'
-      : status.monitorState === 'paused'
-        ? 'warning'
-        : status.monitorState === 'error'
-          ? 'error'
-          : 'idle';
 
   const isTrashScope = activeSection === 'trash';
+  const showHistoryPane = activeSection !== 'snippets' && activeSection !== 'stats';
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="clipboard-page">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/40 px-5 py-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-semibold tracking-tight">{t('moduleTitle')}</h1>
-            <Badge variant="outline" className="gap-1.5">
-              <StatusIcon status={statusTone} size="xs" />
-              <span>{t(`states.${status.monitorState}`)}</span>
-            </Badge>
-            {status.privacyModeUntilMs ? (
-              <Badge variant="secondary">{t('states.privacyActive')}</Badge>
-            ) : null}
-          </div>
-          <p className="text-xs text-muted-foreground">{t('moduleSubtitle')}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!status.consentAccepted || !status.historyEnabled ? (
-            <Button
-              size="sm"
-              variant="default"
-              disabled={busy}
-              onClick={() => void acceptConsentAndEnable()}
-            >
-              {t('actions.enableHistory')}
-            </Button>
-          ) : null}
-          {isTauriRuntime() ? (
-            <Button size="sm" variant="outline" onClick={() => void clipboardService.openDataDir()}>
-              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('actions.openDataDir')}
-            </Button>
-          ) : null}
-          <Button size="sm" variant="ghost" onClick={() => setClearConfirmOpen(true)}>
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('actions.clearHistory')}
-          </Button>
-        </div>
-      </header>
-
-      {initialized && (!status.consentAccepted || !status.historyEnabled) && !consentDismissed ? (
-        <div className="border-b border-border p-4">
-          <ConsentOnboardingCard
-            busy={busy}
-            onEnable={() => void acceptConsentAndEnable()}
-            onKeepDisabled={() => setConsentDismissed(true)}
-          />
-        </div>
-      ) : null}
-
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <ClipboardSidebar
-          activeSection={activeSection}
-          selectedCollectionId={selectedCollectionId}
-          activeTag={tagFilter}
-          status={status}
-          collections={collections}
+    <TooltipProvider delay={300} closeDelay={0}>
+      <div
+        className="dt-linear-cb flex h-full min-h-0 flex-col overflow-hidden"
+        data-testid="clipboard-page"
+      >
+        <ClipboardToolbar
+          searchQuery={searchQuery}
+          contentKindFilter={contentKindFilter}
+          sourceAppFilter={sourceAppFilter}
+          tagFilter={tagFilter}
+          sourceApps={sourceApps}
           tags={tags}
-          onSelectSection={setActiveSection}
-          onSelectTag={setTagFilter}
-          onCreateCollection={async (name, description, color) => {
-            await saveCollection({ name, description, color });
+          dateRangeFilter={dateRangeFilter}
+          viewMode={viewMode}
+          status={status}
+          busy={busy}
+          showFilterControls={showHistoryPane}
+          onSearchChange={setSearchQuery}
+          onKindChange={setContentKindFilter}
+          onSourceAppChange={setSourceAppFilter}
+          onTagChange={setTagFilter}
+          onDateRangeChange={setDateRangeFilter}
+          onViewModeChange={setViewMode}
+          onEnableHistory={() => void acceptConsentAndEnable()}
+          onTogglePause={() => {
+            const isPaused = status.monitorState === 'paused' || Boolean(status.privacyModeUntilMs);
+            void setPaused(!isPaused);
           }}
-          onDeleteCollection={deleteCollection}
+          onPrivacyPause15={() => void setPaused(true, 15)}
+          onOpenQuickPaste={() => void openQuickPasteOverlayWindow()}
+          onOpenNewManual={() => setNewEntryOpen(true)}
+          onOpenExport={() => setExportOpen(true)}
+          onOpenImport={() => setImportOpen(true)}
+          onOpenDataDir={() => void clipboardService.openDataDir()}
+          onOpenClearHistory={() => setClearConfirmOpen(true)}
         />
 
-        {activeSection === 'snippets' ? (
-          <ClipboardSnippetsView
-            snippets={snippets}
-            onSaveSnippet={saveSnippet}
-            onDeleteSnippet={deleteSnippet}
-            onUseSnippet={async (snipId, vars, mode) => {
-              const out = await renderAndPasteSnippet(snipId, vars, mode);
-              notifyPasteOutcome(out);
-            }}
-          />
-        ) : activeSection === 'stats' ? (
-          <ClipboardStatsView stats={stats} />
-        ) : (
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <ClipboardToolbar
-              searchQuery={searchQuery}
-              contentKindFilter={contentKindFilter}
-              dateRangeFilter={dateRangeFilter}
-              viewMode={viewMode}
-              status={status}
-              selectedCount={selectedIds.length}
-              isTrashScope={isTrashScope}
-              queueCount={pasteQueue.length}
-              onSearchChange={setSearchQuery}
-              onKindChange={setContentKindFilter}
-              onDateRangeChange={setDateRangeFilter}
-              onViewModeChange={setViewMode}
-              onTogglePause={() => {
-                const isPaused =
-                  status.monitorState === 'paused' || Boolean(status.privacyModeUntilMs);
-                void setPaused(!isPaused);
-              }}
-              onPrivacyPause15={() => void setPaused(true, 15)}
-              onOpenQuickPaste={() => void openQuickPasteOverlayWindow()}
-              onOpenNewManual={() => setNewEntryOpen(true)}
-              onOpenExport={() => setExportOpen(true)}
-              onOpenImport={() => setImportOpen(true)}
-              onSelectAll={selectAllVisible}
-              onClearSelection={clearMultiSelection}
-              onBatchMergePaste={() => {
-                void mergeAndPasteSelected('\n', 'copyOnly').then(notifyPasteOutcome);
-              }}
-              onBatchQueuePaste={() => void setPasteQueueFromSelection(selectedIds)}
-              onBatchDelete={() => {
-                if (isTrashScope) {
-                  void permanentDelete(selectedIds);
-                } else {
-                  void softDelete(selectedIds);
-                }
-              }}
-              onBatchRestore={() => void restoreItems(selectedIds)}
-              onEmptyTrash={() => void emptyTrash()}
-              onAdvanceQueue={() => {
-                void advancePasteQueue('pasteToTarget').then((out) => {
-                  if (out) {
-                    notifyPasteOutcome(out);
-                  }
-                });
-              }}
-              onClearQueue={() => void clearPasteQueue()}
+        {initialized && (!status.consentAccepted || !status.historyEnabled) && !consentDismissed ? (
+          <div className="border-b border-[var(--cb-hairline)] bg-[var(--cb-s0)] p-3.5">
+            <ConsentOnboardingCard
+              busy={busy}
+              onEnable={() => void acceptConsentAndEnable()}
+              onKeepDisabled={() => setConsentDismissed(true)}
             />
+          </div>
+        ) : null}
 
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              <div className="flex w-[420px] min-w-[300px] max-w-[52%] flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <ClipboardSidebar
+            activeSection={activeSection}
+            selectedCollectionId={selectedCollectionId}
+            activeTag={tagFilter}
+            status={status}
+            collections={collections}
+            tags={tags}
+            onSelectSection={setActiveSection}
+            onSelectTag={setTagFilter}
+            onCreateCollection={async (name, description, color) => {
+              await saveCollection({ name, description, color });
+            }}
+            onDeleteCollection={deleteCollection}
+          />
+
+          {activeSection === 'snippets' ? (
+            <ClipboardSnippetsView
+              snippets={snippets}
+              onSaveSnippet={saveSnippet}
+              onDeleteSnippet={deleteSnippet}
+              onUseSnippet={async (snipId, vars, mode) => {
+                const out = await renderAndPasteSnippet(snipId, vars, mode);
+                notifyPasteOutcome(out);
+              }}
+            />
+          ) : activeSection === 'stats' ? (
+            <ClipboardStatsView stats={stats} />
+          ) : (
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <div className="relative flex w-[380px] min-w-[290px] max-w-[48%] flex-col overflow-hidden bg-[var(--cb-s1)]">
                 <ClipboardHistoryList
                   items={items}
+                  totalMatched={totalMatched}
+                  hasMore={hasMore}
+                  loadingMore={loadingMore}
                   selectedId={selectedId}
                   selectedIds={selectedIds}
+                  contentKindFilter={contentKindFilter}
                   viewMode={viewMode}
                   isTrashScope={isTrashScope}
                   onSelect={(id) => void selectItem(id)}
+                  onKindFilterChange={setContentKindFilter}
                   onToggleMultiSelect={toggleMultiSelect}
+                  onLoadMore={() => void loadMoreItems()}
                   onPaste={(id) => void handlePaste(id)}
                   onCopy={(id) => void handleCopy(id)}
                   onTogglePin={(id, next) => void togglePinned([id], next)}
@@ -318,6 +312,35 @@ export function ClipboardPage(): ReactElement {
                     }
                   }}
                   onRestore={(id) => void restoreItems([id])}
+                />
+
+                <ClipboardFloatingBatchBar
+                  selectedCount={selectedIds.length}
+                  isTrashScope={isTrashScope}
+                  queueCount={pasteQueue.length}
+                  onSelectAll={selectAllVisible}
+                  onClearSelection={clearMultiSelection}
+                  onBatchMergePaste={() => {
+                    void mergeAndPasteSelected('\n', 'copyOnly').then(notifyPasteOutcome);
+                  }}
+                  onBatchQueuePaste={() => void setPasteQueueFromSelection(selectedIds)}
+                  onBatchDelete={() => {
+                    if (isTrashScope) {
+                      void permanentDelete(selectedIds);
+                    } else {
+                      void softDelete(selectedIds);
+                    }
+                  }}
+                  onBatchRestore={() => void restoreItems(selectedIds)}
+                  onEmptyTrash={() => void emptyTrash()}
+                  onAdvanceQueue={() => {
+                    void advancePasteQueue('pasteToTarget').then((out) => {
+                      if (out) {
+                        notifyPasteOutcome(out);
+                      }
+                    });
+                  }}
+                  onClearQueue={() => void clearPasteQueue()}
                 />
               </div>
 
@@ -345,62 +368,77 @@ export function ClipboardPage(): ReactElement {
                   await createManualEntry(txt);
                   toastManager.add({ type: 'success', title: t('transforms.applyAndSave') });
                 }}
+                onPasteSplitText={async (txt) => {
+                  const out = await pasteRawText(txt, 'pasteToTarget');
+                  notifyPasteOutcome(out);
+                }}
+                onQueueSplitTexts={async (texts) => {
+                  await setPasteQueueFromTexts(texts);
+                  toastManager.add({
+                    type: 'success',
+                    title: t('splitter.queuedToast', { count: texts.length }),
+                  });
+                }}
               />
             </div>
-          </div>
-        )}
+          )}
+        </div>
+
+        <Dialog open={newEntryOpen} onOpenChange={setNewEntryOpen}>
+          <DialogPopup className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{t('actions.newManualItem')}</DialogTitle>
+            </DialogHeader>
+            <div className="py-2">
+              <Textarea
+                rows={6}
+                value={newEntryText}
+                onChange={(e) => setNewEntryText(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setNewEntryOpen(false)}>
+                {t('common:actions.cancel')}
+              </Button>
+              <Button
+                disabled={!newEntryText.trim()}
+                onClick={() => {
+                  void createManualEntry(newEntryText).then(() => {
+                    setNewEntryText('');
+                    setNewEntryOpen(false);
+                  });
+                }}
+              >
+                {t('actions.saveChanges')}
+              </Button>
+            </DialogFooter>
+          </DialogPopup>
+        </Dialog>
+
+        <ClipboardBackupDialogs
+          exportOpen={exportOpen}
+          importOpen={importOpen}
+          onExportOpenChange={setExportOpen}
+          onImportOpenChange={setImportOpen}
+          onImportCommitted={refreshAll}
+        />
+
+        <DangerDialog
+          open={clearConfirmOpen}
+          onOpenChange={setClearConfirmOpen}
+          title={t('clearHistoryDialog.title')}
+          description={t('clearHistoryDialog.description')}
+          confirmLabel={t('actions.clearHistory')}
+          onConfirm={() => {
+            void clearAllHistory(true)
+              .then(() => setClearConfirmOpen(false))
+              .catch(() => {
+                toastManager.add({ type: 'error', title: t('errors.writeClipboardFailed') });
+              });
+          }}
+        />
       </div>
-
-      <Dialog open={newEntryOpen} onOpenChange={setNewEntryOpen}>
-        <DialogPopup className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t('actions.newManualItem')}</DialogTitle>
-          </DialogHeader>
-          <div className="py-2">
-            <Textarea
-              rows={6}
-              value={newEntryText}
-              onChange={(e) => setNewEntryText(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewEntryOpen(false)}>
-              {t('common:actions.cancel')}
-            </Button>
-            <Button
-              disabled={!newEntryText.trim()}
-              onClick={() => {
-                void createManualEntry(newEntryText).then(() => {
-                  setNewEntryText('');
-                  setNewEntryOpen(false);
-                });
-              }}
-            >
-              {t('actions.saveChanges')}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
-
-      <ClipboardBackupDialogs
-        exportOpen={exportOpen}
-        importOpen={importOpen}
-        onExportOpenChange={setExportOpen}
-        onImportOpenChange={setImportOpen}
-        onImportCommitted={refreshAll}
-      />
-
-      <DangerDialog
-        open={clearConfirmOpen}
-        onOpenChange={setClearConfirmOpen}
-        title={t('actions.clearHistory')}
-        description={t('consent.description')}
-        confirmLabel={t('actions.clearHistory')}
-        onConfirm={() => {
-          void clearAllHistory(true).then(() => setClearConfirmOpen(false));
-        }}
-      />
-    </div>
+    </TooltipProvider>
   );
 }
 

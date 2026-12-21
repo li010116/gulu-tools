@@ -1,4 +1,5 @@
-import { invokeIpc } from './client';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { invokeIpc, isTauriRuntime } from './client';
 import type {
   IpcInvokeOptions,
   LayoutStateDto,
@@ -157,4 +158,15 @@ export function invokeWindowSetIgnoreCursorEvents(
     { label, ignore },
     options,
   );
+}
+
+export async function startCurrentWindowDragging(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  try {
+    await getCurrentWindow().startDragging();
+  } catch {
+    // Ignore transient drag cancellation if pointer releases before native hook engages.
+  }
 }
