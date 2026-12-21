@@ -6,10 +6,12 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Ellipsis,
   KeyRound,
   Plus,
   Trash2,
 } from 'lucide-react';
+import { Menu, MenuTrigger, MenuPopup, MenuItem } from '@/components/ui/menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -56,10 +58,20 @@ export function FieldEditor({
   const drag = useRef<number | null>(null);
   const [bulk, setBulk] = useState<string | null>(null);
   const [secret, setSecret] = useState<number | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const focusCell = (index: number, column = 'key') =>
+    grid.current
+      ?.querySelector<HTMLInputElement>(`[data-row="${index}"] input[data-column="${column}"]`)
+      ?.focus();
   const patch = (index: number, update: Partial<ApiField>) =>
-    onChange(rows.map((row, i) => (i === index ? { ...row, ...update } : row)));
+    onChange(
+      index === rows.length
+        ? [...rows, { ...newField(), ...update }]
+        : rows.map((row, i) => (i === index ? { ...row, ...update } : row)),
+    );
+  const editable = rows.length < 128 ? [...rows, newField()] : rows;
   return (
-    <section aria-label={title} className="min-w-0 space-y-(--dt-space-inline)">
+    <section aria-label={title} className="api-fields min-w-0 space-y-(--dt-space-inline)">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium text-(--dt-font-size-body)">{title}</h3>
         <div className="flex gap-1">
@@ -80,7 +92,7 @@ export function FieldEditor({
           <Button
             size="xs"
             variant="outline"
-            onClick={() => onChange([...rows, newField()])}
+            onClick={() => focusCell(rows.length)}
             disabled={rows.length >= 128}
           >
             <Icon icon={Plus} />
@@ -98,121 +110,173 @@ export function FieldEditor({
           <option key={key} value={`{{${key}}}`} />
         ))}
       </datalist>
-      {rows.length === 0 && (
-        <p className="text-(--dt-font-size-caption) text-muted-foreground">{t('emptyFields')}</p>
-      )}
-      {rows.map((row, i) => (
-        <div
-          key={i}
-          className="api-field-row"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            if (drag.current !== null) {
-              event.preventDefault();
-              onChange(moveItem(rows, drag.current, i));
-              drag.current = null;
-            }
-          }}
-        >
-          <span
-            className="cursor-grab text-muted-foreground"
-            draggable
-            onDragStart={(event) => {
-              drag.current = i;
-              event.dataTransfer.setData('application/x-api-row', String(i));
-            }}
-            onDragEnd={() => {
-              drag.current = null;
-            }}
-            aria-hidden="true"
-          >
-            <Icon icon={GripVertical} size={14} />
-          </span>
-          <input
-            type="checkbox"
-            checked={row.enabled}
-            aria-label={t('enabled')}
-            onChange={(event) => patch(i, { enabled: event.target.checked })}
-            className="accent-primary"
-          />
-          <Input
-            size="sm"
-            aria-label={t('key')}
-            placeholder={t('key')}
-            list={`${optionId}-key`}
-            spellCheck={false}
-            value={row.key}
-            onChange={(event) => patch(i, { key: event.target.value })}
-          />
-          {variables && row.sensitive ? (
-            <Button size="sm" variant="outline" onClick={() => setSecret(i)}>
-              <Icon icon={KeyRound} />
-              {row.value ? t('replaceSecret') : t('setSecret')}
-            </Button>
-          ) : (
-            <Input
-              size="sm"
-              aria-label={t('value')}
-              placeholder={t('value')}
-              spellCheck={false}
-              value={row.value}
-              list={`${optionId}-value`}
-              type={sensitiveKey(row.key) && !row.value.includes('{{') ? 'password' : 'text'}
-              onChange={(event) => patch(i, { value: event.target.value })}
-            />
-          )}
-          <Input
-            size="sm"
-            aria-label={t('description')}
-            placeholder={t('description')}
-            className="api-field-description"
-            value={row.description}
-            onChange={(event) => patch(i, { description: event.target.value })}
-          />
-          {variables && !row.sensitive && (
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              title={t('setSecret')}
-              aria-label={t('setSecret')}
-              onClick={() => setSecret(i)}
-            >
-              <Icon icon={KeyRound} />
-            </Button>
-          )}
-          <Button
-            size="icon-xs"
-            className="api-field-move"
-            variant="ghost"
-            title={t('moveUp')}
-            aria-label={t('moveUp')}
-            disabled={i === 0}
-            onClick={() => onChange(moveItem(rows, i, i - 1))}
-          >
-            <Icon icon={ArrowUp} />
-          </Button>
-          <Button
-            size="icon-xs"
-            className="api-field-move"
-            variant="ghost"
-            title={t('moveDown')}
-            aria-label={t('moveDown')}
-            disabled={i === rows.length - 1}
-            onClick={() => onChange(moveItem(rows, i, i + 1))}
-          >
-            <Icon icon={ArrowDown} />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            title={t('remove')}
-            aria-label={t('remove')}
-            onClick={() => onChange(rows.filter((_, index) => index !== i))}
-          >
-            <Icon icon={Trash2} />
-          </Button>
+      <div className="api-grid-scroll" ref={grid} role="table" aria-label={title}>
+        <div className="api-field-row api-field-head" role="row">
+          <span role="columnheader" aria-label={t('enabled')} />
+          <span role="columnheader">{t('key')}</span>
+          <span role="columnheader">{t('value')}</span>
+          <span role="columnheader">{t('description')}</span>
+          <span role="columnheader" aria-label={t('requestActions')} />
         </div>
-      ))}
+        {editable.map((row, i) => (
+          <div
+            key={i}
+            role="row"
+            data-row={i}
+            data-empty={i === rows.length}
+            data-enabled={row.enabled}
+            className="api-field-row"
+            onKeyDown={(event) => {
+              if (
+                event.key !== 'Enter' ||
+                event.nativeEvent.isComposing ||
+                !(event.target instanceof HTMLInputElement)
+              )
+                return;
+              const column = event.target.dataset.column;
+              if (!column) return;
+              event.preventDefault();
+              focusCell(i + 1, column);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              if (drag.current !== null) {
+                event.preventDefault();
+                onChange(moveItem(rows, drag.current, Math.min(i, rows.length - 1)));
+                drag.current = null;
+              }
+            }}
+          >
+            <div role="cell" className="api-row-start">
+              {i === rows.length ? (
+                <Icon icon={Plus} size={14} />
+              ) : (
+                <>
+                  <span
+                    className="cursor-grab text-muted-foreground"
+                    draggable
+                    onDragStart={(event) => {
+                      drag.current = i;
+                      event.dataTransfer.setData('application/x-api-row', String(i));
+                    }}
+                    onDragEnd={() => {
+                      drag.current = null;
+                    }}
+                    aria-hidden="true"
+                  >
+                    <Icon icon={GripVertical} size={14} />
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={row.enabled}
+                    aria-label={t('enabled')}
+                    onChange={(event) => patch(i, { enabled: event.target.checked })}
+                    className="accent-primary"
+                  />
+                </>
+              )}
+            </div>
+            <div role="cell">
+              <Input
+                unstyled
+                data-column="key"
+                size="sm"
+                aria-label={t('key')}
+                placeholder={t('key')}
+                list={`${optionId}-key`}
+                spellCheck={false}
+                value={row.key}
+                onChange={(event) => patch(i, { key: event.target.value })}
+              />
+            </div>
+            <div role="cell">
+              {variables && row.sensitive ? (
+                <Button size="sm" variant="outline" onClick={() => setSecret(i)}>
+                  <Icon icon={KeyRound} />
+                  {row.value ? t('replaceSecret') : t('setSecret')}
+                </Button>
+              ) : (
+                <Input
+                  unstyled
+                  data-column="value"
+                  size="sm"
+                  aria-label={t('value')}
+                  placeholder={t('value')}
+                  spellCheck={false}
+                  value={row.value}
+                  list={`${optionId}-value`}
+                  type={sensitiveKey(row.key) && !row.value.includes('{{') ? 'password' : 'text'}
+                  onChange={(event) => patch(i, { value: event.target.value })}
+                />
+              )}
+            </div>
+            <div role="cell">
+              <Input
+                unstyled
+                data-column="description"
+                size="sm"
+                aria-label={t('description')}
+                placeholder={t('description')}
+                className="api-field-description"
+                value={row.description}
+                onChange={(event) => patch(i, { description: event.target.value })}
+              />
+            </div>
+            <div role="cell" className="api-row-actions">
+              {i < rows.length && (
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        title={t('fieldActions')}
+                        aria-label={t('fieldActions')}
+                      />
+                    }
+                  >
+                    <Icon icon={Ellipsis} />
+                  </MenuTrigger>
+                  <MenuPopup align="end">
+                    {variables && !row.sensitive && (
+                      <MenuItem onClick={() => setSecret(i)}>
+                        <Icon icon={KeyRound} />
+                        {t('setSecret')}
+                      </MenuItem>
+                    )}
+                    <MenuItem disabled={i === 0} onClick={() => onChange(moveItem(rows, i, i - 1))}>
+                      <Icon icon={ArrowUp} />
+                      {t('moveUp')}
+                    </MenuItem>
+                    <MenuItem
+                      disabled={i === rows.length - 1}
+                      onClick={() => onChange(moveItem(rows, i, i + 1))}
+                    >
+                      <Icon icon={ArrowDown} />
+                      {t('moveDown')}
+                    </MenuItem>
+                    <MenuItem
+                      disabled={rows.length >= 128}
+                      onClick={() =>
+                        onChange([...rows.slice(0, i + 1), { ...row }, ...rows.slice(i + 1)])
+                      }
+                    >
+                      {t('duplicate')}
+                    </MenuItem>
+                    <MenuItem
+                      variant="destructive"
+                      onClick={() => onChange(rows.filter((_, index) => index !== i))}
+                    >
+                      <Icon icon={Trash2} />
+                      {t('remove')}
+                    </MenuItem>
+                  </MenuPopup>
+                </Menu>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
       {bulk !== null && (
         <Dialog
           open
@@ -362,7 +426,7 @@ export function AuthEditor({
   const list = useId();
   const input = AUTH_KINDS.indexOf(auth.kind) >= 2;
   return (
-    <div className="space-y-(--dt-space-control)">
+    <div className="space-y-(--dt-space-inline)">
       <label className="grid max-w-lg gap-1">
         {t('auth')}
         <ApiSelect

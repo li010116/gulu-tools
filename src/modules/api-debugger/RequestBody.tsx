@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Braces, FilePlus2, Trash2 } from 'lucide-react';
 import { Icon } from '@/components/icons';
 import { ErrorState, LoadingState } from '@/components/feedback';
+import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { apiDebugger, type ApiRequest, type BodyKind } from '@/shared/ipc/apiDebugger';
 import type { CodeEditorLanguage } from '@/components/editors/CodeEditor';
-import { ApiSelect, FieldEditor } from './RequestFields';
+import { FieldEditor } from './RequestFields';
 import { fetchSchema, formatGraphql } from './graphql';
 import { formatJsonText } from './jsonText';
 import { makeExecution, useApiWorkspace } from './useApiWorkspace';
@@ -78,22 +79,29 @@ export function RequestBody({
     }
   };
   return (
-    <div className="space-y-(--dt-space-control)">
+    <div className="space-y-(--dt-space-inline)">
       <div className="flex flex-wrap items-center gap-2">
-        <ApiSelect
-          value={body.kind}
-          aria-label={t('body')}
-          onChange={(event) => {
-            patch({ kind: event.target.value as BodyKind });
-            setInvalid(false);
-          }}
-        >
-          {(grpc ? (['json'] as const) : KINDS).map((kind) => (
-            <option key={kind} value={kind}>
-              {t(`bodyKind.${kind}`)}
-            </option>
-          ))}
-        </ApiSelect>
+        {!grpc && (
+          <RadioGroup
+            className="flex-row flex-wrap gap-x-(--dt-space-inline) gap-y-1 text-(--dt-font-size-secondary)"
+            value={body.kind}
+            aria-label={t('requestBody')}
+            onValueChange={(value) => {
+              patch({ kind: value as BodyKind });
+              setInvalid(false);
+            }}
+          >
+            {KINDS.map((kind) => (
+              <label
+                className="flex cursor-pointer items-center gap-1.5 min-h-(--dt-control-h-xs)"
+                key={kind}
+              >
+                <Radio value={kind} />
+                {t(`bodyKind.${kind}`)}
+              </label>
+            ))}
+          </RadioGroup>
+        )}
         {body.kind === 'json' && (
           <>
             <Button size="xs" variant="outline" onClick={() => format(false)}>

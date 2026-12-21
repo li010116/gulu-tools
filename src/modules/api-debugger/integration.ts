@@ -1,6 +1,6 @@
 import { commandRegistry, type CommandDescriptor } from '@/shared/commands';
 import { registerModuleSettings } from '@/modules/settings';
-import { defaultPreferences } from './requestModel';
+import { defaultPreferences, protocolOf } from './requestModel';
 import { useApiWorkspace } from './useApiWorkspace';
 
 export function registerApiSettings(): void {
@@ -52,8 +52,7 @@ export function registerApiCommands(navigate: (path: string) => void): () => voi
       const id = store.data?.activeId;
       const request = store.data?.tabs.find((tab) => tab.id === id)?.request;
       if (id && request?.url.trim()) {
-        if (request.websocket || /^wss?:\/\//i.test(request.url))
-          document.getElementById('api-ws-toggle')?.click();
+        if (protocolOf(request) === 'WebSocket') document.getElementById('api-ws-toggle')?.click();
         else return store.send(id);
       }
     },

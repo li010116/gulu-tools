@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import {
   Braces,
   ChevronRight,
+  ChevronDown,
+  Ellipsis,
   Clock3,
   FilePlus2,
   Folder,
@@ -40,7 +42,7 @@ import {
 } from '@/shared/ipc/apiDebugger';
 import { useLocaleStore } from '@/stores';
 import { AuthEditor, ApiSelect, FieldEditor } from './RequestFields';
-import { newAuth, newRequest, updateAddress } from './requestModel';
+import { newCollection, newRequest, requestLabel, updateAddress } from './requestModel';
 import { useApiWorkspace } from './useApiWorkspace';
 
 interface Props {
@@ -346,16 +348,19 @@ function Collections({ data }: Props) {
       ),
     }));
   }
+  const active = data.tabs.find((tab) => tab.id === data.activeId)?.savedId;
   const row = (item: ApiSavedRequest) => (
     <div
       key={item.id}
-      className="api-saved-row"
+      className="api-saved-row api-tree-row"
+      data-selected={active === item.id}
       draggable
       onDragStart={(event) => event.dataTransfer.setData('application/x-api-saved', item.id)}
     >
       <button
         type="button"
         className="min-w-0 flex-1 truncate rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring"
+        aria-current={active === item.id ? 'true' : undefined}
         onClick={() => add(item.request, item.id)}
         title={item.request.url}
         onContextMenu={(event) => {
@@ -363,8 +368,8 @@ function Collections({ data }: Props) {
           setPreview(item);
         }}
       >
-        <b className="me-2 font-mono text-(--dt-font-size-caption) text-primary">
-          {item.request.method}
+        <b className="api-method me-2" data-method={requestLabel(item.request)}>
+          {requestLabel(item.request)}
         </b>
         {item.request.name || item.request.url || t('untitled')}
       </button>
@@ -392,7 +397,7 @@ function Collections({ data }: Props) {
         aria-label={t('requestActions')}
         onClick={() => setPreview(item)}
       >
-        <Icon icon={ChevronRight} />
+        <Icon icon={Ellipsis} />
       </Button>
     </div>
   );
@@ -413,6 +418,7 @@ function Collections({ data }: Props) {
             onClick={() => toggle(id)}
             aria-expanded={!collapsed.includes(id)}
           >
+            <Icon icon={collapsed.includes(id) ? ChevronRight : ChevronDown} size={12} />
             <Icon icon={FolderClosed} size={14} />
             <span className="truncate">{node.name}</span>
           </button>
@@ -449,31 +455,25 @@ function Collections({ data }: Props) {
           variant="outline"
           title={t('newCollection')}
           aria-label={t('newCollection')}
-          onClick={() =>
-            setEdit({
-              id: crypto.randomUUID(),
-              name: '',
-              description: '',
-              variables: [],
-              headers: [],
-              folders: [],
-              auth: newAuth(),
-            })
-          }
+          disabled={data.collections.length >= 200}
+          onClick={() => setEdit(newCollection())}
         >
           <Icon icon={Plus} />
         </Button>
       </div>
-      <ApiSelect
-        aria-label={t('filterRequests')}
-        value={mode}
-        onChange={(event) => setMode(event.target.value)}
-        className="w-full"
-      >
-        <option value="all">{t('allRequests')}</option>
-        <option value="favorites">{t('favorites')}</option>
-        <option value="recent">{t('recent')}</option>
-      </ApiSelect>
+      <Tabs value={mode} onValueChange={setMode}>
+        <TabsList
+          className="w-full overflow-x-auto justify-start"
+          size="sm"
+          aria-label={t('filterRequests')}
+        >
+          {(['all', 'favorites', 'recent'] as const).map((key) => (
+            <TabsTab className="px-1" key={key} value={key}>
+              {t(key === 'all' ? 'allShort' : key)}
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
       {mode === 'all' ? (
         <>
           {data.collections
@@ -496,6 +496,10 @@ function Collections({ data }: Props) {
                     aria-expanded={!collapsed.includes(collection.id)}
                     onClick={() => toggle(collection.id)}
                   >
+                    <Icon
+                      icon={collapsed.includes(collection.id) ? ChevronRight : ChevronDown}
+                      size={12}
+                    />
                     <Icon icon={Folder} size={16} />
                     <span className="truncate font-medium">{collection.name}</span>
                   </button>
@@ -515,7 +519,7 @@ function Collections({ data }: Props) {
                     aria-label={t('editCollection')}
                     onClick={() => setEdit(collection)}
                   >
-                    <Icon icon={ChevronRight} />
+                    <Icon icon={Ellipsis} />
                   </Button>
                 </div>
                 {!collapsed.includes(collection.id) && (
@@ -537,15 +541,37 @@ function Collections({ data }: Props) {
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => drop(event, '', '')}
           >
-            <p className="px-1 py-2 text-muted-foreground">{t('unfiled')}</p>
+            {visible.some((item) => !item.request.collectionId) && (
+              <p className="px-1 py-2 text-muted-foreground">{t('unfiled')}</p>
+            )}
             {visible.filter((item) => !item.request.collectionId).map(row)}
           </div>
         </>
       ) : (
         [...visible].sort((a, b) => b.usedAt - a.usedAt).map(row)
       )}
-      {!data.saved.length && !data.collections.length && (
-        <p className="py-3 text-muted-foreground">{t('noCollections')}</p>
+      {!visible.length && !(mode === 'all' && data.collections.some(matches)) && (
+        <div className="api-library-empty">
+          <Icon icon={Folder} size={24} />
+          <p>
+            {t(
+              !data.saved.length && !data.collections.length && !filter && mode === 'all'
+                ? 'noCollections'
+                : 'noMatches',
+            )}
+          </p>
+          {!filter && mode === 'all' && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={data.tabs.length >= 40}
+              onClick={() => add()}
+            >
+              <Icon icon={Plus} />
+              {t('newRequest')}
+            </Button>
+          )}
+        </div>
       )}
       {edit && (
         <CollectionDialog
@@ -666,6 +692,18 @@ function Collections({ data }: Props) {
                   change((old) => ({
                     ...old,
                     saved: old.saved.map((item) => (item.id === preview.id ? preview : item)),
+                    tabs: old.tabs.map((tab) =>
+                      tab.savedId === preview.id
+                        ? {
+                            ...tab,
+                            request: {
+                              ...tab.request,
+                              collectionId: preview.request.collectionId,
+                              folderId: preview.request.folderId,
+                            },
+                          }
+                        : tab,
+                    ),
                   }));
                   setPreview(null);
                 }}
@@ -983,7 +1021,10 @@ export function ApiSidebar({ data }: Props) {
   const { t } = useTranslation('api');
   const [tab, setTab] = useState('collections');
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-(--dt-bg-subtle)" aria-label={t('library')}>
+    <aside
+      className="api-library flex h-full min-h-0 flex-col bg-(--dt-surface-canvas)"
+      aria-label={t('library')}
+    >
       <Tabs value={tab} onValueChange={setTab} className="gap-0">
         <TabsList variant="underline" size="sm" className="w-full justify-start overflow-x-auto">
           {(
@@ -996,7 +1037,7 @@ export function ApiSidebar({ data }: Props) {
             <TabsTab
               key={key}
               value={key}
-              className="min-w-(--dt-control-h-md) grow-0"
+              className="min-w-(--dt-control-h-md) px-1"
               title={t(key)}
               aria-label={t(key)}
             >
@@ -1005,7 +1046,7 @@ export function ApiSidebar({ data }: Props) {
           ))}
         </TabsList>
       </Tabs>
-      <div className="api-sidebar-inner flex-1 overflow-auto p-(--dt-space-panel)">
+      <div className="api-sidebar-inner flex-1 overflow-auto p-(--dt-space-inline)">
         {tab === 'collections' && <Collections data={data} />}
         {tab === 'environments' && <Environments data={data} />}
         {tab === 'history' && <History />}

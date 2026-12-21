@@ -1,11 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { usePanelRef } from 'react-resizable-panels';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   ClipboardPaste,
-  Code2,
+  ChevronDown,
+  Cookie,
+  Play,
+  Pencil,
   Ellipsis,
   FilePlus2,
   PanelLeft,
@@ -28,6 +32,7 @@ import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogPopup,
+  DialogPanel,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -41,6 +46,8 @@ import {
   type ApiTab,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
+import { Menu, MenuTrigger, MenuPopup, MenuItem } from '@/components/ui/menu';
+import { SaveRequestDialog } from './SaveRequestDialog';
 import { ApiSidebar } from './ApiSidebar';
 import { CollectionRunner } from './CollectionRunner';
 import { GrpcConfig, GrpcResponse } from './GrpcPanel';
@@ -53,7 +60,18 @@ import { HeaderTable, ResponseViewer } from './ResponseViewer';
 import { useApiCopy } from './useApiCopy';
 import { WebSocketPanel } from './WebSocketPanel';
 import { readCurl, readImport, writeCurl, writeImport } from './interchange';
-import { METHODS, moveItem, newRequest, requestAddress, updateAddress } from './requestModel';
+import {
+  PROTOCOLS,
+  protocolOf,
+  requestLabel,
+  switchProtocol,
+  type Protocol,
+  METHODS,
+  moveItem,
+  newRequest,
+  requestAddress,
+  updateAddress,
+} from './requestModel';
 import { makeExecution, useApiWorkspace } from './useApiWorkspace';
 import { useApiFileDrop } from './useApiFileDrop';
 import './workspace.css';
@@ -162,64 +180,69 @@ function ImportDialog({ close, data }: { close: () => void; data: ApiWorkspace }
         <DialogHeader>
           <DialogTitle>{t('import')}</DialogTitle>
         </DialogHeader>
-        <p className="text-muted-foreground">{t('importHint')}</p>
-        <div className="flex flex-wrap gap-1">
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => void read(false)}>
-            <Icon icon={ArrowUpFromLine} />
-            {t('chooseFile')}
-          </Button>
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => void read(true)}>
-            <Icon icon={ClipboardPaste} />
-            {t('fromClipboard')}
-          </Button>
-        </div>
-        <Textarea
-          data-api-import-drop
-          rows={6}
-          className="font-mono"
-          value={source}
-          aria-label={t('importContent')}
-          onChange={(event) => {
-            setSource(event.target.value);
-            setBundle(undefined);
-            setError(undefined);
-          }}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            const file = event.dataTransfer.files[0];
-            if (file && file.size <= 8_000_000) {
-              event.preventDefault();
-              void file.text().then(preview, setError);
-            }
-          }}
-        />
-        {error !== undefined && <ErrorState error={error} />}
-        {bundle && (
-          <>
-            <p role="status">
-              {t('importSummary', {
-                requests: bundle.requests.length,
-                collections: bundle.collections.length,
-                environments: bundle.environments.length,
-              })}
-            </p>
-            {bundle.warnings && <p className="text-muted-foreground">{t('importWarnings')}</p>}
-            <ul className="max-h-32 overflow-auto">
-              {bundle.requests.slice(0, 30).map((request, index) => (
-                <li className="truncate font-mono" key={index}>
-                  {request.method} {request.name || request.url}
-                </li>
-              ))}
-            </ul>
-            <label className="flex items-center gap-2">
-              {t('duplicates')}
-              <ApiSelect value={duplicates} onChange={(event) => setDuplicates(event.target.value)}>
-                <option value="skip">{t('skip')}</option>
-                <option value="keep">{t('keep')}</option>
-              </ApiSelect>
-            </label>
-          </>
-        )}
+        <DialogPanel className="grid gap-(--dt-space-inline)">
+          <p className="text-muted-foreground">{t('importHint')}</p>
+          <div className="flex flex-wrap gap-1">
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void read(false)}>
+              <Icon icon={ArrowUpFromLine} />
+              {t('chooseFile')}
+            </Button>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void read(true)}>
+              <Icon icon={ClipboardPaste} />
+              {t('fromClipboard')}
+            </Button>
+          </div>
+          <Textarea
+            data-api-import-drop
+            rows={6}
+            className="font-mono"
+            value={source}
+            aria-label={t('importContent')}
+            onChange={(event) => {
+              setSource(event.target.value);
+              setBundle(undefined);
+              setError(undefined);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              const file = event.dataTransfer.files[0];
+              if (file && file.size <= 8_000_000) {
+                event.preventDefault();
+                void file.text().then(preview, setError);
+              }
+            }}
+          />
+          {error !== undefined && <ErrorState error={error} />}
+          {bundle && (
+            <>
+              <p role="status">
+                {t('importSummary', {
+                  requests: bundle.requests.length,
+                  collections: bundle.collections.length,
+                  environments: bundle.environments.length,
+                })}
+              </p>
+              {bundle.warnings && <p className="text-muted-foreground">{t('importWarnings')}</p>}
+              <ul className="max-h-32 overflow-auto">
+                {bundle.requests.slice(0, 30).map((request, index) => (
+                  <li className="truncate font-mono" key={index}>
+                    {request.method} {request.name || request.url}
+                  </li>
+                ))}
+              </ul>
+              <label className="flex items-center gap-2">
+                {t('duplicates')}
+                <ApiSelect
+                  value={duplicates}
+                  onChange={(event) => setDuplicates(event.target.value)}
+                >
+                  <option value="skip">{t('skip')}</option>
+                  <option value="keep">{t('keep')}</option>
+                </ApiSelect>
+              </label>
+            </>
+          )}
+        </DialogPanel>
         <DialogFooter>
           <Button variant="outline" disabled={!source || busy} onClick={() => void preview(source)}>
             {t('previewImport')}
@@ -243,11 +266,17 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
   const operations = useApiWorkspace((state) => state.operations);
   const clipboard = useApiCopy();
   const [error, setError] = useState<unknown>();
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current
+      ?.querySelector('[data-active="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [data.activeId]);
   const chosen = data.tabs.find((tab) => tab.id === actions);
   return (
     <>
       <div className="api-tab-strip">
-        <div className="api-tab-scroll" role="group" aria-label={t('requestTabs')}>
+        <div ref={strip} className="api-tab-scroll" role="group" aria-label={t('requestTabs')}>
           {data.tabs.map((tab, index) => {
             const active = data.activeId === tab.id;
             const saved = data.saved.find((item) => item.id === tab.savedId);
@@ -285,8 +314,8 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
                   title={name}
                 >
                   {tab.pinned && <Icon icon={Pin} size="xs" />}
-                  <span className="font-mono text-(--dt-font-size-caption) font-semibold text-primary">
-                    {tab.request.method}
+                  <span className="api-method" data-method={requestLabel(tab.request)}>
+                    {requestLabel(tab.request)}
                   </span>
                   <span className="truncate">{name}</span>
                   {operations[tab.id]?.pending ? (
@@ -363,7 +392,19 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
             <DialogHeader>
               <DialogTitle>{t('requestActions')}</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-2">
+            <DialogPanel className="grid gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setActions('');
+                  requestAnimationFrame(() =>
+                    useApiWorkspace.setState({ saveDialogId: chosen.id }),
+                  );
+                }}
+              >
+                <Icon icon={Pencil} />
+                {t('editDetails')}
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -409,7 +450,7 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
                 <Icon icon={Terminal} />
                 {t(clipboard.copied ? 'copied' : 'copyCurl')}
               </Button>
-            </div>
+            </DialogPanel>
             {error !== undefined || clipboard.error !== undefined ? (
               <ErrorState error={error ?? clipboard.error} />
             ) : null}
@@ -423,14 +464,25 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
 function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   const { t } = useTranslation('api');
   const sectionId = useId();
-  const [section, setSection] = useState(tab.request.grpc ? 'body' : 'params');
+  const selected = useApiWorkspace((state) => state.sections[tab.id]);
+  const setSection = (value: string) =>
+    useApiWorkspace.setState((state) => ({ sections: { ...state.sections, [tab.id]: value } }));
   const [address, setAddress] = useState<string | null>(null);
   const [headers, setHeaders] = useState<ApiHeader[]>();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<unknown>();
   const [urlSuggestions, setUrlSuggestions] = useState<string[]>([]);
   const request = tab.request;
-  const websocket = !request.grpc && (request.websocket || /^wss?:\/\//i.test(request.url));
+  const protocol = protocolOf(request);
+  const websocket = protocol === 'WebSocket';
+  const sections = SECTIONS.filter((item) =>
+    request.grpc
+      ? item !== 'params' && item !== 'assertions'
+      : !websocket || (item !== 'body' && item !== 'assertions'),
+  );
+  const section =
+    sections.find((item) => item === selected) ??
+    (request.grpc || protocol === 'GraphQL' ? 'body' : 'params');
   const operation = useApiWorkspace((state) => state.operations[tab.id]);
   const temporary = useApiWorkspace((state) => state.temporary[tab.id]);
   const edit = useApiWorkspace((state) => state.edit);
@@ -454,7 +506,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
     for (const row of rows) if (row.enabled && row.key) variables.set(row.key, { scope, row });
   const variableKeys = [...variables.keys()];
   const secrets = variableKeys.filter((key) => variables.get(key)?.row.sensitive);
-  const collection = data.collections.find((item) => item.id === request.collectionId);
+
   const historyVersion = useApiWorkspace((state) => state.historyVersion);
   useEffect(() => {
     let live = true;
@@ -470,81 +522,119 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   }, [historyVersion]);
   return (
     <section
-      className="flex h-full min-h-0 flex-col overflow-hidden bg-(--dt-bg-surface)"
+      className="api-editor flex h-full min-h-0 flex-col overflow-auto bg-(--dt-surface-base)"
       aria-label={t('request')}
     >
       <div className="api-request-line">
-        <Input
-          id={`${sectionId}-method`}
-          size="sm"
-          value={request.method}
-          aria-label={t('method')}
-          onChange={(event) => patch({ method: event.target.value })}
-          list={`${sectionId}-methods`}
-          className="w-24 font-mono font-semibold text-primary"
-          spellCheck={false}
-        />
-        <datalist id={`${sectionId}-methods`}>
-          {METHODS.map((value) => (
-            <option key={value} value={value} />
-          ))}
-        </datalist>
-        <Input
-          id="api-debugger-url"
-          value={address ?? requestAddress(request)}
-          className="min-w-0 flex-1 font-mono"
-          spellCheck={false}
-          aria-label={t('url')}
-          placeholder="https://api.example.com/v1"
-          list={`${sectionId}-urls`}
-          aria-invalid={error !== undefined}
-          onBlur={() => setAddress(null)}
-          autoComplete="off"
-          onChange={(event) => {
-            setError(undefined);
-            setHeaders(undefined);
-            setAddress(event.target.value);
-            edit(tab.id, updateAddress(request, event.target.value));
-          }}
-          onPaste={(event) => {
-            const raw = event.clipboardData.getData('text');
-            if (!/^\s*curl(?:\.exe)?\s/i.test(raw)) return;
-            event.preventDefault();
-            try {
-              setAddress(null);
+        <div className="api-address">
+          <ApiSelect
+            className="api-protocol"
+            aria-label={t('protocol')}
+            disabled={operation?.pending}
+            value={protocol}
+            onChange={(event) => {
+              const next = event.target.value as Protocol;
               setError(undefined);
-              edit(tab.id, {
-                ...readCurl(raw.trim()),
-                collectionId: request.collectionId,
-                folderId: request.folderId,
-              });
-            } catch (error) {
-              setError(error);
+              setAddress(null);
+              patch(switchProtocol(request, next));
+              setSection(next === 'gRPC' || next === 'GraphQL' ? 'body' : 'params');
+            }}
+          >
+            {PROTOCOLS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </ApiSelect>
+          {!websocket && !request.grpc && (
+            <div className="api-method-control" data-method={request.method}>
+              <Input
+                unstyled
+                value={request.method}
+                aria-label={t('method')}
+                onChange={(event) => patch({ method: event.target.value })}
+                onFocus={(event) => event.target.select()}
+                spellCheck={false}
+              />
+              <Menu>
+                <MenuTrigger
+                  render={<Button size="icon-xs" variant="ghost" aria-label={t('method')} />}
+                >
+                  <Icon icon={ChevronDown} />
+                </MenuTrigger>
+                <MenuPopup align="start">
+                  {METHODS.map((method) => (
+                    <MenuItem key={method} onClick={() => patch({ method })}>
+                      <span className="api-method" data-method={method}>
+                        {method}
+                      </span>
+                    </MenuItem>
+                  ))}
+                </MenuPopup>
+              </Menu>
+            </div>
+          )}
+          <Input
+            id="api-debugger-url"
+            value={address ?? requestAddress(request)}
+            unstyled
+            className="api-url min-w-0 flex-1 font-mono"
+            spellCheck={false}
+            aria-label={t('url')}
+            placeholder={
+              websocket
+                ? 'wss://example.com'
+                : request.grpc
+                  ? 'https://localhost:50051'
+                  : t('urlHint')
             }
-          }}
-        />
-        <datalist id={`${sectionId}-urls`}>
-          {[
-            ...new Set([
-              ...urlSuggestions,
-              ...data.saved.map((item) => item.request.url),
-              ...variableKeys.map((key) => `{{${key}}}`),
-            ]),
-          ].map((url) => (
-            <option key={url} value={url} />
-          ))}
-        </datalist>
-        <Button
-          size="sm"
-          variant="outline"
-          title={t('save')}
-          aria-label={t('save')}
-          onClick={() => void useApiWorkspace.getState().save()}
-        >
-          <Icon icon={Save} />
-        </Button>
+            list={`${sectionId}-urls`}
+            aria-invalid={error !== undefined}
+            onBlur={() => setAddress(null)}
+            autoComplete="off"
+            onChange={(event) => {
+              setError(undefined);
+              setHeaders(undefined);
+              setAddress(event.target.value);
+              const next = updateAddress(request, event.target.value);
+              if (websocket && /^https?:\/\//i.test(next.url)) next.websocket = false;
+              edit(tab.id, next);
+            }}
+            onPaste={(event) => {
+              const raw = event.clipboardData.getData('text');
+              if (!/^\s*curl(?:\.exe)?\s/i.test(raw)) return;
+              event.preventDefault();
+              try {
+                setAddress(null);
+                setError(undefined);
+                const parsed = readCurl(raw.trim());
+                setSection(parsed.body.kind !== 'none' ? 'body' : 'params');
+                setHeaders(undefined);
+                edit(tab.id, {
+                  ...parsed,
+                  collectionId: request.collectionId,
+                  folderId: request.folderId,
+                });
+              } catch (error) {
+                setError(error);
+              }
+            }}
+          />
+          <datalist id={`${sectionId}-urls`}>
+            {[
+              ...new Set([
+                ...urlSuggestions,
+                ...data.saved.map((item) => item.request.url),
+                ...variableKeys.map((key) => `{{${key}}}`),
+              ]),
+            ].map((url) => (
+              <option key={url} value={url} />
+            ))}
+          </datalist>
+        </div>
         {websocket ? (
           <Button
+            className="api-send"
             disabled={!request.url.trim()}
             onClick={() => document.getElementById('api-ws-toggle')?.click()}
           >
@@ -557,6 +647,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
               !operation?.pending &&
               (!request.url.trim() || (request.grpc ? !request.grpcMethod : !request.method.trim()))
             }
+            className={operation?.pending ? undefined : 'api-send'}
             variant={operation?.pending ? 'secondary' : 'default'}
             onClick={() => {
               const state = useApiWorkspace.getState();
@@ -567,24 +658,39 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
             {t(operation?.pending ? 'cancel' : 'send')}
           </Button>
         )}
+        <Button
+          variant="outline"
+          title={t('save')}
+          aria-label={t('save')}
+          onClick={() => void useApiWorkspace.getState().save()}
+        >
+          <Icon icon={Save} />
+          <span className="api-save-label">{t('saveShort')}</span>
+        </Button>
       </div>
       <Tabs value={section} onValueChange={setSection} className="min-h-0 flex-1 gap-0">
         <TabsList variant="underline" size="sm" className="w-full justify-start overflow-x-auto">
-          {SECTIONS.filter((item) =>
-            request.grpc ? item !== 'params' && item !== 'assertions' : true,
-          ).map((item) => (
+          {sections.map((item) => (
             <TabsTab value={item} key={item} className="grow-0">
-              {t(item)}
-              {item === 'params' && request.query.length > 0 ? ` (${request.query.length})` : ''}
+              {t(item === 'headers' ? 'requestHeaders' : item === 'body' ? 'requestBody' : item)}
+              {item === 'params' && request.query.length > 0 && (
+                <span className="api-count">{request.query.length}</span>
+              )}
+              {item === 'headers' && request.headers.length > 0 && (
+                <span className="api-count">{request.headers.length}</span>
+              )}
+              {item === 'body' && request.body.kind !== 'none' && (
+                <span className="api-count">{t(`bodyKind.${request.body.kind}`)}</span>
+              )}
             </TabsTab>
           ))}
         </TabsList>
-        <div className="min-h-0 flex-1 space-y-(--dt-space-control) overflow-auto p-(--dt-space-panel)">
+        <div className="min-h-0 flex-1 space-y-(--dt-space-inline) overflow-auto p-(--dt-space-panel)">
           {error !== undefined && <ErrorState error={error} />}
           {section === 'params' && (
             <FieldEditor
               rows={request.query}
-              title={t('params')}
+              title={t('queryParams')}
               suggestions={variableKeys}
               onChange={(query) => patch({ query })}
             />
@@ -593,7 +699,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
             <>
               <FieldEditor
                 rows={request.headers}
-                title={t('headers')}
+                title={t('requestHeaders')}
                 suggestions={variableKeys}
                 keySuggestions={HEADER_NAMES}
                 onChange={(headers) => patch({ headers })}
@@ -686,13 +792,6 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
             <>
               <div className="grid max-w-xl gap-3 sm:grid-cols-2">
                 <label className="grid gap-1">
-                  {t('name')}
-                  <Input
-                    value={request.name}
-                    onChange={(event) => patch({ name: event.target.value })}
-                  />
-                </label>
-                <label className="grid gap-1">
                   {t('timeout')}
                   <Input
                     type="number"
@@ -718,72 +817,14 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                     }
                   />
                 </label>
-                <label className="grid gap-1">
-                  {t('collection')}
-                  <ApiSelect
-                    value={request.collectionId}
-                    onChange={(event) => patch({ collectionId: event.target.value, folderId: '' })}
-                  >
-                    <option value="">{t('unfiled')}</option>
-                    {data.collections.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </ApiSelect>
-                </label>
-                {collection && (
-                  <label className="grid gap-1">
-                    {t('folder')}
-                    <ApiSelect
-                      value={request.folderId}
-                      onChange={(event) => patch({ folderId: event.target.value })}
-                    >
-                      <option value="">{t('rootFolder')}</option>
-                      {collection.folders.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </ApiSelect>
-                  </label>
-                )}
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={request.eventStream}
-                    onChange={(event) =>
-                      patch({ eventStream: event.target.checked, websocket: false, grpc: false })
-                    }
-                  />
-                  {t('eventStream')}
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={request.websocket}
-                    onChange={(event) =>
-                      patch({ websocket: event.target.checked, eventStream: false, grpc: false })
-                    }
-                  />
-                  WebSocket
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={request.grpc}
-                    onChange={(event) => {
-                      patch({
-                        grpc: event.target.checked,
-                        websocket: false,
-                        eventStream: false,
-                        body: { ...request.body, kind: 'json' },
-                      });
-                      if (event.target.checked) setSection('body');
-                    }}
-                  />
-                  gRPC
-                </label>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => useApiWorkspace.setState({ saveDialogId: tab.id })}
+                >
+                  <Icon icon={Pencil} />
+                  {t('editDetails')}
+                </Button>
               </div>
               {!websocket && !request.grpc && (
                 <NetworkOptions
@@ -802,16 +843,20 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
 export function ApiDebuggerPage() {
   const { t } = useTranslation(['api', 'navigation']);
   const [route, setRoute] = useSearchParams();
+  const requestPanel = usePanelRef();
+  const [expanded, setExpanded] = useState(false);
   const [importing, setImporting] = useState(false);
   const [cookieManager, setCookieManager] = useState(false);
   const [runnerOpen, setRunnerOpen] = useState(false);
-  const [sidebar, setSidebar] = useState(true);
+  const saveDialogId = useApiWorkspace((state) => state.saveDialogId);
+  const [sidebar, setSidebar] = useState(() => window.matchMedia('(min-width: 60rem)').matches);
   const [fileError, setFileError] = useState<unknown>();
   const data = useApiWorkspace((state) => state.data);
   const error = useApiWorkspace((state) => state.error);
   const pending = useApiWorkspace((state) => state.persistPending);
   const operations = useApiWorkspace((state) => state.operations);
   const active = data?.tabs.find((tab) => tab.id === data.activeId);
+  const saving = data?.tabs.find((item) => item.id === saveDialogId);
   const incoming = useRef('');
   useEffect(() => {
     void useApiWorkspace.getState().initialize();
@@ -819,6 +864,9 @@ export function ApiDebuggerPage() {
       if (useApiWorkspace.getState().persistPending) void useApiWorkspace.getState().flush();
     };
   }, []);
+  useEffect(() => {
+    if (requestPanel.current?.isCollapsed()) requestPanel.current.expand();
+  }, [active?.id, requestPanel]);
   const seed = route.get('localPort');
   const seedHost = route.get('host');
   const seedScheme = route.get('scheme');
@@ -859,11 +907,20 @@ export function ApiDebuggerPage() {
       orientation="vertical"
       defaultLayout={{ request: data.requestSize, response: 100 - data.requestSize }}
       onLayoutChanged={(layout) => {
-        if (layout.request !== undefined && Math.abs(layout.request - data.requestSize) > 0.1)
+        if (layout.request && Math.abs(layout.request - data.requestSize) > 0.1)
           update((old) => ({ ...old, requestSize: layout.request! }));
       }}
     >
-      <ResizablePanel id="request" minSize="24%" defaultSize={`${data.requestSize}%`}>
+      <ResizablePanel
+        id="request"
+        panelRef={requestPanel}
+        collapsible={
+          !active || (!active.request.grpc && protocolOf(active.request) !== 'WebSocket')
+        }
+        onResize={({ asPercentage }) => setExpanded(asPercentage === 0)}
+        minSize="24%"
+        defaultSize={`${data.requestSize}%`}
+      >
         {active ? (
           <RequestEditor key={active.id} tab={active} data={data} />
         ) : (
@@ -887,7 +944,7 @@ export function ApiDebuggerPage() {
             operation={operations[active.id]}
             cancel={() => void useApiWorkspace.getState().cancel(active.id)}
           />
-        ) : active && (active.request.websocket || /^wss?:\/\//i.test(active.request.url)) ? (
+        ) : active && protocolOf(active.request) === 'WebSocket' ? (
           <WebSocketPanel
             key={active.id}
             id={active.id}
@@ -895,6 +952,13 @@ export function ApiDebuggerPage() {
           />
         ) : (
           <ResponseViewer
+            tabId={active?.id ?? ''}
+            expanded={expanded}
+            toggleExpanded={() => {
+              const panel = requestPanel.current;
+              if (panel?.isCollapsed()) panel.expand();
+              else panel?.collapse();
+            }}
             key={active?.id}
             operation={active ? operations[active.id] : undefined}
             streaming={Boolean(active?.request.eventStream)}
@@ -920,10 +984,9 @@ export function ApiDebuggerPage() {
           >
             <Icon icon={PanelLeft} />
           </Button>
-          <Icon icon={Code2} size="md" className="text-primary" />
-          <h1 className="truncate font-semibold">{t('navigation:routes.api')}</h1>
         </div>
-        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+        <RequestTabs data={data} />
+        <div className="api-tools">
           <ApiSelect
             className="max-w-40"
             value={data.environmentId}
@@ -937,45 +1000,50 @@ export function ApiDebuggerPage() {
               </option>
             ))}
           </ApiSelect>
-          <Button
-            size="sm"
-            variant="ghost"
-            title={t('import')}
-            aria-label={t('import')}
-            onClick={() => setImporting(true)}
-          >
-            <Icon icon={ArrowUpFromLine} />
-            <span className="api-toolbar-label">{t('import')}</span>
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setCookieManager(true)}>
-            {t('cookies')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setRunnerOpen(true)}>
-            {t('runner')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            title={t('export')}
-            aria-label={t('export')}
-            disabled={!data.saved.length && !data.collections.length && !data.environments.length}
-            onClick={() => {
-              setFileError(undefined);
-              void apiDebugger
-                .file(
-                  t('export'),
-                  writeImport(
-                    data.collections,
-                    data.saved.map((item) => item.request),
-                    data.environments,
-                  ),
-                )
-                .catch(setFileError);
-            }}
-          >
-            <Icon icon={ArrowDownToLine} />
-            <span className="api-toolbar-label">{t('export')}</span>
-          </Button>
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button size="icon-sm" variant="ghost" aria-label={t('tools')} title={t('tools')} />
+              }
+            >
+              <Icon icon={Ellipsis} />
+            </MenuTrigger>
+            <MenuPopup align="end">
+              <MenuItem onClick={() => setImporting(true)}>
+                <Icon icon={ArrowUpFromLine} />
+                {t('import')}
+              </MenuItem>
+              <MenuItem onClick={() => setCookieManager(true)}>
+                <Icon icon={Cookie} />
+                {t('cookies')}
+              </MenuItem>
+              <MenuItem onClick={() => setRunnerOpen(true)}>
+                <Icon icon={Play} />
+                {t('runner')}
+              </MenuItem>
+              <MenuItem
+                disabled={
+                  !data.saved.length && !data.collections.length && !data.environments.length
+                }
+                onClick={() => {
+                  setFileError(undefined);
+                  void apiDebugger
+                    .file(
+                      t('export'),
+                      writeImport(
+                        data.collections,
+                        data.saved.map((item) => item.request),
+                        data.environments,
+                      ),
+                    )
+                    .catch(setFileError);
+                }}
+              >
+                <Icon icon={ArrowDownToLine} />
+                {t('export')}
+              </MenuItem>
+            </MenuPopup>
+          </Menu>
         </div>
       </header>
       {(error || fileError !== undefined) && (
@@ -984,7 +1052,7 @@ export function ApiDebuggerPage() {
           onRetry={error ? () => void useApiWorkspace.getState().flush() : undefined}
         />
       )}
-      <RequestTabs data={data} />
+      {saving && <SaveRequestDialog key={saving.id} tab={saving} data={data} />}
       <div className="min-h-0 flex-1">
         {sidebar ? (
           <SplitPane
@@ -997,7 +1065,7 @@ export function ApiDebuggerPage() {
           >
             <ResizablePanel
               id="library"
-              minSize="13%"
+              minSize="12rem"
               maxSize="45%"
               defaultSize={`${data.sidebarSize}%`}
             >
@@ -1011,7 +1079,9 @@ export function ApiDebuggerPage() {
         )}
       </div>
       <footer className="api-workspace-footer">
-        <span role="status">{pending ? t('persisting') : t('savedLocally')}</span>
+        <span role="status">
+          {error ? t('saveFailed') : pending ? t('persisting') : t('savedLocally')}
+        </span>
         <span>
           {activeOps > 0 ? t('activeRequests', { count: activeOps }) : t('localWorkspace')}
         </span>

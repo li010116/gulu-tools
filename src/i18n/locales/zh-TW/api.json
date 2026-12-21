@@ -345,5 +345,20 @@
   "dropAttachment": "將檔案拖曳到此處，或使用系統檔案選擇器。",
   "grpcSchema": "選擇 Protobuf 描述元集",
   "grpcMethod": "選擇單一請求 RPC",
-  "grpcHint": "載入包含相依項目的 FileDescriptorSet，再向伺服器位址傳送 Protobuf JSON 訊息。"
+  "grpcHint": "載入包含相依項目的 FileDescriptorSet，再向伺服器位址傳送 Protobuf JSON 訊息。",
+  "protocol": "通訊協定",
+  "urlHint": "輸入請求網址或貼上 cURL",
+  "tools": "工作區工具",
+  "saveShort": "儲存",
+  "saveFailed": "工作區儲存失敗",
+  "editDetails": "編輯名稱和儲存位置",
+  "requestHeaders": "請求標頭",
+  "responseHeaders": "回應標頭",
+  "requestBody": "請求本文",
+  "allShort": "全部",
+  "fieldActions": "資料列操作",
+  "noMatches": "沒有符合的請求",
+  "queryParams": "查詢參數",
+  "expandResponse": "展開回應",
+  "restoreSplit": "還原分割畫面"
 }

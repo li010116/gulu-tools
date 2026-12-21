@@ -2,7 +2,16 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { navigateToModule } from '@/app/navigation';
-import { ArrowDownToLine, ChevronRight, Copy, Radio, Search, Send } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ChevronRight,
+  Copy,
+  Radio,
+  Search,
+  Send,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react';
 import { EmptyState } from '@/components/data-display';
 import { ErrorState, LoadingState } from '@/components/feedback';
 import { Icon, StatusIcon } from '@/components/icons';
@@ -18,7 +27,7 @@ import {
 import { useLocaleStore } from '@/stores';
 import { apiDebugger, type ApiHeader, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import type { AppError } from '@/shared/errors';
-import { ApiSelect } from './RequestFields';
+import { useApiWorkspace } from './useApiWorkspace';
 import { AssertionResults } from './RequestAssertions';
 import { useApiCopy } from './useApiCopy';
 import { JsonExplorer } from './JsonExplorer';
@@ -226,8 +235,33 @@ function ResponseBody({ info }: { info: ApiResponse }) {
     }
   };
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1">
+    <div className="api-response-body flex h-full min-h-0 flex-col gap-2">
+      <div className="api-response-actions">
+        <Tabs
+          className="api-response-modes"
+          value={mode}
+          onValueChange={(value) => {
+            setMode(value as typeof mode);
+            setOffset(0);
+          }}
+        >
+          <TabsList
+            size="sm"
+            className="max-w-full overflow-x-auto justify-start"
+            aria-label={t('displayMode')}
+          >
+            {(['pretty', 'raw', 'preview', 'tree', 'hex'] as const).map((value) => (
+              <TabsTab
+                className="px-2"
+                key={value}
+                value={value}
+                disabled={value === 'tree' && info.bytes > COMPLETE_TEXT_LIMIT}
+              >
+                {t(`display.${value}`)}
+              </TabsTab>
+            ))}
+          </TabsList>
+        </Tabs>
         <Button
           data-api-response-find
           size="icon-xs"
@@ -242,24 +276,6 @@ function ResponseBody({ info }: { info: ApiResponse }) {
         >
           <Icon icon={Search} />
         </Button>
-        <ApiSelect
-          aria-label={t('displayMode')}
-          value={mode}
-          onChange={(event) => {
-            setMode(event.target.value as typeof mode);
-            setOffset(0);
-          }}
-        >
-          {(['pretty', 'raw', 'preview', 'tree', 'hex'] as const).map((value) => (
-            <option
-              key={value}
-              value={value}
-              disabled={value === 'tree' && info.bytes > COMPLETE_TEXT_LIMIT}
-            >
-              {t(`display.${value}`)}
-            </option>
-          ))}
-        </ApiSelect>
         <Button
           size="xs"
           variant="ghost"
@@ -494,34 +510,45 @@ function StreamView({ id, running }: { id: string; running: boolean }) {
 }
 
 export function ResponseViewer({
+  tabId,
+  expanded,
+  toggleExpanded,
   operation,
   streaming,
   onCancel,
 }: {
   operation?: { id: string; pending: boolean; response?: ApiResponse; error?: AppError };
+  tabId: string;
+  expanded: boolean;
+  toggleExpanded: () => void;
   streaming: boolean;
   onCancel: () => void;
 }) {
   const { t } = useTranslation('api');
   const navigate = useNavigate();
   const locale = useLocaleStore((s) => s.formattingLocale);
-  const [tab, setTab] = useState('body');
+  const selected = useApiWorkspace((state) => state.responseSections[tabId] ?? 'body');
+  const setTab = (value: string) =>
+    useApiWorkspace.setState((state) => ({
+      responseSections: { ...state.responseSections, [tabId]: value },
+    }));
   const [fileError, setFileError] = useState<unknown>();
   const info = operation?.response;
   const loopbackPort = info?.remoteAddress?.match(/^(?:127\.\d+\.\d+\.\d+|\[::1\]):(\d+)$/)?.[1];
+  const tab = info ? selected : 'body';
   const stream = streaming && operation !== undefined && (operation.pending || info);
   return (
     <section
-      className="flex h-full min-h-0 flex-col overflow-hidden bg-(--dt-bg-surface)"
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-(--dt-surface-base)"
       aria-label={t('response')}
     >
-      <div className="api-pane-heading">
+      <div className="api-pane-heading api-response-heading">
         <h2 className="font-semibold">{t('response')}</h2>
         {info && (
           <>
             <Badge
               variant="outline"
-              className={info.status < 400 ? 'text-primary' : 'text-destructive-foreground'}
+              className={info.status < 400 ? 'api-response-ok' : 'text-destructive-foreground'}
             >
               {info.status} {info.reason}
             </Badge>
@@ -544,6 +571,16 @@ export function ResponseViewer({
             </Button>
           </>
         )}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className={info ? undefined : 'ms-auto'}
+          onClick={toggleExpanded}
+          aria-label={t(expanded ? 'restoreSplit' : 'expandResponse')}
+          title={t(expanded ? 'restoreSplit' : 'expandResponse')}
+        >
+          <Icon icon={expanded ? Minimize2 : Maximize2} />
+        </Button>
       </div>
       {stream || info ? (
         <Tabs className="min-h-0 flex-1 gap-0" value={tab} onValueChange={setTab}>
@@ -555,11 +592,11 @@ export function ResponseViewer({
                 className="grow-0"
                 disabled={!info && item !== 'body'}
               >
-                {t(item)}
+                {t(item === 'headers' ? 'responseHeaders' : item)}
               </TabsTab>
             ))}
           </TabsList>
-          <div className="min-h-0 flex-1 overflow-auto p-(--dt-space-panel)">
+          <div className="min-h-0 flex-1 overflow-auto px-(--dt-space-panel) py-(--dt-space-toolbar-gap)">
             {fileError !== undefined && <ErrorState error={fileError} />}
             {operation?.error && <ErrorState error={operation.error} />}
             {tab === 'body' &&

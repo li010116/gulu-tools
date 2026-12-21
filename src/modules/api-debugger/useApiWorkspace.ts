@@ -9,7 +9,7 @@ import {
   type ApiResponse,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
-import { emptyWorkspace, newField, newRequest } from './requestModel';
+import { emptyWorkspace, newField, newRequest, protocolOf } from './requestModel';
 
 interface Operation {
   id: string;
@@ -19,7 +19,12 @@ interface Operation {
   error?: AppError;
 }
 
+type SaveDetails = Pick<ApiRequest, 'name' | 'collectionId' | 'folderId'>;
+
 interface WorkspaceState {
+  saveDialogId?: string;
+  sections: Record<string, string>;
+  responseSections: Record<string, string>;
   data: ApiWorkspace | null;
   operations: Record<string, Operation>;
   temporary: Record<string, ApiField[]>;
@@ -32,7 +37,7 @@ interface WorkspaceState {
   flush: () => Promise<void>;
   add: (request?: ApiRequest, savedId?: string) => void;
   edit: (id: string, request: ApiRequest) => void;
-  save: () => Promise<void>;
+  save: (details?: SaveDetails) => Promise<void>;
   close: (id: string, others?: boolean) => void;
   restore: () => void;
   send: (id: string) => Promise<void>;
@@ -60,6 +65,8 @@ export function makeExecution(state: WorkspaceState, id: string): ApiExecution |
 }
 
 export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
+  sections: {},
+  responseSections: {},
   data: null,
   operations: {},
   temporary: {},
@@ -101,7 +108,20 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
     return pendingSave;
   },
   add(request = newRequest(), savedId = '') {
-    if (!get().data || get().data!.tabs.length >= 40) return;
+    const data = get().data;
+    if (!data) return;
+    const open = savedId && data.tabs.find((tab) => tab.savedId === savedId);
+    if (open) {
+      get().change((old) => ({
+        ...old,
+        activeId: open.id,
+        saved: old.saved.map((item) =>
+          item.id === savedId ? { ...item, usedAt: Date.now() } : item,
+        ),
+      }));
+      return;
+    }
+    if (data.tabs.length >= 40) return;
     const id = crypto.randomUUID();
     get().change((data) => ({
       ...data,
@@ -113,26 +133,39 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
     }));
   },
   edit(id, request) {
+    const previous = get().data?.tabs.find((tab) => tab.id === id)?.request;
+    if (previous && protocolOf(previous) === 'WebSocket' && protocolOf(request) !== 'WebSocket') {
+      void apiDebugger.wsAction(id, 'disconnect').catch(() => undefined);
+    }
     get().change((data) => ({
       ...data,
       tabs: data.tabs.map((tab) => (tab.id === id ? { ...tab, request } : tab)),
     }));
   },
-  async save() {
+  async save(details) {
     const data = get().data;
-    const active = data?.tabs.find((tab) => tab.id === data.activeId);
+    const target = details ? get().saveDialogId : data?.activeId;
+    const active = data?.tabs.find((tab) => tab.id === target);
     if (!active || !data) return;
+    if (!details && !active.savedId) {
+      set({ saveDialogId: active.id });
+      return;
+    }
+    const request = details ? { ...active.request, ...details } : active.request;
     const id = active.savedId || crypto.randomUUID();
     const favorite = data.saved.find((item) => item.id === id)?.favorite ?? false;
     get().change((value) => ({
       ...value,
-      tabs: value.tabs.map((tab) => (tab.id === active.id ? { ...tab, savedId: id } : tab)),
+      tabs: value.tabs.map((tab) =>
+        tab.id === active.id ? { ...tab, request, savedId: id } : tab,
+      ),
       saved: [
-        { id, request: active.request, favorite, usedAt: Date.now() },
+        { id, request, favorite, usedAt: Date.now() },
         ...value.saved.filter((item) => item.id !== id),
       ],
     }));
     await get().flush();
+    if (!get().error && get().saveDialogId === active.id) set({ saveDialogId: undefined });
   },
   close(id, others = false) {
     const snapshot = get();
@@ -146,7 +179,7 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
     const ids = new Set(close.map((tab) => tab.id));
     if (!ids.size) return;
     for (const tab of close) {
-      if (tab.request.websocket || /^wss?:\/\//i.test(tab.request.url)) {
+      if (protocolOf(tab.request) === 'WebSocket') {
         void apiDebugger.wsAction(tab.id, 'disconnect').catch(() => undefined);
       }
     }
@@ -166,6 +199,14 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       [...(get().data?.tabs ?? []), ...(get().data?.closed ?? [])].map((tab) => tab.id),
     );
     set((value) => ({
+      responseSections: Object.fromEntries(
+        Object.entries(value.responseSections).filter(([key]) => retained.has(key)),
+      ),
+      sections: Object.fromEntries(
+        Object.entries(value.sections).filter(([key]) => retained.has(key)),
+      ),
+      saveDialogId:
+        value.saveDialogId && ids.has(value.saveDialogId) ? undefined : value.saveDialogId,
       operations: Object.fromEntries(
         Object.entries(value.operations).filter(([key]) => retained.has(key)),
       ),

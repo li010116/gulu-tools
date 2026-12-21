@@ -1,5 +1,6 @@
 import type {
   ApiAuth,
+  ApiCollection,
   ApiField,
   ApiPreferences,
   ApiRequest,
@@ -8,6 +9,46 @@ import type {
 import { redactJsonText } from './jsonText';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
+export const PROTOCOLS = ['HTTP', 'WebSocket', 'SSE', 'GraphQL', 'gRPC'] as const;
+export type Protocol = (typeof PROTOCOLS)[number];
+
+export function protocolOf(request: ApiRequest): Protocol {
+  if (request.grpc) return 'gRPC';
+  if (request.websocket || /^wss?:\/\//i.test(request.url)) return 'WebSocket';
+  if (request.eventStream) return 'SSE';
+  return request.body.kind === 'graphql' ? 'GraphQL' : 'HTTP';
+}
+
+export function switchProtocol(request: ApiRequest, protocol: Protocol): ApiRequest {
+  const websocket = protocol === 'WebSocket';
+  const grpc = protocol === 'gRPC';
+  const graphql = protocol === 'GraphQL';
+  const url = websocket
+    ? request.url.replace(/^http(s?):\/\//i, 'ws$1://')
+    : request.url.replace(/^ws(s?):\/\//i, 'http$1://');
+  const kind = graphql
+    ? 'graphql'
+    : grpc
+      ? 'json'
+      : request.body.kind === 'graphql'
+        ? 'none'
+        : request.body.kind;
+  return {
+    ...request,
+    url,
+    websocket,
+    grpc,
+    eventStream: protocol === 'SSE',
+    method: graphql ? 'POST' : request.method,
+    body: { ...request.body, kind },
+  };
+}
+
+export function requestLabel(request: ApiRequest) {
+  const protocol = protocolOf(request);
+  return protocol === 'HTTP' ? request.method : protocol === 'WebSocket' ? 'WS' : protocol;
+}
+
 export const defaultPreferences: ApiPreferences = {
   privateHistory: false,
   historyDays: 30,
@@ -30,6 +71,18 @@ export const newAuth = (): ApiAuth => ({
   reference: '',
   oauth: { authorizationUrl: '', tokenUrl: '', clientId: '', scope: '', expiresAt: null },
 });
+export function newCollection(name = ''): ApiCollection {
+  return {
+    id: crypto.randomUUID(),
+    name,
+    description: '',
+    variables: [],
+    headers: [],
+    folders: [],
+    auth: newAuth(),
+  };
+}
+
 export const newRequest = (): ApiRequest => ({
   method: 'GET',
   url: '',

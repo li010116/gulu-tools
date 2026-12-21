@@ -5,8 +5,39 @@ import {
   newField,
   newRequest,
   requestAddress,
+  protocolOf,
+  requestLabel,
+  switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API protocol selector', () => {
+  it('changes the scheme without losing query data or confusing explicit protocol flags', () => {
+    const original = updateAddress(newRequest(), 'https://localhost/events?a=1&a=2');
+    const ws = switchProtocol(original, 'WebSocket');
+    expect(requestLabel(ws)).toBe('WS');
+    expect(requestAddress(ws)).toBe('wss://localhost/events?a=1&a=2');
+    const stream = switchProtocol(ws, 'SSE');
+    expect(stream.websocket).toBe(false);
+    expect(protocolOf(stream)).toBe('SSE');
+    expect(requestAddress(stream)).toBe(requestAddress(original));
+    expect(switchProtocol(stream, 'HTTP')).toEqual(original);
+    expect(protocolOf({ ...original, url: 'ws://localhost/' })).toBe('WebSocket');
+  });
+  it('selects GraphQL and gRPC editors without overwriting the draft text', () => {
+    const request = newRequest();
+    request.body.text = 'query { users { id } }';
+    const graphql = switchProtocol(request, 'GraphQL');
+    expect(graphql.method).toBe('POST');
+    expect(graphql.body.kind).toBe('graphql');
+    expect(protocolOf(switchProtocol(graphql, 'HTTP'))).toBe('HTTP');
+    const grpc = switchProtocol(graphql, 'gRPC');
+    expect(protocolOf(grpc)).toBe('gRPC');
+    expect(grpc.body.kind).toBe('json');
+    expect(grpc.body.text).toBe(request.body.text);
+    expect(grpc.websocket || grpc.eventStream).toBe(false);
+  });
+});
 
 describe('API request interchange', () => {
   it('formats JSON without rounding numeric literals or dropping duplicate properties', () => {

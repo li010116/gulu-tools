@@ -345,5 +345,20 @@
   "dropAttachment": "将文件拖到此处，或使用系统文件选择器。",
   "grpcSchema": "选择 Protobuf 描述符集",
   "grpcMethod": "选择一元 RPC",
-  "grpcHint": "加载包含依赖项的 FileDescriptorSet，向服务器地址发送 Protobuf JSON 消息。"
+  "grpcHint": "加载包含依赖项的 FileDescriptorSet，向服务器地址发送 Protobuf JSON 消息。",
+  "protocol": "协议",
+  "urlHint": "输入请求地址或粘贴 cURL",
+  "tools": "工作区工具",
+  "saveShort": "保存",
+  "saveFailed": "工作区保存失败",
+  "editDetails": "编辑名称和保存位置",
+  "requestHeaders": "请求头",
+  "responseHeaders": "响应头",
+  "requestBody": "请求体",
+  "allShort": "全部",
+  "fieldActions": "行操作",
+  "noMatches": "暂无匹配的请求",
+  "queryParams": "查询参数",
+  "expandResponse": "展开响应",
+  "restoreSplit": "恢复分屏"
 }

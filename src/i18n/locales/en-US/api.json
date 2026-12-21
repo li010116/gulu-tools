@@ -346,5 +346,20 @@
   "dropAttachment": "Drop files here or use the native file picker.",
   "grpcSchema": "Choose protobuf descriptor set",
   "grpcMethod": "Choose unary RPC",
-  "grpcHint": "Load a FileDescriptorSet with its imports. Send a protobuf JSON message to the server origin."
+  "grpcHint": "Load a FileDescriptorSet with its imports. Send a protobuf JSON message to the server origin.",
+  "protocol": "Protocol",
+  "urlHint": "Enter a URL or paste cURL",
+  "tools": "Workspace tools",
+  "saveShort": "Save",
+  "saveFailed": "Workspace save failed",
+  "editDetails": "Edit name and location",
+  "requestHeaders": "Headers",
+  "responseHeaders": "Headers",
+  "requestBody": "Body",
+  "allShort": "All",
+  "fieldActions": "Row actions",
+  "noMatches": "No matching requests",
+  "queryParams": "Query parameters",
+  "expandResponse": "Expand response",
+  "restoreSplit": "Restore split view"
 }
