@@ -24,8 +24,10 @@ export function WebSocketPanel({ id, canConnect }: { id: string; canConnect: boo
   const [reconnects, setReconnects] = useState(0);
   const [filter, setFilter] = useState('');
   const [direction, setDirection] = useState('all');
-  const [kind, setKind] = useState('text');
-  const [body, setBody] = useState('');
+  const draft = useApiWorkspace((state) => state.sessions[id]?.ws);
+  const kind = draft?.kind ?? 'text';
+  const body = draft?.body ?? '';
+  const updateSession = useApiWorkspace((state) => state.updateSession);
   const latest = useRef(0);
   const [generation, setGeneration] = useState(0);
   const clipboard = useApiCopy();
@@ -202,7 +204,7 @@ export function WebSocketPanel({ id, canConnect }: { id: string; canConnect: boo
           <ApiSelect
             aria-label={t('messageType')}
             value={kind}
-            onChange={(event) => setKind(event.target.value)}
+            onChange={(event) => updateSession(id, { ws: { kind: event.target.value, body } })}
           >
             {['text', 'json', 'binary', 'ping', 'pong'].map((value) => (
               <option key={value} value={value}>
@@ -212,7 +214,7 @@ export function WebSocketPanel({ id, canConnect }: { id: string; canConnect: boo
           </ApiSelect>
           <Textarea
             value={body}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => updateSession(id, { ws: { kind, body: event.target.value } })}
             rows={2}
             placeholder={t('messageBody')}
             aria-label={t('messageBody')}
@@ -223,7 +225,8 @@ export function WebSocketPanel({ id, canConnect }: { id: string; canConnect: boo
             disabled={!connected}
             onClick={() =>
               void action(kind, body).then((ok) => {
-                if (ok) setBody('');
+                if (ok && useApiWorkspace.getState().sessions[id]?.ws === draft)
+                  updateSession(id, { ws: { kind, body: '' } });
               })
             }
           >

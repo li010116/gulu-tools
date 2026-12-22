@@ -59,6 +59,8 @@ fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
         ..Request::default()
     };
     let workspace = Workspace {
+        side_by_side: true,
+        request_width: 54.0,
         tabs: vec![Tab {
             id: "tab".into(),
             request: request.clone(),
@@ -69,6 +71,8 @@ fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
     };
     storage::put_workspace(&conn, workspace)?;
     let loaded = storage::get_workspace(&conn)?;
+    assert!(loaded.side_by_side);
+    assert_eq!(loaded.request_width, 54.0);
     assert_eq!(
         loaded.tabs[0].request.url,
         "https://example.com/path?flag=1"

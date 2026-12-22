@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Braces, FilePlus2, Trash2 } from 'lucide-react';
+import { ChevronDown, Braces, FilePlus2, Trash2 } from 'lucide-react';
 import { Icon } from '@/components/icons';
 import { ErrorState, LoadingState } from '@/components/feedback';
-import { Radio, RadioGroup } from '@/components/ui/radio-group';
+import { Menu, MenuItem, MenuTrigger, MenuPopup } from '@/components/ui/menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,18 +18,8 @@ import { useApiFileDrop } from './useApiFileDrop';
 const CodeEditor = lazy(() =>
   import('@/components/editors/CodeEditor').then((mod) => ({ default: mod.CodeEditor })),
 );
-const KINDS: BodyKind[] = [
-  'none',
-  'json',
-  'xml',
-  'text',
-  'html',
-  'javascript',
-  'form',
-  'multipart',
-  'binary',
-  'graphql',
-];
+const PRIMARY: BodyKind[] = ['none', 'json', 'form', 'multipart'];
+const MORE: BodyKind[] = ['text', 'xml', 'html', 'javascript', 'binary', 'graphql'];
 const LANGUAGES: Partial<Record<BodyKind, CodeEditorLanguage>> = {
   json: 'json',
   xml: 'xml',
@@ -70,6 +60,10 @@ export function RequestBody({
       if (files.length) patch({ files: single ? files : [...body.files, ...files] });
     }, setError);
   });
+  const choose = (kind: BodyKind) => {
+    setInvalid(false);
+    patch({ kind });
+  };
   const format = (compact: boolean) => {
     try {
       patch({ text: formatJsonText(body.text, compact) });
@@ -82,25 +76,40 @@ export function RequestBody({
     <div className="space-y-(--dt-space-inline)">
       <div className="flex flex-wrap items-center gap-2">
         {!grpc && (
-          <RadioGroup
-            className="flex-row flex-wrap gap-x-(--dt-space-inline) gap-y-1 text-(--dt-font-size-secondary)"
-            value={body.kind}
+          <div
+            role="group"
+            className="flex flex-wrap items-center gap-1"
             aria-label={t('requestBody')}
-            onValueChange={(value) => {
-              patch({ kind: value as BodyKind });
-              setInvalid(false);
-            }}
           >
-            {KINDS.map((kind) => (
-              <label
-                className="flex cursor-pointer items-center gap-1.5 min-h-(--dt-control-h-xs)"
+            {PRIMARY.map((kind) => (
+              <Button
+                size="xs"
                 key={kind}
+                aria-pressed={body.kind === kind}
+                variant={body.kind === kind ? 'secondary' : 'ghost'}
+                onClick={() => choose(kind)}
               >
-                <Radio value={kind} />
                 {t(`bodyKind.${kind}`)}
-              </label>
+              </Button>
             ))}
-          </RadioGroup>
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button size="xs" variant={MORE.includes(body.kind) ? 'secondary' : 'ghost'} />
+                }
+              >
+                {MORE.includes(body.kind) ? t(`bodyKind.${body.kind}`) : t('moreTypes')}
+                <Icon icon={ChevronDown} />
+              </MenuTrigger>
+              <MenuPopup>
+                {MORE.map((kind) => (
+                  <MenuItem key={kind} onClick={() => choose(kind)}>
+                    {t(`bodyKind.${kind}`)}
+                  </MenuItem>
+                ))}
+              </MenuPopup>
+            </Menu>
+          </div>
         )}
         {body.kind === 'json' && (
           <>

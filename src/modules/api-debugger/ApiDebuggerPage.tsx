@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { usePanelRef } from 'react-resizable-panels';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -7,6 +7,12 @@ import {
   ArrowUpFromLine,
   ClipboardPaste,
   ChevronDown,
+  Columns2,
+  Rows2,
+  Maximize2,
+  Minimize2,
+  Copy,
+  Check,
   Cookie,
   Play,
   Pencil,
@@ -46,7 +52,7 @@ import {
   type ApiTab,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
-import { Menu, MenuTrigger, MenuPopup, MenuItem } from '@/components/ui/menu';
+import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from '@/components/ui/menu';
 import { SaveRequestDialog } from './SaveRequestDialog';
 import { ApiSidebar } from './ApiSidebar';
 import { CollectionRunner } from './CollectionRunner';
@@ -57,15 +63,20 @@ import { RequestAssertions } from './RequestAssertions';
 import { ApiSelect, AuthEditor, FieldEditor } from './RequestFields';
 import { RequestBody } from './RequestBody';
 import { HeaderTable, ResponseViewer } from './ResponseViewer';
-import { useApiCopy } from './useApiCopy';
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuPopup,
+  ContextMenuItem,
+} from '@/components/ui/context-menu';
+import { toastManager } from '@/components/ui/toast';
+import { AppError } from '@/shared/errors';
 import { WebSocketPanel } from './WebSocketPanel';
 import { readCurl, readImport, writeCurl, writeImport } from './interchange';
 import {
   PROTOCOLS,
   protocolOf,
   requestLabel,
-  switchProtocol,
-  type Protocol,
   METHODS,
   moveItem,
   newRequest,
@@ -142,6 +153,10 @@ function ImportDialog({ close, data }: { close: () => void; data: ApiWorkspace }
   const commit = () => {
     if (!bundle) return;
     if (bundle.requests.length === 1 && !bundle.collections.length && !bundle.environments.length) {
+      if (data.tabs.length >= 40) {
+        setError(new AppError({ code: 'INVALID_ARGUMENT', messageKey: 'api:tabLimit' }));
+        return;
+      }
       add(bundle.requests[0]);
     } else {
       const signature = (request: ApiRequest) => `${request.method} ${request.url} ${request.name}`;
@@ -258,21 +273,69 @@ function ImportDialog({ close, data }: { close: () => void; data: ApiWorkspace }
 
 function RequestTabs({ data }: { data: ApiWorkspace }) {
   const { t } = useTranslation('api');
-  const [actions, setActions] = useState('');
   const change = useApiWorkspace((state) => state.change);
   const add = useApiWorkspace((state) => state.add);
   const close = useApiWorkspace((state) => state.close);
   const restore = useApiWorkspace((state) => state.restore);
   const operations = useApiWorkspace((state) => state.operations);
-  const clipboard = useApiCopy();
-  const [error, setError] = useState<unknown>();
+  const copyCurl = async (tab: ApiTab) => {
+    try {
+      await apiDebugger.clipboard(writeCurl(tab.request));
+      toastManager.add({ type: 'success', title: t('copied') });
+    } catch {
+      toastManager.add({ type: 'error', title: t('copyCurlFailed') });
+    }
+  };
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     strip.current
       ?.querySelector('[data-active="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [data.activeId]);
-  const chosen = data.tabs.find((tab) => tab.id === actions);
+  const items = (tab: ApiTab, Item: typeof MenuItem | typeof ContextMenuItem) => (
+    <>
+      <Item
+        onClick={() =>
+          requestAnimationFrame(() => useApiWorkspace.setState({ saveDialogId: tab.id }))
+        }
+      >
+        <Icon icon={Pencil} />
+        {t('editDetails')}
+      </Item>
+      <Item
+        onClick={() =>
+          change((old) => ({
+            ...old,
+            tabs: old.tabs.map((item) =>
+              item.id === tab.id ? { ...item, pinned: !item.pinned } : item,
+            ),
+          }))
+        }
+      >
+        <Icon icon={Pin} />
+        {t(tab.pinned ? 'unpin' : 'pin')}
+      </Item>
+      <Item disabled={data.tabs.length >= 40} onClick={() => add(tab.request)}>
+        <Icon icon={Copy} />
+        {t('duplicate')}
+      </Item>
+      <Item onClick={() => void copyCurl(tab)}>
+        <Icon icon={Terminal} />
+        {t('copyCurl')}
+      </Item>
+      <Item
+        disabled={
+          !data.tabs.some(
+            (item) => item.id !== tab.id && !item.pinned && !operations[item.id]?.pending,
+          )
+        }
+        onClick={() => close(tab.id, true)}
+      >
+        <Icon icon={X} />
+        {t('closeOthers')}
+      </Item>
+    </>
+  );
   return (
     <>
       <div className="api-tab-strip">
@@ -285,75 +348,81 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
               : Boolean(tab.request.url || tab.request.name);
             const name = tab.request.name || tab.request.url || t('untitled');
             return (
-              <div
-                key={tab.id}
-                data-active={active}
-                className="api-request-tab"
-                draggable
-                onDragStart={(event) => event.dataTransfer.setData('application/x-api-tab', tab.id)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  const from = data.tabs.findIndex(
-                    (item) => item.id === event.dataTransfer.getData('application/x-api-tab'),
-                  );
-                  if (from >= 0) {
-                    event.preventDefault();
-                    change((old) => ({ ...old, tabs: moveItem(old.tabs, from, index) }));
+              <ContextMenu key={tab.id}>
+                <ContextMenuTrigger
+                  data-active={active}
+                  className="api-request-tab"
+                  draggable
+                  onDragStart={(event) =>
+                    event.dataTransfer.setData('application/x-api-tab', tab.id)
                   }
-                }}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  setActions(tab.id);
-                }}
-              >
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => change((old) => ({ ...old, activeId: tab.id }))}
-                  title={name}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    const from = data.tabs.findIndex(
+                      (item) => item.id === event.dataTransfer.getData('application/x-api-tab'),
+                    );
+                    if (from >= 0) {
+                      event.preventDefault();
+                      change((old) => ({ ...old, tabs: moveItem(old.tabs, from, index) }));
+                    }
+                  }}
                 >
-                  {tab.pinned && <Icon icon={Pin} size="xs" />}
-                  <span className="api-method" data-method={requestLabel(tab.request)}>
-                    {requestLabel(tab.request)}
-                  </span>
-                  <span className="truncate">{name}</span>
-                  {operations[tab.id]?.pending ? (
-                    <StatusIcon status="running" size={14} />
-                  ) : dirty ? (
-                    <span
-                      className="text-muted-foreground"
-                      title={t('unsaved')}
-                      aria-label={t('unsaved')}
-                    >
-                      ●
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => change((old) => ({ ...old, activeId: tab.id }))}
+                    title={name}
+                  >
+                    {tab.pinned && <Icon icon={Pin} size="xs" />}
+                    <span className="api-method" data-method={requestLabel(tab.request)}>
+                      {requestLabel(tab.request)}
                     </span>
-                  ) : null}
-                </button>
-                {active && (
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={t('requestActions')}
-                    title={t('requestActions')}
-                    onClick={() => setActions(tab.id)}
-                  >
-                    <Icon icon={Ellipsis} />
-                  </Button>
-                )}
-                {!tab.pinned && (
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    title={t('closeTab')}
-                    aria-label={t('closeTab')}
-                    disabled={operations[tab.id]?.pending}
-                    onClick={() => close(tab.id)}
-                  >
-                    <Icon icon={X} />
-                  </Button>
-                )}
-              </div>
+                    <span className="truncate">{name}</span>
+                    {operations[tab.id]?.pending ? (
+                      <StatusIcon status="running" size={14} />
+                    ) : dirty ? (
+                      <span
+                        className="text-muted-foreground"
+                        title={t('unsaved')}
+                        aria-label={t('unsaved')}
+                      >
+                        ●
+                      </span>
+                    ) : null}
+                  </button>
+                  {active && (
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={t('requestActions')}
+                            title={t('requestActions')}
+                          />
+                        }
+                      >
+                        <Icon icon={Ellipsis} />
+                      </MenuTrigger>
+                      <MenuPopup align="start">{items(tab, MenuItem)}</MenuPopup>
+                    </Menu>
+                  )}
+                  {!tab.pinned && (
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      title={t('closeTab')}
+                      aria-label={t('closeTab')}
+                      disabled={operations[tab.id]?.pending}
+                      onClick={() => close(tab.id)}
+                    >
+                      <Icon icon={X} />
+                    </Button>
+                  )}
+                </ContextMenuTrigger>
+                <ContextMenuPopup>{items(tab, ContextMenuItem)}</ContextMenuPopup>
+              </ContextMenu>
             );
           })}
         </div>
@@ -378,85 +447,6 @@ function RequestTabs({ data }: { data: ApiWorkspace }) {
           <Icon icon={RotateCcw} />
         </Button>
       </div>
-      {chosen && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setActions('');
-              setError(undefined);
-            }
-          }}
-        >
-          <DialogPopup>
-            <DialogHeader>
-              <DialogTitle>{t('requestActions')}</DialogTitle>
-            </DialogHeader>
-            <DialogPanel className="grid gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setActions('');
-                  requestAnimationFrame(() =>
-                    useApiWorkspace.setState({ saveDialogId: chosen.id }),
-                  );
-                }}
-              >
-                <Icon icon={Pencil} />
-                {t('editDetails')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  change((old) => ({
-                    ...old,
-                    tabs: old.tabs.map((tab) =>
-                      tab.id === chosen.id ? { ...tab, pinned: !tab.pinned } : tab,
-                    ),
-                  }));
-                  setActions('');
-                }}
-              >
-                {t(chosen.pinned ? 'unpin' : 'pin')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  add(chosen.request);
-                  setActions('');
-                }}
-              >
-                {t('duplicate')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  close(chosen.id, true);
-                  setActions('');
-                }}
-              >
-                {t('closeOthers')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  try {
-                    clipboard.copy(writeCurl(chosen.request));
-                  } catch (error) {
-                    setError(error);
-                  }
-                }}
-              >
-                <Icon icon={Terminal} />
-                {t(clipboard.copied ? 'copied' : 'copyCurl')}
-              </Button>
-            </DialogPanel>
-            {error !== undefined || clipboard.error !== undefined ? (
-              <ErrorState error={error ?? clipboard.error} />
-            ) : null}
-          </DialogPopup>
-        </Dialog>
-      )}
     </>
   );
 }
@@ -482,7 +472,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   );
   const section =
     sections.find((item) => item === selected) ??
-    (request.grpc || protocol === 'GraphQL' ? 'body' : 'params');
+    (!websocket && (request.grpc || request.body.kind !== 'none') ? 'body' : 'params');
   const operation = useApiWorkspace((state) => state.operations[tab.id]);
   const temporary = useApiWorkspace((state) => state.temporary[tab.id]);
   const edit = useApiWorkspace((state) => state.edit);
@@ -527,27 +517,8 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
     >
       <div className="api-request-line">
         <div className="api-address">
-          <ApiSelect
-            className="api-protocol"
-            aria-label={t('protocol')}
-            disabled={operation?.pending}
-            value={protocol}
-            onChange={(event) => {
-              const next = event.target.value as Protocol;
-              setError(undefined);
-              setAddress(null);
-              patch(switchProtocol(request, next));
-              setSection(next === 'gRPC' || next === 'GraphQL' ? 'body' : 'params');
-            }}
-          >
-            {PROTOCOLS.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </ApiSelect>
-          {!websocket && !request.grpc && (
-            <div className="api-method-control" data-method={request.method}>
+          <div className="api-method-control" data-method={requestLabel(request)}>
+            {!websocket && !request.grpc && (
               <Input
                 unstyled
                 value={request.method}
@@ -556,24 +527,54 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 onFocus={(event) => event.target.select()}
                 spellCheck={false}
               />
-              <Menu>
-                <MenuTrigger
-                  render={<Button size="icon-xs" variant="ghost" aria-label={t('method')} />}
-                >
-                  <Icon icon={ChevronDown} />
-                </MenuTrigger>
-                <MenuPopup align="start">
-                  {METHODS.map((method) => (
-                    <MenuItem key={method} onClick={() => patch({ method })}>
-                      <span className="api-method" data-method={method}>
-                        {method}
-                      </span>
-                    </MenuItem>
-                  ))}
-                </MenuPopup>
-              </Menu>
-            </div>
-          )}
+            )}
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 px-1"
+                    disabled={operation?.pending}
+                    aria-label={t('methodProtocol')}
+                    title={t('methodProtocol')}
+                  />
+                }
+              >
+                {protocol !== 'HTTP' && <span className="api-method">{protocol}</span>}
+                <Icon icon={ChevronDown} />
+              </MenuTrigger>
+              <MenuPopup align="start">
+                {!websocket && !request.grpc && (
+                  <>
+                    {METHODS.map((method) => (
+                      <MenuItem key={method} onClick={() => patch({ method })}>
+                        <span className="api-method" data-method={method}>
+                          {method}
+                        </span>
+                        {request.method === method && <Icon icon={Check} className="ms-auto" />}
+                      </MenuItem>
+                    ))}
+                    <MenuSeparator />
+                  </>
+                )}
+                {PROTOCOLS.map((value) => (
+                  <MenuItem
+                    key={value}
+                    onClick={() => {
+                      setError(undefined);
+                      setHeaders(undefined);
+                      setAddress(null);
+                      useApiWorkspace.getState().selectProtocol(tab.id, value);
+                    }}
+                  >
+                    {value}
+                    {protocol === value && <Icon icon={Check} className="ms-auto" />}
+                  </MenuItem>
+                ))}
+              </MenuPopup>
+            </Menu>
+          </div>
           <Input
             id="api-debugger-url"
             value={address ?? requestAddress(request)}
@@ -607,14 +608,9 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
               try {
                 setAddress(null);
                 setError(undefined);
-                const parsed = readCurl(raw.trim());
-                setSection(parsed.body.kind !== 'none' ? 'body' : 'params');
-                setHeaders(undefined);
-                edit(tab.id, {
-                  ...parsed,
-                  collectionId: request.collectionId,
-                  folderId: request.folderId,
-                });
+                if (data.tabs.length >= 40)
+                  throw new AppError({ code: 'INVALID_ARGUMENT', messageKey: 'api:tabLimit' });
+                useApiWorkspace.getState().add(readCurl(raw.trim()));
               } catch (error) {
                 setError(error);
               }
@@ -733,7 +729,26 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 body={request.body}
                 suggestions={variableKeys}
                 grpc={request.grpc}
-                change={(body) => patch({ body })}
+                change={(body) => {
+                  if (body.kind === 'graphql' && request.body.kind !== 'graphql') {
+                    setHeaders(undefined);
+                    useApiWorkspace.getState().selectProtocol(tab.id, 'GraphQL');
+                  } else if (protocol === 'GraphQL' && body.kind !== 'graphql') {
+                    setHeaders(undefined);
+                    const store = useApiWorkspace.getState();
+                    if (store.operations[tab.id]?.pending) return;
+                    store.selectProtocol(tab.id, 'HTTP');
+                    const restored = useApiWorkspace
+                      .getState()
+                      .data?.tabs.find((item) => item.id === tab.id)?.request;
+                    if (restored)
+                      store.edit(tab.id, {
+                        ...restored,
+                        body: { ...restored.body, kind: body.kind },
+                      });
+                    setSection('body');
+                  } else patch({ body });
+                }}
               />
             </>
           )}
@@ -843,7 +858,18 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
 export function ApiDebuggerPage() {
   const { t } = useTranslation(['api', 'navigation']);
   const [route, setRoute] = useSearchParams();
+  const [wide, setWide] = useState(false);
+  const measurePanels = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => setWide(node.clientWidth >= 720);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const requestPanel = usePanelRef();
+  const responsePanel = usePanelRef();
+  const [editorExpanded, setEditorExpanded] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [importing, setImporting] = useState(false);
   const [cookieManager, setCookieManager] = useState(false);
@@ -856,6 +882,10 @@ export function ApiDebuggerPage() {
   const pending = useApiWorkspace((state) => state.persistPending);
   const operations = useApiWorkspace((state) => state.operations);
   const active = data?.tabs.find((tab) => tab.id === data.activeId);
+  const activeOperation = active ? operations[active.id]?.id : undefined;
+  useEffect(() => {
+    if (activeOperation && responsePanel.current?.isCollapsed()) responsePanel.current.expand();
+  }, [activeOperation, responsePanel]);
   const saving = data?.tabs.find((item) => item.id === saveDialogId);
   const incoming = useRef('');
   useEffect(() => {
@@ -866,7 +896,8 @@ export function ApiDebuggerPage() {
   }, []);
   useEffect(() => {
     if (requestPanel.current?.isCollapsed()) requestPanel.current.expand();
-  }, [active?.id, requestPanel]);
+    if (responsePanel.current?.isCollapsed()) responsePanel.current.expand();
+  }, [active?.id, requestPanel, responsePanel]);
   const seed = route.get('localPort');
   const seedHost = route.get('host');
   const seedScheme = route.get('scheme');
@@ -902,73 +933,85 @@ export function ApiDebuggerPage() {
       </div>
     );
   const update = useApiWorkspace.getState().change;
+  const horizontal = wide && data.sideBySide;
+  const sizeKey = horizontal ? 'requestWidth' : 'requestSize';
+  const requestSize = data[sizeKey];
   const main = (
-    <SplitPane
-      orientation="vertical"
-      defaultLayout={{ request: data.requestSize, response: 100 - data.requestSize }}
-      onLayoutChanged={(layout) => {
-        if (layout.request && Math.abs(layout.request - data.requestSize) > 0.1)
-          update((old) => ({ ...old, requestSize: layout.request! }));
-      }}
-    >
-      <ResizablePanel
-        id="request"
-        panelRef={requestPanel}
-        collapsible={
-          !active || (!active.request.grpc && protocolOf(active.request) !== 'WebSocket')
-        }
-        onResize={({ asPercentage }) => setExpanded(asPercentage === 0)}
-        minSize="24%"
-        defaultSize={`${data.requestSize}%`}
+    <div className="size-full min-w-0" ref={measurePanels}>
+      <SplitPane
+        key={sizeKey}
+        orientation={horizontal ? 'horizontal' : 'vertical'}
+        defaultLayout={{ request: requestSize, response: 100 - requestSize }}
+        onLayoutChanged={({ request, response }) => {
+          if (request && response && Math.abs(request - requestSize) > 0.1)
+            update((old) => ({ ...old, [sizeKey]: request }));
+        }}
       >
-        {active ? (
-          <RequestEditor key={active.id} tab={active} data={data} />
-        ) : (
-          <div className="grid h-full place-content-center">
-            <EmptyState
-              icon={<Icon icon={FilePlus2} />}
-              title={t('noRequest')}
-              description={t('noRequestHint')}
+        <ResizablePanel
+          id="request"
+          panelRef={requestPanel}
+          collapsible={
+            !active || (!active.request.grpc && protocolOf(active.request) !== 'WebSocket')
+          }
+          onResize={({ asPercentage }) => setExpanded(asPercentage === 0)}
+          minSize={horizontal ? 310 : '24%'}
+          defaultSize={`${requestSize}%`}
+        >
+          {active ? (
+            <RequestEditor key={active.id} tab={active} data={data} />
+          ) : (
+            <div className="grid h-full place-content-center">
+              <EmptyState
+                icon={<Icon icon={FilePlus2} />}
+                title={t('noRequest')}
+                description={t('noRequestHint')}
+              />
+              <Button size="sm" onClick={() => useApiWorkspace.getState().add()}>
+                {t('newRequest')}
+              </Button>
+            </div>
+          )}
+        </ResizablePanel>
+        <SplitPaneHandle />
+        <ResizablePanel
+          id="response"
+          minSize={horizontal ? 310 : '24%'}
+          collapsible
+          panelRef={responsePanel}
+          onResize={({ asPercentage }) => setEditorExpanded(asPercentage === 0)}
+        >
+          {active?.request.grpc ? (
+            <GrpcResponse
+              key={active.id}
+              operation={operations[active.id]}
+              cancel={() => void useApiWorkspace.getState().cancel(active.id)}
             />
-            <Button size="sm" onClick={() => useApiWorkspace.getState().add()}>
-              {t('newRequest')}
-            </Button>
-          </div>
-        )}
-      </ResizablePanel>
-      <SplitPaneHandle />
-      <ResizablePanel id="response" minSize="24%">
-        {active?.request.grpc ? (
-          <GrpcResponse
-            key={active.id}
-            operation={operations[active.id]}
-            cancel={() => void useApiWorkspace.getState().cancel(active.id)}
-          />
-        ) : active && protocolOf(active.request) === 'WebSocket' ? (
-          <WebSocketPanel
-            key={active.id}
-            id={active.id}
-            canConnect={Boolean(active.request.url.trim())}
-          />
-        ) : (
-          <ResponseViewer
-            tabId={active?.id ?? ''}
-            expanded={expanded}
-            toggleExpanded={() => {
-              const panel = requestPanel.current;
-              if (panel?.isCollapsed()) panel.expand();
-              else panel?.collapse();
-            }}
-            key={active?.id}
-            operation={active ? operations[active.id] : undefined}
-            streaming={Boolean(active?.request.eventStream)}
-            onCancel={() => {
-              if (active) void useApiWorkspace.getState().cancel(active.id);
-            }}
-          />
-        )}
-      </ResizablePanel>
-    </SplitPane>
+          ) : active && protocolOf(active.request) === 'WebSocket' ? (
+            <WebSocketPanel
+              key={active.id}
+              id={active.id}
+              canConnect={Boolean(active.request.url.trim())}
+            />
+          ) : (
+            <ResponseViewer
+              tabId={active?.id ?? ''}
+              expanded={expanded}
+              toggleExpanded={() => {
+                const panel = requestPanel.current;
+                if (panel?.isCollapsed()) panel.expand();
+                else panel?.collapse();
+              }}
+              key={active?.id}
+              operation={active ? operations[active.id] : undefined}
+              streaming={Boolean(active && operations[active.id]?.streaming)}
+              onCancel={() => {
+                if (active) void useApiWorkspace.getState().cancel(active.id);
+              }}
+            />
+          )}
+        </ResizablePanel>
+      </SplitPane>
+    </div>
   );
   return (
     <section className="api-workspace" aria-label={t('navigation:routes.api')}>
@@ -987,6 +1030,30 @@ export function ApiDebuggerPage() {
         </div>
         <RequestTabs data={data} />
         <div className="api-tools">
+          {wide && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title={t(data.sideBySide ? 'verticalSplit' : 'horizontalSplit')}
+              aria-label={t(data.sideBySide ? 'verticalSplit' : 'horizontalSplit')}
+              onClick={() => update((old) => ({ ...old, sideBySide: !old.sideBySide }))}
+            >
+              <Icon icon={data.sideBySide ? Rows2 : Columns2} />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={t(editorExpanded ? 'restoreSplit' : 'expandEditor')}
+            aria-label={t(editorExpanded ? 'restoreSplit' : 'expandEditor')}
+            onClick={() => {
+              const panel = responsePanel.current;
+              if (panel?.isCollapsed()) panel.expand();
+              else panel?.collapse();
+            }}
+          >
+            <Icon icon={editorExpanded ? Minimize2 : Maximize2} />
+          </Button>
           <ApiSelect
             className="max-w-40"
             value={data.environmentId}

@@ -361,5 +361,19 @@
   "noMatches": "No matching requests",
   "queryParams": "Query parameters",
   "expandResponse": "Expand response",
-  "restoreSplit": "Restore split view"
+  "restoreSplit": "Restore split view",
+  "previousResponse": "Previous response",
+  "copyCurlFailed": "Could not copy cURL. Check the request and clipboard.",
+  "tabLimit": "Close a tab first. Up to 40 requests can be open.",
+  "methodProtocol": "Select method or protocol",
+  "verticalSplit": "Stack panels",
+  "horizontalSplit": "Show panels side by side",
+  "expandEditor": "Expand request editor",
+  "fieldLimit": "Limit of 128 rows exceeded. No changes made.",
+  "invalidRows": "Check the row format or column count. No changes made.",
+  "protectedRows": "Edit sensitive rows individually. No changes made.",
+  "bulkHint": "Use key: value on each line. Prefix with “# ” to disable. Sensitive rows stay hidden and unchanged.",
+  "moreTypes": "More types",
+  "rename": "Rename",
+  "moveRequest": "Move to…"
 }

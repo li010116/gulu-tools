@@ -4,6 +4,7 @@ import type {
   ApiField,
   ApiPreferences,
   ApiRequest,
+  ApiTab,
   ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
 import { redactJsonText } from './jsonText';
@@ -126,6 +127,8 @@ export const emptyWorkspace: ApiWorkspace = {
   variables: [],
   sidebarSize: 26,
   requestSize: 49,
+  requestWidth: 50,
+  sideBySide: false,
 };
 
 export function sensitiveKey(key: string): boolean {
@@ -162,6 +165,33 @@ export function updateAddress(request: ApiRequest, address: string): ApiRequest 
     return { ...existing, value };
   });
   return { ...request, url, query: [...query, ...remaining.filter((row) => !row.enabled)] };
+}
+
+export function updateSavedRequest(
+  data: ApiWorkspace,
+  id: string,
+  patch: Partial<Pick<ApiRequest, 'name' | 'collectionId' | 'folderId'>>,
+  targetId?: string,
+) {
+  const index = data.saved.findIndex((item) => item.id === id);
+  if (index === -1) return data;
+  const saved = [...data.saved];
+  const item = saved[index]!;
+  saved[index] = { ...item, request: { ...item.request, ...patch } };
+  const updateTab = (tab: ApiTab) =>
+    tab.savedId === id ? { ...tab, request: { ...tab.request, ...patch } } : tab;
+  return {
+    ...data,
+    saved: targetId
+      ? moveItem(
+          saved,
+          index,
+          saved.findIndex((row) => row.id === targetId),
+        )
+      : saved,
+    tabs: data.tabs.map(updateTab),
+    closed: data.closed.map(updateTab),
+  };
 }
 
 export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {

@@ -360,5 +360,19 @@
   "noMatches": "沒有符合的請求",
   "queryParams": "查詢參數",
   "expandResponse": "展開回應",
-  "restoreSplit": "還原分割畫面"
+  "restoreSplit": "還原分割畫面",
+  "previousResponse": "上次回應",
+  "copyCurlFailed": "無法複製 cURL，請檢查請求設定和剪貼簿。",
+  "tabLimit": "已開啟 40 個請求，請先關閉一個分頁。",
+  "methodProtocol": "選取方法或通訊協定",
+  "verticalSplit": "上下分割",
+  "horizontalSplit": "左右分割",
+  "expandEditor": "展開請求編輯器",
+  "fieldLimit": "最多支援 128 列，未套用變更。",
+  "invalidRows": "請檢查資料格式或欄數，未套用變更。",
+  "protectedRows": "請個別編輯敏感資料，未套用變更。",
+  "bulkHint": "每列輸入「鍵: 值」，開頭加上「# 」可停用。敏感資料不會顯示或修改。",
+  "moreTypes": "更多類型",
+  "rename": "重新命名",
+  "moveRequest": "移至…"
 }

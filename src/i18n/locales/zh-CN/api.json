@@ -360,5 +360,19 @@
   "noMatches": "暂无匹配的请求",
   "queryParams": "查询参数",
   "expandResponse": "展开响应",
-  "restoreSplit": "恢复分屏"
+  "restoreSplit": "恢复分屏",
+  "previousResponse": "上次响应",
+  "copyCurlFailed": "无法复制 cURL，请检查请求配置和剪贴板。",
+  "tabLimit": "已打开 40 个请求，请先关闭一个标签页。",
+  "methodProtocol": "选择方法或协议",
+  "verticalSplit": "上下分屏",
+  "horizontalSplit": "左右分屏",
+  "expandEditor": "展开请求编辑器",
+  "fieldLimit": "最多支持 128 行，未应用更改。",
+  "invalidRows": "请检查行格式或列数，未应用更改。",
+  "protectedRows": "请单独编辑敏感行，未应用更改。",
+  "bulkHint": "每行按“键: 值”填写，行首加“# ”可禁用。敏感行不会显示或修改。",
+  "moreTypes": "更多类型",
+  "rename": "重命名",
+  "moveRequest": "移动到…"
 }

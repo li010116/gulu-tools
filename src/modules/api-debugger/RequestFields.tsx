@@ -20,11 +20,14 @@ import { ErrorState } from '@/components/feedback';
 import {
   Dialog,
   DialogPopup,
+  DialogPanel,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { apiDebugger, type ApiAuth, type ApiField } from '@/shared/ipc/apiDebugger';
+import { toastManager } from '@/components/ui/toast';
+import { bulkText, applyBulk, pasteCells } from './fieldRows';
 import { moveItem, newField, sensitiveKey } from './requestModel';
 
 export function ApiSelect({ className = '', ...props }: ComponentProps<'select'>) {
@@ -57,6 +60,7 @@ export function FieldEditor({
   const optionId = useId();
   const drag = useRef<number | null>(null);
   const [bulk, setBulk] = useState<string | null>(null);
+  const [bulkError, setBulkError] = useState<string>();
   const [secret, setSecret] = useState<number | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const focusCell = (index: number, column = 'key') =>
@@ -78,14 +82,10 @@ export function FieldEditor({
           <Button
             size="xs"
             variant="ghost"
-            onClick={() =>
-              setBulk(
-                rows
-                  .filter((row) => !row.sensitive && !sensitiveKey(row.key))
-                  .map((row) => `${row.enabled ? '' : '# '}${row.key}: ${row.value}`)
-                  .join('\n'),
-              )
-            }
+            onClick={() => {
+              setBulkError(undefined);
+              setBulk(bulkText(rows));
+            }}
           >
             {t('bulk')}
           </Button>
@@ -126,9 +126,22 @@ export function FieldEditor({
             data-empty={i === rows.length}
             data-enabled={row.enabled}
             className="api-field-row"
+            onPaste={(event) => {
+              if (!(event.target instanceof HTMLInputElement)) return;
+              const column = event.target.dataset.column;
+              const text = event.clipboardData.getData('text');
+              if (!column || !/[\t\n]/.test(text)) return;
+              event.preventDefault();
+              const result = pasteCells(rows, i, column, text);
+              if (typeof result === 'string') toastManager.add({ type: 'error', title: t(result) });
+              else onChange(result);
+            }}
             onKeyDown={(event) => {
               if (
                 event.key !== 'Enter' ||
+                event.ctrlKey ||
+                event.altKey ||
+                event.metaKey ||
                 event.nativeEvent.isComposing ||
                 !(event.target instanceof HTMLInputElement)
               )
@@ -136,7 +149,7 @@ export function FieldEditor({
               const column = event.target.dataset.column;
               if (!column) return;
               event.preventDefault();
-              focusCell(i + 1, column);
+              focusCell(i + (event.shiftKey ? -1 : 1), column);
             }}
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
@@ -224,54 +237,61 @@ export function FieldEditor({
             </div>
             <div role="cell" className="api-row-actions">
               {i < rows.length && (
-                <Menu>
-                  <MenuTrigger
-                    render={
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        title={t('fieldActions')}
-                        aria-label={t('fieldActions')}
-                      />
-                    }
+                <>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={t('remove')}
+                    title={t('remove')}
+                    onClick={() => onChange(rows.filter((_, index) => index !== i))}
                   >
-                    <Icon icon={Ellipsis} />
-                  </MenuTrigger>
-                  <MenuPopup align="end">
-                    {variables && !row.sensitive && (
-                      <MenuItem onClick={() => setSecret(i)}>
-                        <Icon icon={KeyRound} />
-                        {t('setSecret')}
-                      </MenuItem>
-                    )}
-                    <MenuItem disabled={i === 0} onClick={() => onChange(moveItem(rows, i, i - 1))}>
-                      <Icon icon={ArrowUp} />
-                      {t('moveUp')}
-                    </MenuItem>
-                    <MenuItem
-                      disabled={i === rows.length - 1}
-                      onClick={() => onChange(moveItem(rows, i, i + 1))}
-                    >
-                      <Icon icon={ArrowDown} />
-                      {t('moveDown')}
-                    </MenuItem>
-                    <MenuItem
-                      disabled={rows.length >= 128}
-                      onClick={() =>
-                        onChange([...rows.slice(0, i + 1), { ...row }, ...rows.slice(i + 1)])
+                    <Icon icon={Trash2} />
+                  </Button>
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          title={t('fieldActions')}
+                          aria-label={t('fieldActions')}
+                        />
                       }
                     >
-                      {t('duplicate')}
-                    </MenuItem>
-                    <MenuItem
-                      variant="destructive"
-                      onClick={() => onChange(rows.filter((_, index) => index !== i))}
-                    >
-                      <Icon icon={Trash2} />
-                      {t('remove')}
-                    </MenuItem>
-                  </MenuPopup>
-                </Menu>
+                      <Icon icon={Ellipsis} />
+                    </MenuTrigger>
+                    <MenuPopup align="end">
+                      {variables && !row.sensitive && (
+                        <MenuItem onClick={() => setSecret(i)}>
+                          <Icon icon={KeyRound} />
+                          {t('setSecret')}
+                        </MenuItem>
+                      )}
+                      <MenuItem
+                        disabled={i === 0}
+                        onClick={() => onChange(moveItem(rows, i, i - 1))}
+                      >
+                        <Icon icon={ArrowUp} />
+                        {t('moveUp')}
+                      </MenuItem>
+                      <MenuItem
+                        disabled={i === rows.length - 1}
+                        onClick={() => onChange(moveItem(rows, i, i + 1))}
+                      >
+                        <Icon icon={ArrowDown} />
+                        {t('moveDown')}
+                      </MenuItem>
+                      <MenuItem
+                        disabled={rows.length >= 128}
+                        onClick={() =>
+                          onChange([...rows.slice(0, i + 1), { ...row }, ...rows.slice(i + 1)])
+                        }
+                      >
+                        {t('duplicate')}
+                      </MenuItem>
+                    </MenuPopup>
+                  </Menu>
+                </>
               )}
             </div>
           </div>
@@ -288,37 +308,36 @@ export function FieldEditor({
             <DialogHeader>
               <DialogTitle>{t('bulk')}</DialogTitle>
             </DialogHeader>
-            <Textarea
-              value={bulk}
-              rows={10}
-              aria-label={t('bulk')}
-              onChange={(event) => setBulk(event.target.value)}
-              className="font-mono"
-            />
+            <DialogPanel className="grid gap-2">
+              <p className="text-muted-foreground">{t('bulkHint')}</p>
+              <Textarea
+                value={bulk}
+                rows={10}
+                aria-label={t('bulk')}
+                onChange={(event) => {
+                  setBulk(event.target.value);
+                  setBulkError(undefined);
+                }}
+                className="font-mono"
+              />
+              {bulkError && (
+                <p role="alert" className="text-destructive-foreground">
+                  {bulkError}
+                </p>
+              )}
+            </DialogPanel>
             <DialogFooter>
+              <Button variant="outline" onClick={() => setBulk(null)}>
+                {t('cancel')}
+              </Button>
               <Button
                 onClick={() => {
-                  const edits = bulk
-                    .split(/\r?\n/)
-                    .filter((line) => line.includes(':'))
-                    .slice(0, 128)
-                    .map((line) => {
-                      const disabled = line.startsWith('# ');
-                      const index = line.indexOf(':');
-                      return {
-                        ...newField(
-                          line.slice(disabled ? 2 : 0, index).trim(),
-                          line.slice(index + 1).trimStart(),
-                        ),
-                        enabled: !disabled,
-                      };
-                    });
-                  onChange(
-                    [
-                      ...edits,
-                      ...rows.filter((row) => row.sensitive || sensitiveKey(row.key)),
-                    ].slice(0, 128),
-                  );
+                  const edits = applyBulk(rows, bulk);
+                  if (typeof edits === 'string') {
+                    setBulkError(t(edits));
+                    return;
+                  }
+                  onChange(edits);
                   setBulk(null);
                 }}
               >

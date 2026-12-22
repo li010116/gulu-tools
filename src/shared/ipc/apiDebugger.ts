@@ -158,6 +158,8 @@ export interface ApiWorkspace {
   variables: ApiField[];
   sidebarSize: number;
   requestSize: number;
+  requestWidth: number;
+  sideBySide: boolean;
 }
 
 export interface ApiPreferences {

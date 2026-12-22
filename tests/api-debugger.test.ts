@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyBulk, bulkText, pasteCells } from '@/modules/api-debugger/fieldRows';
+import { useApiWorkspace } from '@/modules/api-debugger/useApiWorkspace';
+import { apiDebugger, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import { readCurl, readImport, writeCurl } from '@/modules/api-debugger/interchange';
 import { formatJsonText } from '@/modules/api-debugger/jsonText';
 import {
   newField,
+  emptyWorkspace,
+  updateSavedRequest,
   newRequest,
   requestAddress,
   protocolOf,
@@ -10,6 +15,136 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API field editing', () => {
+  it('keeps descriptions, duplicate keys and private rows intact', () => {
+    const privateRow = { ...newField('client', 'credential-id'), sensitive: true };
+    const fields = [
+      { ...newField('q', 'one'), description: 'first' },
+      privateRow,
+      { ...newField('q', 'two'), description: 'second' },
+      newField('Authorization', 'private'),
+    ];
+    expect(bulkText(fields)).toBe('q: one\nq: two');
+    expect(applyBulk(fields, 'q: edited\r\n# q: http://localhost:80')).toEqual([
+      { ...fields[0], value: 'edited' },
+      privateRow,
+      { ...fields[2], value: 'http://localhost:80', enabled: false },
+      fields[3],
+    ]);
+    expect(applyBulk(fields, 'client: replacement')).toBe('protectedRows');
+    expect(applyBulk(fields, 'q: 1\ninvalid')).toBe('invalidRows');
+    expect(applyBulk(fields, 'k: 1\n'.repeat(127))).toBe('fieldLimit');
+  });
+  it('handles spreadsheet columns and header blocks atomically', () => {
+    expect(pasteCells([], 0, 'key', 'a\t1\tfirst\r\na\t2\r\n')).toEqual([
+      { ...newField('a', '1'), description: 'first' },
+      newField('a', '2'),
+    ]);
+    expect(pasteCells([], 0, 'key', 'Accept: text/plain\nX-Host: foo:80')).toEqual([
+      newField('Accept', 'text/plain'),
+      newField('X-Host', 'foo:80'),
+    ]);
+    const original = [newField('a', 'original'), newField('token', 'secret')];
+    expect(pasteCells(original, 0, 'value', 'changed\nnew')).toBe('protectedRows');
+    expect(original[0]?.value).toBe('original');
+    expect(pasteCells(original, 0, 'value', '1\t2\t3')).toBe('invalidRows');
+    expect(pasteCells([], 0, 'key', 'k\n'.repeat(129))).toBe('fieldLimit');
+  });
+});
+describe('API workspace behavior', () => {
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    useApiWorkspace.setState(useApiWorkspace.getInitialState(), true);
+  });
+  it('keeps per-protocol drafts and unsent messages out of persisted workspace', () => {
+    vi.useFakeTimers();
+    useApiWorkspace.setState({ data: emptyWorkspace });
+    const store = useApiWorkspace.getState();
+    const original = { ...newRequest(), url: 'https://localhost/users', method: 'GET' };
+    store.add(original);
+    const id = useApiWorkspace.getState().data!.activeId;
+    const active = () => useApiWorkspace.getState().data!.tabs[0]!.request;
+    store.selectProtocol(id, 'GraphQL');
+    expect(active().method).toBe('POST');
+    store.edit(id, { ...active(), body: { ...active().body, text: 'query { users }' } });
+    store.updateSession(id, { ws: { body: 'message draft', kind: 'json' } });
+    store.selectProtocol(id, 'HTTP');
+    expect(active()).toEqual(original);
+    expect(JSON.stringify(useApiWorkspace.getState().data)).not.toMatch(/message draft|query \{/);
+    store.close(id);
+    store.restore();
+    store.selectProtocol(id, 'GraphQL');
+    expect(active().body.text).toBe('query { users }');
+    expect(useApiWorkspace.getState().sessions[id]?.ws?.body).toBe('message draft');
+  });
+  it('keeps the previous response clearly flagged on retry and replaces it after success', async () => {
+    vi.useFakeTimers();
+    useApiWorkspace.setState({ data: emptyWorkspace });
+    const store = useApiWorkspace.getState();
+    store.add(newRequest());
+    const id = useApiWorkspace.getState().data!.activeId;
+    const op = () => useApiWorkspace.getState().operations[id]!;
+    const old: ApiResponse = {
+      id: 'first',
+      status: 200,
+      reason: 'OK',
+      protocol: 'HTTP/1.1',
+      url: 'http://localhost/',
+      remoteAddress: null,
+      certificateSha256: null,
+      receivedAt: 0,
+      headersMs: 0,
+      downloadMs: 0,
+      totalMs: 0,
+      headers: [],
+      requestHeaders: [],
+      contentType: 'text/plain',
+      bytes: 0,
+      checks: [],
+      extracted: [],
+    };
+    const next = { ...old, id: 'second' };
+    vi.spyOn(apiDebugger, 'send')
+      .mockResolvedValueOnce(old)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(next);
+    await store.send(id);
+    const pending = store.send(id);
+    expect(op()).toMatchObject({ pending: true, previous: true, response: old });
+    await pending;
+    expect(op()).toMatchObject({ pending: false, previous: true, response: old });
+    expect(op().error).toBeDefined();
+    await store.send(id);
+    expect(op().response).toEqual(next);
+    expect(op().previous).toBeFalsy();
+  });
+  it('moves or renames requests without overwriting unsaved edits in open or closed tabs', () => {
+    const saved = ['a', 'b'].map((id) => ({
+      id,
+      request: newRequest(),
+      favorite: false,
+      usedAt: 0,
+    }));
+    const tab = {
+      id: 'tab',
+      savedId: 'a',
+      request: { ...newRequest(), method: 'PATCH' },
+      pinned: false,
+    };
+    const result = updateSavedRequest(
+      { ...emptyWorkspace, saved, tabs: [tab], closed: [tab] },
+      'a',
+      { name: 'new', folderId: 'folder' },
+      'b',
+    );
+    expect(result.saved.map((item) => item.id)).toEqual(['b', 'a']);
+    for (const item of [...result.tabs, ...result.closed])
+      expect(item.request).toMatchObject({ method: 'PATCH', name: 'new', folderId: 'folder' });
+  });
+});
 
 describe('API protocol selector', () => {
   it('changes the scheme without losing query data or confusing explicit protocol flags', () => {

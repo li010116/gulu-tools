@@ -27,7 +27,7 @@ import {
 import { useLocaleStore } from '@/stores';
 import { apiDebugger, type ApiHeader, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import type { AppError } from '@/shared/errors';
-import { useApiWorkspace } from './useApiWorkspace';
+import { useApiWorkspace, type ResponseMode } from './useApiWorkspace';
 import { AssertionResults } from './RequestAssertions';
 import { useApiCopy } from './useApiCopy';
 import { JsonExplorer } from './JsonExplorer';
@@ -179,12 +179,19 @@ function hexText(bytes: Uint8Array, offset: number): string {
   return lines.join('\n');
 }
 
-function ResponseBody({ info }: { info: ApiResponse }) {
+function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
   const { t } = useTranslation('api');
   const locale = useLocaleStore((s) => s.formattingLocale);
-  const [mode, setMode] = useState<'pretty' | 'raw' | 'preview' | 'tree' | 'hex'>('pretty');
+  const view = useApiWorkspace((state) => state.sessions[tabId]?.viewer);
+  const mode =
+    view?.mode === 'tree' && info.bytes > COMPLETE_TEXT_LIMIT ? 'pretty' : (view?.mode ?? 'pretty');
+  const offset = view?.responseId === info.id ? view.offset : 0;
+  const updateView = (next: ResponseMode, position: number) =>
+    useApiWorkspace.getState().updateSession(tabId, {
+      viewer: { mode: next, offset: position, responseId: info.id },
+    });
+  const setOffset = (position: number) => updateView(mode, position);
   const [findRequest, find] = useState(0);
-  const [offset, setOffset] = useState(0);
   const [jsonSource, setJsonSource] = useState<string | null>(null);
   const [body, setBody] = useState<{ text: string; data: string; hex: string }>();
   const [pretty, setPretty] = useState('');
@@ -241,8 +248,7 @@ function ResponseBody({ info }: { info: ApiResponse }) {
           className="api-response-modes"
           value={mode}
           onValueChange={(value) => {
-            setMode(value as typeof mode);
-            setOffset(0);
+            updateView(value as ResponseMode, 0);
           }}
         >
           <TabsList
@@ -517,7 +523,13 @@ export function ResponseViewer({
   streaming,
   onCancel,
 }: {
-  operation?: { id: string; pending: boolean; response?: ApiResponse; error?: AppError };
+  operation?: {
+    id: string;
+    pending: boolean;
+    response?: ApiResponse;
+    error?: AppError;
+    previous?: boolean;
+  };
   tabId: string;
   expanded: boolean;
   toggleExpanded: () => void;
@@ -537,73 +549,100 @@ export function ResponseViewer({
   const loopbackPort = info?.remoteAddress?.match(/^(?:127\.\d+\.\d+\.\d+|\[::1\]):(\d+)$/)?.[1];
   const tab = info ? selected : 'body';
   const stream = streaming && operation !== undefined && (operation.pending || info);
+  const header = (
+    <div className="api-pane-heading api-response-heading">
+      <h2 className="font-semibold" data-current={!operation?.previous} role="status">
+        {t(operation?.previous ? 'previousResponse' : 'response')}
+      </h2>
+      {info && (
+        <>
+          <Badge
+            variant="outline"
+            className={info.status < 400 ? 'api-response-ok' : 'text-destructive-foreground'}
+          >
+            {info.status} {info.reason}
+          </Badge>
+          <span className="tabular-nums text-muted-foreground">
+            {formatRequestDuration(info.totalMs, locale)} · {formatFileSize(info.bytes, locale)} ·{' '}
+            {info.protocol}
+          </span>
+          <Button
+            size="icon-xs"
+            className="ms-auto"
+            variant="ghost"
+            title={t('download')}
+            aria-label={t('download')}
+            onClick={() => {
+              setFileError(undefined);
+              void apiDebugger.download(info.id, t('download')).catch(setFileError);
+            }}
+          >
+            <Icon icon={ArrowDownToLine} />
+          </Button>
+        </>
+      )}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className={info ? undefined : 'ms-auto'}
+        onClick={toggleExpanded}
+        aria-label={t(expanded ? 'restoreSplit' : 'expandResponse')}
+        title={t(expanded ? 'restoreSplit' : 'expandResponse')}
+      >
+        <Icon icon={expanded ? Minimize2 : Maximize2} />
+      </Button>
+    </div>
+  );
   return (
     <section
       className="flex h-full min-h-0 flex-col overflow-hidden bg-(--dt-surface-base)"
       aria-label={t('response')}
     >
-      <div className="api-pane-heading api-response-heading">
-        <h2 className="font-semibold">{t('response')}</h2>
-        {info && (
-          <>
-            <Badge
-              variant="outline"
-              className={info.status < 400 ? 'api-response-ok' : 'text-destructive-foreground'}
-            >
-              {info.status} {info.reason}
-            </Badge>
-            <span className="tabular-nums text-muted-foreground">
-              {formatRequestDuration(info.totalMs, locale)} · {formatFileSize(info.bytes, locale)} ·{' '}
-              {info.protocol}
-            </span>
-            <Button
-              size="icon-xs"
-              className="ms-auto"
-              variant="ghost"
-              title={t('download')}
-              aria-label={t('download')}
-              onClick={() => {
-                setFileError(undefined);
-                void apiDebugger.download(info.id, t('download')).catch(setFileError);
-              }}
-            >
-              <Icon icon={ArrowDownToLine} />
-            </Button>
-          </>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className={info ? undefined : 'ms-auto'}
-          onClick={toggleExpanded}
-          aria-label={t(expanded ? 'restoreSplit' : 'expandResponse')}
-          title={t(expanded ? 'restoreSplit' : 'expandResponse')}
-        >
-          <Icon icon={expanded ? Minimize2 : Maximize2} />
-        </Button>
-      </div>
+      {!stream && !info && header}
       {stream || info ? (
-        <Tabs className="min-h-0 flex-1 gap-0" value={tab} onValueChange={setTab}>
-          <TabsList variant="underline" size="sm" className="w-full justify-start overflow-x-auto">
-            {(['body', 'headers', 'cookies', 'timing', 'actual', 'checks'] as const).map((item) => (
-              <TabsTab
-                key={item}
-                value={item}
-                className="grow-0"
-                disabled={!info && item !== 'body'}
-              >
-                {t(item === 'headers' ? 'responseHeaders' : item)}
-              </TabsTab>
-            ))}
-          </TabsList>
+        <Tabs
+          className="api-response-panels min-h-0 flex-1 gap-0"
+          value={tab}
+          onValueChange={setTab}
+        >
+          <div className="api-response-bar">
+            {header}
+            <TabsList
+              variant="underline"
+              size="sm"
+              className="w-full justify-start overflow-x-auto"
+            >
+              {(['body', 'headers', 'cookies', 'timing', 'actual', 'checks'] as const).map(
+                (item) => (
+                  <TabsTab
+                    key={item}
+                    value={item}
+                    className="grow-0"
+                    disabled={!info && item !== 'body'}
+                  >
+                    {t(item === 'headers' ? 'responseHeaders' : item)}
+                  </TabsTab>
+                ),
+              )}
+            </TabsList>
+          </div>
           <div className="min-h-0 flex-1 overflow-auto px-(--dt-space-panel) py-(--dt-space-toolbar-gap)">
             {fileError !== undefined && <ErrorState error={fileError} />}
             {operation?.error && <ErrorState error={operation.error} />}
+            {operation?.error?.code === 'NETWORK_ERROR' && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigateToModule(navigate, 'monitor')}
+              >
+                {t('monitorNetwork')}
+              </Button>
+            )}
             {tab === 'body' &&
               (stream && operation ? (
                 <StreamView key={operation.id} id={operation.id} running={operation.pending} />
               ) : info ? (
-                <ResponseBody key={info.id} info={info} />
+                <ResponseBody key={info.id} info={info} tabId={tabId} />
               ) : null)}
             {info && tab === 'headers' && <HeaderTable headers={info.headers} />}
             {info && tab === 'checks' && <AssertionResults checks={info.checks} />}
@@ -717,7 +756,7 @@ export function ResponseViewer({
           />
         </div>
       )}
-      {stream && operation?.pending && (
+      {(stream || operation?.previous) && operation?.pending && (
         <div className="flex items-center gap-2 border-t p-2 text-muted-foreground">
           <StatusIcon status="running" size={16} />
           {t('sending')}

@@ -9,9 +9,26 @@ import {
   type ApiResponse,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
-import { emptyWorkspace, newField, newRequest, protocolOf } from './requestModel';
+import {
+  emptyWorkspace,
+  newField,
+  newRequest,
+  protocolOf,
+  switchProtocol,
+  type Protocol,
+} from './requestModel';
+
+export type ResponseMode = 'pretty' | 'raw' | 'preview' | 'tree' | 'hex';
+
+interface TabSession {
+  drafts?: Partial<Record<Protocol, ApiRequest>>;
+  ws?: { kind: string; body: string };
+  viewer?: { mode: ResponseMode; offset: number; responseId: string };
+}
 
 interface Operation {
+  streaming?: boolean;
+  previous?: boolean;
   id: string;
   pending: boolean;
   response?: ApiResponse;
@@ -23,6 +40,9 @@ type SaveDetails = Pick<ApiRequest, 'name' | 'collectionId' | 'folderId'>;
 
 interface WorkspaceState {
   saveDialogId?: string;
+  sessions: Record<string, TabSession>;
+  updateSession: (id: string, patch: Partial<TabSession>) => void;
+  selectProtocol: (id: string, protocol: Protocol) => void;
   sections: Record<string, string>;
   responseSections: Record<string, string>;
   data: ApiWorkspace | null;
@@ -65,6 +85,39 @@ export function makeExecution(state: WorkspaceState, id: string): ApiExecution |
 }
 
 export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
+  sessions: {},
+  updateSession(id, patch) {
+    set((state) => ({
+      sessions: { ...state.sessions, [id]: { ...state.sessions[id], ...patch } },
+    }));
+  },
+  selectProtocol(id, protocol) {
+    const state = get();
+    const current = state.data?.tabs.find((tab) => tab.id === id)?.request;
+    if (!current || state.operations[id]?.pending || protocolOf(current) === protocol) return;
+    // Only the active protocol is persisted. Inactive drafts may contain credentials.
+    const drafts = { ...state.sessions[id]?.drafts, [protocolOf(current)]: current };
+    const restored = drafts[protocol];
+    delete drafts[protocol];
+    state.updateSession(id, { drafts });
+    state.edit(
+      id,
+      restored
+        ? {
+            ...restored,
+            name: current.name,
+            collectionId: current.collectionId,
+            folderId: current.folderId,
+          }
+        : switchProtocol(current, protocol),
+    );
+    set((value) => ({
+      sections: {
+        ...value.sections,
+        [id]: protocol === 'gRPC' || protocol === 'GraphQL' ? 'body' : 'params',
+      },
+    }));
+  },
   sections: {},
   responseSections: {},
   data: null,
@@ -159,10 +212,11 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       tabs: value.tabs.map((tab) =>
         tab.id === active.id ? { ...tab, request, savedId: id } : tab,
       ),
-      saved: [
-        { id, request, favorite, usedAt: Date.now() },
-        ...value.saved.filter((item) => item.id !== id),
-      ],
+      saved: value.saved.some((item) => item.id === id)
+        ? value.saved.map((item) =>
+            item.id === id ? { ...item, request, usedAt: Date.now() } : item,
+          )
+        : [{ id, request, favorite, usedAt: Date.now() }, ...value.saved],
     }));
     await get().flush();
     if (!get().error && get().saveDialogId === active.id) set({ saveDialogId: undefined });
@@ -199,6 +253,9 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       [...(get().data?.tabs ?? []), ...(get().data?.closed ?? [])].map((tab) => tab.id),
     );
     set((value) => ({
+      sessions: Object.fromEntries(
+        Object.entries(value.sessions).filter(([key]) => retained.has(key)),
+      ),
       responseSections: Object.fromEntries(
         Object.entries(value.responseSections).filter(([key]) => retained.has(key)),
       ),
@@ -234,7 +291,13 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       set((value) => ({
         operations: { ...value.operations, [tabId]: operation },
       }));
-    update({ id, pending: true });
+    const previous = get().operations[tabId];
+    const streaming = execution.request.eventStream;
+    const retained =
+      !streaming && !execution.request.grpc && !previous?.streaming
+        ? previous?.response
+        : undefined;
+    update({ id, pending: true, streaming, response: retained, previous: Boolean(retained) });
     try {
       if (execution.request.grpc) {
         const grpc = await apiDebugger.grpc(id, execution);
@@ -242,7 +305,7 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
         return;
       }
       const response = await apiDebugger.send(id, execution);
-      update({ id, pending: false, response });
+      update({ id, pending: false, response, streaming });
       set((value) => {
         const working = new Map((value.temporary[tabId] ?? []).map((item) => [item.key, item]));
         for (const [key, text] of response.extracted) working.set(key, newField(key, text));
@@ -259,7 +322,9 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
         id,
         pending: false,
         error: normalizeAppError(error),
-        response: partial ?? undefined,
+        response: partial ?? retained,
+        streaming,
+        previous: Boolean(retained),
       });
     }
   },

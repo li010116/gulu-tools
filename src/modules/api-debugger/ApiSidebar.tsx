@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Braces,
+  Pencil,
+  FolderInput,
+  Copy,
   ChevronRight,
   ChevronDown,
   Ellipsis,
@@ -17,6 +20,13 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuPopup,
+  ContextMenuItem,
+} from '@/components/ui/context-menu';
+import { Menu, MenuTrigger, MenuPopup, MenuItem } from '@/components/ui/menu';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +35,7 @@ import { DangerDialog } from '@/components/ui/confirm-dialog';
 import {
   Dialog,
   DialogPopup,
+  DialogPanel,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -42,7 +53,14 @@ import {
 } from '@/shared/ipc/apiDebugger';
 import { useLocaleStore } from '@/stores';
 import { AuthEditor, ApiSelect, FieldEditor } from './RequestFields';
-import { newCollection, newRequest, requestLabel, updateAddress } from './requestModel';
+import {
+  newCollection,
+  newRequest,
+  requestLabel,
+  updateAddress,
+  updateSavedRequest,
+  moveItem,
+} from './requestModel';
 import { useApiWorkspace } from './useApiWorkspace';
 
 interface Props {
@@ -311,12 +329,48 @@ function savedMatches(item: ApiSavedRequest, filter: string) {
     .includes(filter);
 }
 
+function RenameField({ initial, finish }: { initial: string; finish: (name?: string) => void }) {
+  const { t } = useTranslation('api');
+  const done = useRef(false);
+  const submit = (value?: string) => {
+    if (done.current) return;
+    done.current = true;
+    finish(value?.trim() || undefined);
+  };
+  return (
+    <Input
+      size="sm"
+      autoFocus
+      aria-label={t('rename')}
+      defaultValue={initial}
+      onFocus={(event) => event.target.select()}
+      onBlur={(event) => submit(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape' || event.key === 'Enter') {
+          event.preventDefault();
+          event.stopPropagation();
+          submit(event.key === 'Enter' ? event.currentTarget.value : undefined);
+        }
+      }}
+    />
+  );
+}
+
 function Collections({ data }: Props) {
   const { t } = useTranslation('api');
   const [search, setSearch] = useState('');
   const [edit, setEdit] = useState<ApiCollection | null>(null);
   const [remove, setRemove] = useState<ApiCollection | null>(null);
   const [mode, setMode] = useState('all');
+  const [renaming, rename] = useState('');
+  const pendingRename = useRef('');
+  const finishMenu = (open: boolean) => {
+    if (open || !pendingRename.current) return;
+    const key = pendingRename.current;
+    pendingRename.current = '';
+    requestAnimationFrame(() => rename(key));
+  };
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [preview, setPreview] = useState<ApiSavedRequest | null>(null);
   const filter = search.toLowerCase().trim();
@@ -333,96 +387,232 @@ function Collections({ data }: Props) {
     `${collection.name} ${collection.description}`.toLowerCase().includes(filter);
   const toggle = (id: string) =>
     setCollapsed((old) => (old.includes(id) ? old.filter((item) => item !== id) : [...old, id]));
-  function drop(event: React.DragEvent, collectionId: string, folderId: string) {
+  function drop(event: React.DragEvent, collectionId: string, folderId: string, targetId?: string) {
     const id = event.dataTransfer.getData('application/x-api-saved');
     if (!id) return;
     event.preventDefault();
     event.stopPropagation();
-    change((old) => ({
-      ...old,
-      saved: old.saved.map((item) =>
-        item.id === id ? { ...item, request: { ...item.request, collectionId, folderId } } : item,
-      ),
-      tabs: old.tabs.map((tab) =>
-        tab.savedId === id ? { ...tab, request: { ...tab.request, collectionId, folderId } } : tab,
-      ),
-    }));
+    change((old) => updateSavedRequest(old, id, { collectionId, folderId }, targetId));
   }
-  const active = data.tabs.find((tab) => tab.id === data.activeId)?.savedId;
-  const row = (item: ApiSavedRequest) => (
-    <div
-      key={item.id}
-      className="api-saved-row api-tree-row"
-      data-selected={active === item.id}
-      draggable
-      onDragStart={(event) => event.dataTransfer.setData('application/x-api-saved', item.id)}
-    >
-      <button
-        type="button"
-        className="min-w-0 flex-1 truncate rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring"
-        aria-current={active === item.id ? 'true' : undefined}
-        onClick={() => add(item.request, item.id)}
-        title={item.request.url}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          setPreview(item);
+  const renameField = (initial: string, save: (name: string) => void) => (
+    <RenameField
+      initial={initial}
+      finish={(name) => {
+        rename('');
+        if (name && name !== initial) save(name);
+      }}
+    />
+  );
+  const requestItems = (item: ApiSavedRequest, Item: typeof MenuItem | typeof ContextMenuItem) => (
+    <>
+      <Item
+        onClick={() => {
+          pendingRename.current = item.id;
         }}
       >
-        <b className="api-method me-2" data-method={requestLabel(item.request)}>
-          {requestLabel(item.request)}
-        </b>
-        {item.request.name || item.request.url || t('untitled')}
-      </button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        title={t('favorite')}
-        aria-label={t('favorite')}
-        aria-pressed={item.favorite}
-        onClick={() =>
-          change((old) => ({
-            ...old,
-            saved: old.saved.map((entry) =>
-              entry.id === item.id ? { ...entry, favorite: !entry.favorite } : entry,
-            ),
-          }))
-        }
-      >
-        <Icon icon={Star} className={item.favorite ? 'fill-current text-primary' : undefined} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        title={t('requestActions')}
-        aria-label={t('requestActions')}
-        onClick={() => setPreview(item)}
-      >
-        <Icon icon={Ellipsis} />
-      </Button>
-    </div>
+        <Icon icon={Pencil} />
+        {t('rename')}
+      </Item>
+      <Item onClick={() => requestAnimationFrame(() => setPreview(item))}>
+        <Icon icon={FolderInput} />
+        {t('moveRequest')}
+      </Item>
+      <Item disabled={data.tabs.length >= 40} onClick={() => add(item.request)}>
+        <Icon icon={Copy} />
+        {t('duplicate')}
+      </Item>
+    </>
   );
+  const active = data.tabs.find((tab) => tab.id === data.activeId)?.savedId;
+  const row = (item: ApiSavedRequest) =>
+    renaming === item.id ? (
+      <div key={item.id}>
+        {renameField(item.request.name, (name) =>
+          change((old) => updateSavedRequest(old, item.id, { name })),
+        )}
+      </div>
+    ) : (
+      <ContextMenu key={item.id} onOpenChangeComplete={finishMenu}>
+        <ContextMenuTrigger
+          onDragOver={(event) => {
+            if (mode === 'all') event.preventDefault();
+          }}
+          onDrop={(event) => {
+            if (mode === 'all')
+              drop(event, item.request.collectionId, item.request.folderId, item.id);
+          }}
+          className="api-saved-row api-tree-row"
+          data-selected={active === item.id}
+          draggable
+          onDragStart={(event) => event.dataTransfer.setData('application/x-api-saved', item.id)}
+        >
+          <button
+            type="button"
+            className="min-w-0 flex-1 truncate rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring"
+            aria-current={active === item.id ? 'true' : undefined}
+            onClick={() => add(item.request, item.id)}
+            title={item.request.url}
+          >
+            <b className="api-method me-2" data-method={requestLabel(item.request)}>
+              {requestLabel(item.request)}
+            </b>
+            {item.request.name || item.request.url || t('untitled')}
+          </button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title={t('favorite')}
+            aria-label={t('favorite')}
+            aria-pressed={item.favorite}
+            onClick={() =>
+              change((old) => ({
+                ...old,
+                saved: old.saved.map((entry) =>
+                  entry.id === item.id ? { ...entry, favorite: !entry.favorite } : entry,
+                ),
+              }))
+            }
+          >
+            <Icon icon={Star} className={item.favorite ? 'fill-current text-primary' : undefined} />
+          </Button>
+          <Menu onOpenChangeComplete={finishMenu}>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  title={t('requestActions')}
+                  aria-label={t('requestActions')}
+                />
+              }
+            >
+              <Icon icon={Ellipsis} />
+            </MenuTrigger>
+            <MenuPopup align="end">{requestItems(item, MenuItem)}</MenuPopup>
+          </Menu>
+        </ContextMenuTrigger>
+        <ContextMenuPopup>{requestItems(item, ContextMenuItem)}</ContextMenuPopup>
+      </ContextMenu>
+    );
+  const branch = (collection: ApiCollection, id: string, element: ReactElement) => {
+    const key = id ? collection.id + '/' + id : collection.id;
+    const entry = id ? collection.folders.find((item) => item.id === id) : collection;
+    if (!entry) return null;
+    if (renaming === key)
+      return renameField(entry.name, (name) =>
+        change((old) => ({
+          ...old,
+          collections: old.collections.map((item) =>
+            item.id !== collection.id
+              ? item
+              : id
+                ? {
+                    ...item,
+                    folders: item.folders.map((folder) =>
+                      folder.id === id ? { ...folder, name } : folder,
+                    ),
+                  }
+                : { ...item, name },
+          ),
+        })),
+      );
+    return (
+      <ContextMenu onOpenChangeComplete={finishMenu}>
+        <ContextMenuTrigger
+          render={element}
+          draggable
+          onDragStart={(event) =>
+            event.dataTransfer.setData(
+              id ? 'application/x-api-folder' : 'application/x-api-collection',
+              id || collection.id,
+            )
+          }
+          onDrop={(event) => {
+            const source = event.dataTransfer.getData(
+              id ? 'application/x-api-folder' : 'application/x-api-collection',
+            );
+            if (!source) return;
+            event.preventDefault();
+            event.stopPropagation();
+            change((old) => {
+              if (!id)
+                return {
+                  ...old,
+                  collections: moveItem(
+                    old.collections,
+                    old.collections.findIndex((c) => c.id === source),
+                    old.collections.findIndex((c) => c.id === collection.id),
+                  ),
+                };
+              const from = collection.folders.findIndex((f) => f.id === source);
+              const to = collection.folders.findIndex((f) => f.id === id);
+              if (
+                from < 0 ||
+                to < 0 ||
+                collection.folders[from]?.parentId !== collection.folders[to]?.parentId
+              )
+                return old;
+              return {
+                ...old,
+                collections: old.collections.map((item) =>
+                  item.id === collection.id
+                    ? { ...item, folders: moveItem(item.folders, from, to) }
+                    : item,
+                ),
+              };
+            });
+          }}
+        />
+        <ContextMenuPopup>
+          <ContextMenuItem
+            disabled={data.tabs.length >= 40}
+            onClick={() => add({ ...newRequest(), collectionId: collection.id, folderId: id })}
+          >
+            <Icon icon={FilePlus2} />
+            {t('newRequest')}
+          </ContextMenuItem>
+          <ContextMenuItem
+            onClick={() => {
+              pendingRename.current = key;
+            }}
+          >
+            <Icon icon={Pencil} />
+            {t('rename')}
+          </ContextMenuItem>
+          <ContextMenuItem onClick={() => requestAnimationFrame(() => setEdit(collection))}>
+            <Icon icon={Folder} />
+            {t('editCollection')}
+          </ContextMenuItem>
+        </ContextMenuPopup>
+      </ContextMenu>
+    );
+  };
   const folder = (collection: ApiCollection, id: string, depth: number): React.ReactNode => {
     if (depth > 24) return null;
     const node = collection.folders.find((item) => item.id === id);
     if (!node) return null;
     return (
       <div className="ms-2 border-s ps-1" key={id}>
-        <div
-          className="api-saved-row"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => drop(event, collection.id, id)}
-        >
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 items-center gap-1 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => toggle(id)}
-            aria-expanded={!collapsed.includes(id)}
+        {branch(
+          collection,
+          id,
+          <div
+            className="api-saved-row"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => drop(event, collection.id, id)}
           >
-            <Icon icon={collapsed.includes(id) ? ChevronRight : ChevronDown} size={12} />
-            <Icon icon={FolderClosed} size={14} />
-            <span className="truncate">{node.name}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-1 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => toggle(id)}
+              aria-expanded={!collapsed.includes(id)}
+            >
+              <Icon icon={collapsed.includes(id) ? ChevronRight : ChevronDown} size={12} />
+              <Icon icon={FolderClosed} size={14} />
+              <span className="truncate">{node.name}</span>
+            </button>
+          </div>,
+        )}
         {!collapsed.includes(id) && (
           <>
             {visible
@@ -484,44 +674,48 @@ function Collections({ data }: Props) {
             )
             .map((collection) => (
               <div key={collection.id} className="min-w-0">
-                <div
-                  className="api-saved-row"
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => drop(event, collection.id, '')}
-                >
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-2 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
-                    title={collection.description}
-                    aria-expanded={!collapsed.includes(collection.id)}
-                    onClick={() => toggle(collection.id)}
+                {branch(
+                  collection,
+                  '',
+                  <div
+                    className="api-saved-row"
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => drop(event, collection.id, '')}
                   >
-                    <Icon
-                      icon={collapsed.includes(collection.id) ? ChevronRight : ChevronDown}
-                      size={12}
-                    />
-                    <Icon icon={Folder} size={16} />
-                    <span className="truncate font-medium">{collection.name}</span>
-                  </button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    title={t('newRequest')}
-                    aria-label={t('newRequest')}
-                    onClick={() => add({ ...newRequest(), collectionId: collection.id })}
-                  >
-                    <Icon icon={FilePlus2} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    title={t('editCollection')}
-                    aria-label={t('editCollection')}
-                    onClick={() => setEdit(collection)}
-                  >
-                    <Icon icon={Ellipsis} />
-                  </Button>
-                </div>
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center gap-2 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
+                      title={collection.description}
+                      aria-expanded={!collapsed.includes(collection.id)}
+                      onClick={() => toggle(collection.id)}
+                    >
+                      <Icon
+                        icon={collapsed.includes(collection.id) ? ChevronRight : ChevronDown}
+                        size={12}
+                      />
+                      <Icon icon={Folder} size={16} />
+                      <span className="truncate font-medium">{collection.name}</span>
+                    </button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      title={t('newRequest')}
+                      aria-label={t('newRequest')}
+                      onClick={() => add({ ...newRequest(), collectionId: collection.id })}
+                    >
+                      <Icon icon={FilePlus2} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      title={t('editCollection')}
+                      aria-label={t('editCollection')}
+                      onClick={() => setEdit(collection)}
+                    >
+                      <Icon icon={Ellipsis} />
+                    </Button>
+                  </div>,
+                )}
                 {!collapsed.includes(collection.id) && (
                   <div className="ms-2 border-s ps-1">
                     {collection.folders
@@ -637,46 +831,52 @@ function Collections({ data }: Props) {
                 {preview.request.name || preview.request.url || t('untitled')}
               </DialogTitle>
             </DialogHeader>
-            <label className="grid gap-1">
-              {t('collection')}
-              <ApiSelect
-                value={preview.request.collectionId}
-                onChange={(event) =>
-                  setPreview({
-                    ...preview,
-                    request: { ...preview.request, collectionId: event.target.value, folderId: '' },
-                  })
-                }
-              >
-                <option value="">{t('unfiled')}</option>
-                {data.collections.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </ApiSelect>
-            </label>
-            <label className="grid gap-1">
-              {t('folder')}
-              <ApiSelect
-                value={preview.request.folderId}
-                onChange={(event) =>
-                  setPreview({
-                    ...preview,
-                    request: { ...preview.request, folderId: event.target.value },
-                  })
-                }
-              >
-                <option value="">{t('rootFolder')}</option>
-                {data.collections
-                  .find((item) => item.id === preview.request.collectionId)
-                  ?.folders.map((item) => (
+            <DialogPanel className="grid gap-(--dt-space-form-gap)">
+              <label className="grid gap-1">
+                {t('collection')}
+                <ApiSelect
+                  value={preview.request.collectionId}
+                  onChange={(event) =>
+                    setPreview({
+                      ...preview,
+                      request: {
+                        ...preview.request,
+                        collectionId: event.target.value,
+                        folderId: '',
+                      },
+                    })
+                  }
+                >
+                  <option value="">{t('unfiled')}</option>
+                  {data.collections.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
                     </option>
                   ))}
-              </ApiSelect>
-            </label>
+                </ApiSelect>
+              </label>
+              <label className="grid gap-1">
+                {t('folder')}
+                <ApiSelect
+                  value={preview.request.folderId}
+                  onChange={(event) =>
+                    setPreview({
+                      ...preview,
+                      request: { ...preview.request, folderId: event.target.value },
+                    })
+                  }
+                >
+                  <option value="">{t('rootFolder')}</option>
+                  {data.collections
+                    .find((item) => item.id === preview.request.collectionId)
+                    ?.folders.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </ApiSelect>
+              </label>
+            </DialogPanel>
             <DialogFooter>
               <Button
                 variant="outline"
@@ -689,22 +889,12 @@ function Collections({ data }: Props) {
               </Button>
               <Button
                 onClick={() => {
-                  change((old) => ({
-                    ...old,
-                    saved: old.saved.map((item) => (item.id === preview.id ? preview : item)),
-                    tabs: old.tabs.map((tab) =>
-                      tab.savedId === preview.id
-                        ? {
-                            ...tab,
-                            request: {
-                              ...tab.request,
-                              collectionId: preview.request.collectionId,
-                              folderId: preview.request.folderId,
-                            },
-                          }
-                        : tab,
-                    ),
-                  }));
+                  change((old) =>
+                    updateSavedRequest(old, preview.id, {
+                      collectionId: preview.request.collectionId,
+                      folderId: preview.request.folderId,
+                    }),
+                  );
                   setPreview(null);
                 }}
               >

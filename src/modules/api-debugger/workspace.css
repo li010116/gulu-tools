@@ -163,12 +163,44 @@
   display: inline-flex;
 }
 
+.api-method {
+  flex-shrink: 0;
+}
 .api-method,
 .api-method-control {
   font-family: var(--font-mono);
   font-size: var(--dt-font-size-caption);
   font-weight: 700;
   color: var(--dt-brand-primary);
+}
+.api-response-panels {
+  container-type: inline-size;
+}
+.api-response-bar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+@container (min-width: 52rem) {
+  .api-response-bar {
+    flex-direction: row-reverse;
+    align-items: stretch;
+    background: var(--dt-surface-canvas);
+    border-bottom: 1px solid var(--dt-border-subtle);
+  }
+  .api-response-bar .api-response-heading {
+    flex-shrink: 0;
+    border-bottom: none;
+    padding-inline: var(--dt-space-inline);
+  }
+  .api-response-bar [data-slot='tabs-list'] {
+    flex: 1;
+    min-width: 0;
+    border-bottom: none;
+  }
+  .api-response-bar .api-response-heading h2[data-current='true'] {
+    display: none;
+  }
 }
 [data-method='GET'],
 .api-response-ok {
@@ -203,23 +235,17 @@
   outline: 2px solid var(--dt-brand-primary);
   outline-offset: 1px;
 }
-.api-address .api-protocol {
-  width: 6.5em;
-  padding-inline: var(--dt-control-px-xs) 0;
-  border: 0;
-  border-inline-end: 1px solid var(--dt-border-subtle);
-  border-radius: var(--dt-radius-sm) 0 0 var(--dt-radius-sm);
-  background: var(--dt-surface-canvas);
-  box-shadow: none;
-  font-size: var(--dt-font-size-secondary);
-}
 .api-method-control {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   border-inline-end: 1px solid var(--dt-border-subtle);
 }
 .api-method-control [data-slot='input-control'] {
   width: calc(7ch + var(--dt-control-px-sm));
+}
+.api-method-control [data-slot='menu-trigger'] {
+  min-width: var(--dt-control-h-xs);
 }
 .api-method-control input {
   padding-inline: var(--dt-control-px-xs) 0;
@@ -256,10 +282,10 @@
 }
 .api-field-row {
   display: grid;
-  grid-template-columns: 3rem minmax(5rem, 1fr) minmax(6rem, 1.45fr) minmax(5rem, 1fr) var(
-      --dt-control-h-md
+  grid-template-columns: 3rem minmax(4rem, 1fr) minmax(5rem, 1.45fr) minmax(4rem, 1fr) calc(
+      2 * var(--dt-control-h-xs) + 2px
     );
-  min-width: calc(19rem + var(--dt-control-h-md));
+  min-width: calc(16rem + 2 * var(--dt-control-h-xs) + 2px);
   min-height: var(--dt-control-h-md);
   font-size: var(--dt-font-size-table);
 }
@@ -333,7 +359,7 @@
     padding-inline: var(--dt-space-toolbar-gap);
   }
 }
-@container (max-width: 30rem) {
+@container (max-width: 25rem) {
   .api-request-line {
     flex-wrap: wrap;
     justify-content: flex-end;

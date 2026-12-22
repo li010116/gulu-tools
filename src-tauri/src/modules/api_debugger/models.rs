@@ -207,6 +207,8 @@ pub struct Workspace {
     pub variables: Vec<Field>,
     pub sidebar_size: f64,
     pub request_size: f64,
+    pub request_width: f64,
+    pub side_by_side: bool,
 }
 
 impl Default for Workspace {
@@ -223,6 +225,8 @@ impl Default for Workspace {
             variables: vec![],
             sidebar_size: 26.0,
             request_size: 49.0,
+            request_width: 50.0,
+            side_by_side: false,
         }
     }
 }
