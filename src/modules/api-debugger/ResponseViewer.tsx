@@ -26,8 +26,9 @@ import {
 } from '@/i18n/formatters';
 import { useLocaleStore } from '@/stores';
 import { apiDebugger, type ApiHeader, type ApiResponse } from '@/shared/ipc/apiDebugger';
-import type { AppError } from '@/shared/errors';
-import { useApiWorkspace, type ResponseMode } from './useApiWorkspace';
+import { useApiWorkspace, type Operation, type ResponseMode } from './useApiWorkspace';
+import { CHUNK, decode, readCompleteText } from './responseText';
+import { ResponseComparison } from './ResponseComparison';
 import { AssertionResults } from './RequestAssertions';
 import { useApiCopy } from './useApiCopy';
 import { JsonExplorer } from './JsonExplorer';
@@ -35,24 +36,8 @@ import { JsonExplorer } from './JsonExplorer';
 const CodeEditor = lazy(() =>
   import('@/components/editors/CodeEditor').then((mod) => ({ default: mod.CodeEditor })),
 );
-const CHUNK = 256 * 1024;
 const COMPLETE_TEXT_LIMIT = 8 * 1024 * 1024;
 const IMAGE = /^image\/(?:png|jpeg|gif|webp|bmp|avif)$/i;
-
-function decode(base64: string) {
-  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-}
-
-async function readCompleteText(info: ApiResponse, cancelled: () => boolean = () => false) {
-  const decoder = new TextDecoder();
-  let text = '';
-  for (let offset = 0; offset < info.bytes && !cancelled(); offset += CHUNK) {
-    text += decoder.decode(decode(await apiDebugger.read(info.id, offset, CHUNK)), {
-      stream: true,
-    });
-  }
-  return text + decoder.decode();
-}
 
 function formatXml(raw: string): string {
   if (/<!doctype/i.test(raw)) return raw;
@@ -523,13 +508,7 @@ export function ResponseViewer({
   streaming,
   onCancel,
 }: {
-  operation?: {
-    id: string;
-    pending: boolean;
-    response?: ApiResponse;
-    error?: AppError;
-    previous?: boolean;
-  };
+  operation?: Operation;
   tabId: string;
   expanded: boolean;
   toggleExpanded: () => void;
@@ -547,7 +526,8 @@ export function ResponseViewer({
   const [fileError, setFileError] = useState<unknown>();
   const info = operation?.response;
   const loopbackPort = info?.remoteAddress?.match(/^(?:127\.\d+\.\d+\.\d+|\[::1\]):(\d+)$/)?.[1];
-  const tab = info ? selected : 'body';
+  const baseline = operation?.baseline;
+  const tab = info && (selected !== 'compare' || baseline) ? selected : 'body';
   const stream = streaming && operation !== undefined && (operation.pending || info);
   const header = (
     <div className="api-pane-heading api-response-heading">
@@ -612,8 +592,10 @@ export function ResponseViewer({
               size="sm"
               className="w-full justify-start overflow-x-auto"
             >
-              {(['body', 'headers', 'cookies', 'timing', 'actual', 'checks'] as const).map(
-                (item) => (
+              {(
+                ['body', 'compare', 'headers', 'cookies', 'timing', 'actual', 'checks'] as const
+              ).map((item) =>
+                item === 'compare' && !baseline ? null : (
                   <TabsTab
                     key={item}
                     value={item}
@@ -644,6 +626,9 @@ export function ResponseViewer({
               ) : info ? (
                 <ResponseBody key={info.id} info={info} tabId={tabId} />
               ) : null)}
+            {info && baseline && tab === 'compare' && (
+              <ResponseComparison tabId={tabId} baseline={baseline} current={info} />
+            )}
             {info && tab === 'headers' && <HeaderTable headers={info.headers} />}
             {info && tab === 'checks' && <AssertionResults checks={info.checks} />}
             {info && tab === 'cookies' && (

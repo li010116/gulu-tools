@@ -362,6 +362,15 @@
   "expandResponse": "展开响应",
   "restoreSplit": "恢复分屏",
   "previousResponse": "上次响应",
+  "compare": "对比",
+  "diff": {
+    "earlier": "较早",
+    "latest": "最近",
+    "same": "当前视图没有差异。",
+    "pretty": "格式化 JSON",
+    "binary": "正文对比仅支持 UTF-8 文本，可切换到响应头进行对比。",
+    "limit": "单份正文超过 {{size}}，可切换到响应头进行对比。"
+  },
   "copyCurlFailed": "无法复制 cURL，请检查请求配置和剪贴板。",
   "tabLimit": "已打开 40 个请求，请先关闭一个标签页。",
   "methodProtocol": "选择方法或协议",

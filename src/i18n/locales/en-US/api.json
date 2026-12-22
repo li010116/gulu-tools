@@ -363,6 +363,15 @@
   "expandResponse": "Expand response",
   "restoreSplit": "Restore split view",
   "previousResponse": "Previous response",
+  "compare": "Compare",
+  "diff": {
+    "earlier": "Earlier",
+    "latest": "Latest",
+    "same": "No differences in this view.",
+    "pretty": "Formatted JSON",
+    "binary": "Only UTF-8 text bodies can be compared. You can still compare headers.",
+    "limit": "A body exceeds {{size}}. You can still compare headers."
+  },
   "copyCurlFailed": "Could not copy cURL. Check the request and clipboard.",
   "tabLimit": "Close a tab first. Up to 40 requests can be open.",
   "methodProtocol": "Select method or protocol",

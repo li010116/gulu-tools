@@ -5,6 +5,12 @@ import { apiDebugger, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import { readCurl, readImport, writeCurl } from '@/modules/api-debugger/interchange';
 import { formatJsonText } from '@/modules/api-debugger/jsonText';
 import {
+  CHUNK,
+  comparisonHeaders,
+  readCompleteText,
+  textBody,
+} from '@/modules/api-debugger/responseText';
+import {
   newField,
   emptyWorkspace,
   updateSavedRequest,
@@ -15,6 +21,45 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API response comparison', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  it('compares header names case-insensitively without exposing masked values or dropping repeats', () => {
+    const header = { name: 'X-Item', value: 'first', masked: false, generated: false };
+    const headers = [
+      header,
+      { ...header, name: 'Set-Cookie', masked: true, value: 'private' },
+      { ...header, name: 'x-item', value: 'second' },
+    ];
+    expect(comparisonHeaders(headers, '***')).toBe(
+      'set-cookie: ***\nx-item: first\nx-item: second',
+    );
+    expect(headers[0]).toBe(header);
+  });
+  it('allows text, JSON suffix types and empty bodies, and skips binary downloads', () => {
+    const accepts = (contentType: string, bytes = 2) => textBody({ contentType, bytes });
+    expect(accepts('application/problem+json; charset=utf-8')).toBe(true);
+    expect(accepts('Text/Plain')).toBe(true);
+    expect(accepts('application/octet-stream', 0)).toBe(true);
+    expect(accepts('application/octet-stream')).toBe(false);
+    expect(accepts('image/jpeg')).toBe(false);
+  });
+  it('decodes UTF-8 across native reads and stops reading after cancellation', async () => {
+    const info = { id: 'response', bytes: CHUNK + 2 };
+    const read = vi
+      .spyOn(apiDebugger, 'read')
+      .mockResolvedValueOnce(btoa('a'.repeat(CHUNK - 1) + '\xe4'))
+      .mockResolvedValueOnce(btoa('\xb8\xad'));
+    expect(await readCompleteText(info, undefined, true)).toBe('a'.repeat(CHUNK - 1) + '中');
+    expect(read).toHaveBeenLastCalledWith(info.id, CHUNK, CHUNK);
+    read.mockResolvedValueOnce(btoa('\xff'));
+    await expect(readCompleteText({ ...info, bytes: 1 }, undefined, true)).rejects.toThrow();
+    await readCompleteText(info, () => true);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+});
 
 describe('API field editing', () => {
   it('keeps descriptions, duplicate keys and private rows intact', () => {
@@ -107,11 +152,15 @@ describe('API workspace behavior', () => {
       extracted: [],
     };
     const next = { ...old, id: 'second' };
+    const latest = { ...old, id: 'third', status: 404 };
     vi.spyOn(apiDebugger, 'send')
       .mockResolvedValueOnce(old)
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce(next);
+      .mockResolvedValueOnce(next)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(latest);
     await store.send(id);
+    expect(op().baseline).toBeUndefined();
     const pending = store.send(id);
     expect(op()).toMatchObject({ pending: true, previous: true, response: old });
     await pending;
@@ -120,6 +169,16 @@ describe('API workspace behavior', () => {
     await store.send(id);
     expect(op().response).toEqual(next);
     expect(op().previous).toBeFalsy();
+    expect(op().baseline?.id).toBe(old.id);
+    expect(op().baseline).not.toHaveProperty('extracted');
+    expect(op().baseline).not.toHaveProperty('requestHeaders');
+    const retry = store.send(id);
+    expect(op().baseline?.id).toBe(old.id);
+    await retry;
+    expect(op()).toMatchObject({ previous: true, baseline: { id: old.id }, response: next });
+    await store.send(id);
+    expect(op()).toMatchObject({ baseline: { id: next.id }, response: latest });
+    expect(JSON.stringify(useApiWorkspace.getState().data)).not.toContain('baseline');
   });
   it('moves or renames requests without overwriting unsaved edits in open or closed tabs', () => {
     const saved = ['a', 'b'].map((id) => ({

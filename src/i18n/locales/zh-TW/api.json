@@ -362,6 +362,15 @@
   "expandResponse": "展開回應",
   "restoreSplit": "還原分割畫面",
   "previousResponse": "上次回應",
+  "compare": "比較",
+  "diff": {
+    "earlier": "較早",
+    "latest": "最近",
+    "same": "目前檢視的內容相同。",
+    "pretty": "已格式化的 JSON",
+    "binary": "僅支援比較 UTF-8 文字，可切換至回應標頭進行比較。",
+    "limit": "單份回應本文超過 {{size}}，可切換至回應標頭進行比較。"
+  },
   "copyCurlFailed": "無法複製 cURL，請檢查請求設定和剪貼簿。",
   "tabLimit": "已開啟 40 個請求，請先關閉一個分頁。",
   "methodProtocol": "選取方法或通訊協定",

@@ -21,14 +21,21 @@ import {
 export type ResponseMode = 'pretty' | 'raw' | 'preview' | 'tree' | 'hex';
 
 interface TabSession {
+  comparisonSection?: string;
   drafts?: Partial<Record<Protocol, ApiRequest>>;
   ws?: { kind: string; body: string };
   viewer?: { mode: ResponseMode; offset: number; responseId: string };
 }
 
-interface Operation {
+export type ComparisonSource = Pick<
+  ApiResponse,
+  'id' | 'url' | 'status' | 'totalMs' | 'bytes' | 'headers' | 'contentType' | 'receivedAt'
+>;
+
+export interface Operation {
   streaming?: boolean;
   previous?: boolean;
+  baseline?: ComparisonSource;
   id: string;
   pending: boolean;
   response?: ApiResponse;
@@ -297,7 +304,15 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       !streaming && !execution.request.grpc && !previous?.streaming
         ? previous?.response
         : undefined;
-    update({ id, pending: true, streaming, response: retained, previous: Boolean(retained) });
+    const baseline = retained ? previous?.baseline : undefined;
+    update({
+      id,
+      pending: true,
+      streaming,
+      response: retained,
+      previous: Boolean(retained),
+      baseline,
+    });
     try {
       if (execution.request.grpc) {
         const grpc = await apiDebugger.grpc(id, execution);
@@ -305,7 +320,23 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
         return;
       }
       const response = await apiDebugger.send(id, execution);
-      update({ id, pending: false, response, streaming });
+      // Keep only the comparison metadata. Bodies stay in the bounded native response cache.
+      update({
+        id,
+        pending: false,
+        response,
+        streaming,
+        baseline: retained && {
+          id: retained.id,
+          url: retained.url,
+          status: retained.status,
+          totalMs: retained.totalMs,
+          bytes: retained.bytes,
+          headers: retained.headers,
+          contentType: retained.contentType,
+          receivedAt: retained.receivedAt,
+        },
+      });
       set((value) => {
         const working = new Map((value.temporary[tabId] ?? []).map((item) => [item.key, item]));
         for (const [key, text] of response.extracted) working.set(key, newField(key, text));
@@ -323,6 +354,7 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
         pending: false,
         error: normalizeAppError(error),
         response: partial ?? retained,
+        baseline,
         streaming,
         previous: Boolean(retained),
       });

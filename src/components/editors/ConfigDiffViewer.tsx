@@ -17,6 +17,7 @@ export interface ConfigDiffViewerProps {
   readonly language?: CodeEditorLanguage;
   readonly height?: string | number;
   readonly renderSideBySide?: boolean;
+  readonly ignoreTrimWhitespace?: boolean;
   readonly userFontSizePx?: number;
   readonly className?: string;
 }
@@ -27,6 +28,7 @@ export function ConfigDiffViewer({
   language = 'toml',
   height = 360,
   renderSideBySide = true,
+  ignoreTrimWhitespace = true,
   userFontSizePx,
   className,
 }: ConfigDiffViewerProps): ReactElement {
@@ -60,6 +62,7 @@ export function ConfigDiffViewer({
       const initialMetrics = resolveMonacoMetrics(current.userFontSizePx);
       const diffEditor = monaco.editor.createDiffEditor(el, {
         readOnly: true,
+        ignoreTrimWhitespace,
         theme: getMonacoTheme(),
         renderSideBySide: current.renderSideBySide,
         fontFamily: initialMetrics.fontFamily,
@@ -73,6 +76,10 @@ export function ConfigDiffViewer({
       diffEditorRef.current = diffEditor;
       monaco.editor.setTheme(getMonacoTheme());
 
+      // Monaco's diff root can retain its old inline size after a split pane expands.
+      const layout = () => {
+        diffEditor.layout({ width: el.clientWidth, height: el.clientHeight });
+      };
       const unsubMetrics = subscribeMonacoMetrics(() => {
         const next = resolveMonacoMetrics(latestPropsRef.current.userFontSizePx);
         diffEditor.updateOptions({
@@ -81,19 +88,17 @@ export function ConfigDiffViewer({
           lineHeight: next.lineHeight,
         });
         monaco.editor.remeasureFonts();
-        diffEditor.layout();
+        layout();
       });
 
       const rafId = window.requestAnimationFrame(() => {
         if (!disposed) {
           monaco.editor.remeasureFonts();
-          diffEditor.layout();
+          layout();
         }
       });
 
-      const resizeObserver = new ResizeObserver(() => {
-        diffEditor.layout();
-      });
+      const resizeObserver = new ResizeObserver(layout);
       resizeObserver.observe(el);
 
       cleanupFns = () => {
@@ -113,7 +118,7 @@ export function ConfigDiffViewer({
       disposed = true;
       cleanupFns?.();
     };
-  }, []);
+  }, [ignoreTrimWhitespace]);
 
   useEffect(() => {
     const monaco = monacoRef.current ?? getLoadedMonaco();
