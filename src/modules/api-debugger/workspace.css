@@ -150,6 +150,31 @@
   background: var(--dt-surface-base);
 }
 
+.api-history-row {
+  gap: var(--dt-space-1);
+  border-bottom: 1px solid var(--dt-border-subtle);
+}
+.api-history-row:not(:hover, :focus-within) button[data-slot='button'][aria-pressed='false'] {
+  visibility: hidden;
+}
+
+@container (max-width: 16rem) {
+  .api-history-actions {
+    flex-direction: column;
+  }
+  .api-history-summary {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .api-history-path {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .api-history-origin {
+    display: none;
+  }
+}
+
 .api-tree-row[data-selected='true'] {
   background: var(--dt-brand-primary-soft);
   color: var(--dt-brand-primary);

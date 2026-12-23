@@ -224,9 +224,10 @@ pub fn record(
         return Ok(());
     }
     let tx = conn.transaction().map_err(storage)?;
+    // Existing databases have a NOT NULL column. Zero denotes no HTTP response only on disk.
     tx.execute(
         "INSERT OR IGNORE INTO api_history (id,method,url,environment,status,total_ms,received_at) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-        params![item.id,item.method,item.url,item.environment,item.status,item.total_ms,item.received_at],
+        params![item.id,item.method,item.url,item.environment,item.status.unwrap_or_default(),item.total_ms,item.received_at],
     ).map_err(storage)?;
     let mut request = payload.request.clone();
     scrub_request(&mut request, true);
@@ -306,24 +307,37 @@ pub fn recorded_body(
 }
 
 pub fn history(conn: &Connection, query: HistoryQuery) -> AppResult<Vec<HistoryItem>> {
+    if query.url.len() > 8192
+        || query.method.len() > 128
+        || query.status.len() > 16
+        || query.environment.len() > 512
+    {
+        return Err(AppError::new(ErrorCode::InvalidArgument));
+    }
+    let status = query.status.trim().to_ascii_lowercase();
+    let status = status.strip_suffix("xx").unwrap_or(&status);
     let mut stmt = conn
         .prepare(
-            "SELECT id,method,url,environment,status,total_ms,received_at,favorite,
+            "SELECT id,method,url,environment,NULLIF(status,0),total_ms,received_at,favorite,
                EXISTS(SELECT 1 FROM api_history_payload p WHERE p.id=api_history.id AND p.response IS NOT NULL)
              FROM api_history
-         WHERE instr(lower(url),lower(?1)) > 0 AND (?2='' OR method=?2)
-           AND (?3='' OR CAST(status AS TEXT) LIKE ?3 || '%') AND (?4='' OR environment=?4)
-         ORDER BY received_at DESC,id DESC LIMIT ?5 OFFSET ?6",
+         WHERE instr(lower(url),lower(?1)) > 0 AND (?2='' OR method=?2 COLLATE NOCASE)
+           AND (?3='' OR (status>0 AND instr(CAST(status AS TEXT),?3)=1))
+           AND (?4='' OR environment=?4 COLLATE NOCASE)
+           AND (NOT ?5 OR favorite=1) AND (NOT ?6 OR status=0 OR status>=400)
+         ORDER BY received_at DESC,id DESC LIMIT ?7 OFFSET ?8",
         )
         .map_err(storage)?;
     let rows = stmt
         .query_map(
             params![
-                query.url,
-                query.method,
-                query.status,
-                query.environment,
-                PAGE_SIZE,
+                query.url.trim(),
+                query.method.trim(),
+                status,
+                query.environment.trim(),
+                query.favorites_only,
+                query.failures_only,
+                PAGE_SIZE + 1,
                 query.offset.min(10_000)
             ],
             |row| {

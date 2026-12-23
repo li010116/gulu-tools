@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Braces,
@@ -14,9 +14,6 @@ import {
   FolderClosed,
   Layers,
   Plus,
-  RefreshCw,
-  FileText,
-  Send,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -40,24 +37,19 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { ErrorState } from '@/components/feedback';
+import { RequestHistory } from './RequestHistory';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-import { formatShortDate, formatTime } from '@/i18n/formatters';
 import {
-  apiDebugger,
   type ApiCollection,
   type ApiEnvironment,
-  type ApiHistoryItem,
   type ApiSavedRequest,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
-import { useLocaleStore } from '@/stores';
 import { AuthEditor, ApiSelect, FieldEditor } from './RequestFields';
 import {
   newCollection,
   newRequest,
   requestLabel,
-  updateAddress,
   updateSavedRequest,
   moveItem,
 } from './requestModel';
@@ -65,262 +57,6 @@ import { useApiWorkspace } from './useApiWorkspace';
 
 interface Props {
   data: ApiWorkspace;
-}
-
-function History() {
-  const { t } = useTranslation('api');
-  const locale = useLocaleStore((s) => s.formattingLocale);
-  const generation = useApiWorkspace((state) => state.historyVersion);
-  const [query, setQuery] = useState({
-    url: '',
-    method: '',
-    status: '',
-    environment: '',
-    offset: 0,
-  });
-  const [items, setItems] = useState<ApiHistoryItem[]>([]);
-  const [pageCount, setPageCount] = useState(0);
-  const [selected, select] = useState<string[]>([]);
-  const [clear, setClear] = useState(false);
-  const [failure, setFailure] = useState<unknown>();
-  const [reload, setReload] = useState(0);
-  const [view, setView] = useState<{ type: string; text: string }>();
-  useEffect(() => {
-    let live = true;
-    const timeout = setTimeout(() => {
-      void apiDebugger.history(query).then(
-        (items) => {
-          if (live) {
-            setItems(items);
-            setPageCount(items.length);
-            setFailure(undefined);
-          }
-        },
-        (error: unknown) => {
-          if (live) setFailure(error);
-        },
-      );
-    }, 150);
-    return () => {
-      live = false;
-      clearTimeout(timeout);
-    };
-  }, [generation, query, reload]);
-  const change = (ids: string[], favorite: boolean | null, all = false) => {
-    void apiDebugger.changeHistory(ids, favorite, all).then(() => {
-      setReload((n) => n + 1);
-      select([]);
-    }, setFailure);
-  };
-  const newest = (item: ApiHistoryItem, send = false) => {
-    void apiDebugger.restoreHistory(item.id).then((restored) => {
-      const store = useApiWorkspace.getState();
-      if (!store.data || store.data.tabs.length >= 40) return;
-      store.add(restored ?? updateAddress({ ...newRequest(), method: item.method }, item.url));
-      if (send) {
-        const id = useApiWorkspace.getState().data?.activeId;
-        if (id) void store.send(id);
-      }
-    }, setFailure);
-  };
-  const viewBody = async (id: string) => {
-    try {
-      const decoder = new TextDecoder();
-      let offset = 0;
-      let text = '';
-      let type = '';
-      while (offset < 1024 * 1024) {
-        const page = await apiDebugger.historyBody(id, offset);
-        if (!page) return;
-        type = page.contentType;
-        const bytes = Uint8Array.from(atob(page.base64), (character) => character.charCodeAt(0));
-        text += decoder.decode(bytes, { stream: true });
-        offset += bytes.length;
-        if (!bytes.length || offset >= page.total) break;
-      }
-      setView({ type, text: text + decoder.decode() });
-    } catch (error) {
-      setFailure(error);
-    }
-  };
-  return (
-    <div className="space-y-2">
-      <SearchInput
-        size="sm"
-        value={query.url}
-        onValueChange={(url) => setQuery({ ...query, url, offset: 0 })}
-        placeholder={t('filterUrl')}
-        aria-label={t('filterUrl')}
-      />
-      <div className="grid grid-cols-2 gap-1">
-        {(['method', 'status', 'environment'] as const).map((key) => (
-          <Input
-            key={key}
-            size="sm"
-            placeholder={t(key)}
-            aria-label={t(key)}
-            value={query[key]}
-            onChange={(event) => setQuery({ ...query, [key]: event.target.value, offset: 0 })}
-          />
-        ))}
-        <Button
-          size="xs"
-          variant="ghost"
-          aria-label={t('refresh')}
-          title={t('refresh')}
-          onClick={() => setReload((n) => n + 1)}
-        >
-          <Icon icon={RefreshCw} />
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-1">
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={!selected.length}
-          onClick={() => change(selected, null)}
-        >
-          {t('deleteSelected')}
-        </Button>
-        <Button size="xs" variant="ghost" onClick={() => setClear(true)}>
-          {t('clearHistory')}
-        </Button>
-      </div>
-      {failure !== undefined && <ErrorState error={failure} />}
-      {!items.length && <p className="py-4 text-center text-muted-foreground">{t('noHistory')}</p>}
-      {items.map((item, index) => {
-        const day = formatShortDate(item.receivedAt, locale);
-        return (
-          <div key={item.id}>
-            {(index === 0 || day !== formatShortDate(items[index - 1]!.receivedAt, locale)) && (
-              <p className="py-2 font-medium text-muted-foreground">{day}</p>
-            )}
-            <div className="api-saved-row">
-              <input
-                type="checkbox"
-                checked={selected.includes(item.id)}
-                aria-label={item.url}
-                onChange={(event) =>
-                  select(
-                    event.target.checked
-                      ? [...selected, item.id]
-                      : selected.filter((id) => id !== item.id),
-                  )
-                }
-              />
-              <button
-                type="button"
-                className="min-w-0 flex-1 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => newest(item)}
-                title={item.url}
-              >
-                <span className="block truncate font-mono">
-                  {item.method} {item.url}
-                </span>
-                <span className="text-muted-foreground tabular-nums">
-                  {item.status} · {formatTime(item.receivedAt, locale)} {item.environment}
-                </span>
-              </button>
-              {item.hasBody && (
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  title={t('historyBody')}
-                  aria-label={t('historyBody')}
-                  onClick={() => void viewBody(item.id)}
-                >
-                  <Icon icon={FileText} />
-                </Button>
-              )}
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                title={t('resend')}
-                aria-label={t('resend')}
-                onClick={() => newest(item, true)}
-              >
-                <Icon icon={Send} />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                title={t('favorite')}
-                aria-label={t('favorite')}
-                aria-pressed={item.favorite}
-                onClick={() => change([item.id], !item.favorite)}
-              >
-                <Icon
-                  icon={Star}
-                  className={item.favorite ? 'fill-current text-primary' : undefined}
-                />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                title={t('remove')}
-                aria-label={t('remove')}
-                onClick={() => change([item.id], null)}
-              >
-                <Icon icon={Trash2} />
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-      <div className="flex gap-1">
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={query.offset === 0}
-          onClick={() => {
-            select([]);
-            setQuery({ ...query, offset: query.offset - 50 });
-          }}
-        >
-          {t('previous')}
-        </Button>
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={pageCount < 50}
-          onClick={() => {
-            select([]);
-            setQuery({ ...query, offset: query.offset + 50 });
-          }}
-        >
-          {t('next')}
-        </Button>
-      </div>
-      <DangerDialog
-        open={clear}
-        onOpenChange={setClear}
-        title={t('clearHistory')}
-        description={t('clearHistoryHint')}
-        onConfirm={() => {
-          change([], null, true);
-          setClear(false);
-        }}
-      />
-      {view && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setView(undefined);
-          }}
-        >
-          <DialogPopup className="w-[min(94vw,48rem)] max-w-none">
-            <DialogHeader>
-              <DialogTitle>{t('historyBody')}</DialogTitle>
-            </DialogHeader>
-            <p className="text-muted-foreground">{view.type}</p>
-            <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md border p-2 font-mono">
-              {view.text}
-            </pre>
-          </DialogPopup>
-        </Dialog>
-      )}
-    </div>
-  );
 }
 
 function savedMatches(item: ApiSavedRequest, filter: string) {
@@ -1239,7 +975,7 @@ export function ApiSidebar({ data }: Props) {
       <div className="api-sidebar-inner flex-1 overflow-auto p-(--dt-space-inline)">
         {tab === 'collections' && <Collections data={data} />}
         {tab === 'environments' && <Environments data={data} />}
-        {tab === 'history' && <History />}
+        {tab === 'history' && <RequestHistory data={data} />}
       </div>
     </aside>
   );

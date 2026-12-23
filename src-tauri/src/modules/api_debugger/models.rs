@@ -305,19 +305,21 @@ pub struct HistoryItem {
     pub method: String,
     pub url: String,
     pub environment: String,
-    pub status: u16,
+    pub status: Option<u16>,
     pub total_ms: f64,
     pub received_at: i64,
     pub favorite: bool,
     pub has_body: bool,
 }
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct HistoryQuery {
     pub url: String,
     pub method: String,
     pub status: String,
     pub environment: String,
+    pub favorites_only: bool,
+    pub failures_only: bool,
     pub offset: u32,
 }

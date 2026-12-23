@@ -176,15 +176,22 @@ pub async fn api_save_workspace(
     storage::put_workspace(&database(&window)?, workspace)
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryPage {
+    items: Vec<HistoryItem>,
+    has_more: bool,
+}
+
 #[tauri::command]
-pub async fn api_history(
-    window: WebviewWindow,
-    query: HistoryQuery,
-) -> AppResult<Vec<HistoryItem>> {
+pub async fn api_history(window: WebviewWindow, query: HistoryQuery) -> AppResult<HistoryPage> {
     main_only(&window)?;
     let conn = database(&window)?;
     storage::prune(&conn, &preferences(&window))?;
-    storage::history(&conn, query)
+    let mut items = storage::history(&conn, query)?;
+    let has_more = items.len() > storage::PAGE_SIZE as usize;
+    items.truncate(storage::PAGE_SIZE as usize);
+    Ok(HistoryPage { items, has_more })
 }
 
 #[tauri::command]
@@ -454,6 +461,7 @@ pub async fn api_send(
         );
         (client, files, cancel)
     };
+    let started = std::time::Instant::now();
     let mut result = tokio::select! {
         biased;
         _ = &mut cancel => Err(AppError::new(ErrorCode::Cancelled)),
@@ -487,7 +495,16 @@ pub async fn api_send(
             runtime.responses.remove(&id);
         }
     }
-    if let Ok(info) = &result {
+    let outcome = match &result {
+        Ok(info) => Some((Some(info.status), info.total_ms, info.received_at)),
+        Err(err) if matches!(err.code, ErrorCode::NetworkError | ErrorCode::Timeout) => Some((
+            None,
+            started.elapsed().as_secs_f64() * 1000.0,
+            storage::now_ms(),
+        )),
+        _ => None,
+    };
+    if let Some((status, total_ms, received_at)) = outcome {
         let url = execution
             .request
             .url
@@ -499,9 +516,9 @@ pub async fn api_send(
             method: execution.request.method.chars().take(32).collect(),
             url: storage::scrub_url(url).chars().take(2048).collect(),
             environment: execution.environment_name.chars().take(128).collect(),
-            status: info.status,
-            total_ms: info.total_ms,
-            received_at: info.received_at,
+            status,
+            total_ms,
+            received_at,
             favorite: false,
             has_body: false,
         };
@@ -510,8 +527,9 @@ pub async fn api_send(
             let mut bytes = Vec::new();
             let limit = u64::from(preferences.history_body_kib.clamp(1, 1024)) * 1024;
             let capture = preferences.history_body
-                && info.bytes > 0
-                && info.bytes <= limit
+                && result
+                    .as_ref()
+                    .is_ok_and(|info| info.bytes > 0 && info.bytes <= limit)
                 && temp
                     .reopen()
                     .is_ok_and(|file| file.take(limit).read_to_end(&mut bytes).is_ok())
@@ -519,7 +537,9 @@ pub async fn api_send(
             let payload = storage::HistoryPayload {
                 request: &execution.request,
                 response: capture.then_some(bytes.as_slice()),
-                content_type: &info.content_type,
+                content_type: result
+                    .as_ref()
+                    .map_or("", |info| info.content_type.as_str()),
             };
             if let Err(err) = database(&window)
                 .and_then(|mut conn| storage::record(&mut conn, &item, &preferences, payload))

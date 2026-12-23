@@ -72,6 +72,80 @@ fn variable_resolution_applies_precedence_and_rejects_cycles() -> AppResult<()> 
 }
 
 #[test]
+fn history_filters_failures_and_favorites_before_paging() -> AppResult<()> {
+    let mut conn = storage::open(std::path::Path::new(":memory:"))?;
+    let request = Request::default();
+    let now = storage::now_ms();
+    for n in 0..52 {
+        let status = match n {
+            0 => None,
+            1 => Some(404),
+            2 => Some(503),
+            _ => Some(200),
+        };
+        let item = HistoryItem {
+            id: format!("req-{n}"),
+            method: "POST".into(),
+            url: format!("https://localhost/items/{n}"),
+            environment: "Test".into(),
+            status,
+            total_ms: 1.0,
+            received_at: now + n,
+            favorite: false,
+            has_body: false,
+        };
+        storage::record(
+            &mut conn,
+            &item,
+            &Preferences::default(),
+            storage::HistoryPayload {
+                request: &request,
+                response: None,
+                content_type: "",
+            },
+        )?;
+    }
+    storage::change_history(
+        &mut conn,
+        &["req-0".into(), "req-51".into()],
+        Some(true),
+        false,
+    )?;
+    let page = storage::history(&conn, HistoryQuery::default())?;
+    assert_eq!(page.len(), storage::PAGE_SIZE as usize + 1);
+    assert_eq!(page[0].id, "req-51");
+    let last = storage::history(
+        &conn,
+        HistoryQuery {
+            offset: 50,
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(last.len(), 2);
+    assert_eq!(last[1].status, None);
+    let mut query = HistoryQuery {
+        failures_only: true,
+        method: "post".into(),
+        environment: "test".into(),
+        url: "ITEMS".into(),
+        ..Default::default()
+    };
+    assert_eq!(storage::history(&conn, query.clone())?.len(), 3);
+    query.favorites_only = true;
+    let starred = storage::history(&conn, query.clone())?;
+    assert_eq!(starred.len(), 1);
+    assert_eq!(starred[0].id, "req-0");
+    query.favorites_only = false;
+    query.status = "4xx".into();
+    let client_errors = storage::history(&conn, query.clone())?;
+    assert_eq!(client_errors.len(), 1);
+    assert_eq!(client_errors[0].status, Some(404));
+    query.status = "%".into();
+    assert!(storage::history(&conn, query)?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
     let mut conn = storage::open(std::path::Path::new(":memory:"))?;
     let request = Request {
@@ -108,7 +182,7 @@ fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
         method: "GET".into(),
         url: "https://example.com/path".into(),
         environment: String::new(),
-        status: 200,
+        status: Some(200),
         total_ms: 1.0,
         received_at: storage::now_ms(),
         favorite: false,

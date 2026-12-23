@@ -213,7 +213,7 @@ export interface ApiHistoryItem {
   method: string;
   url: string;
   environment: string;
-  status: number;
+  status: number | null;
   totalMs: number;
   receivedAt: number;
   favorite: boolean;
@@ -221,6 +221,8 @@ export interface ApiHistoryItem {
 }
 
 export interface ApiHistoryQuery {
+  favoritesOnly?: boolean;
+  failuresOnly?: boolean;
   url: string;
   method: string;
   status: string;
@@ -343,7 +345,10 @@ export const apiDebugger = {
       { timeoutMs: 3_600_000 },
     ),
   history: (query: ApiHistoryQuery) =>
-    invokeIpc<ApiHistoryItem[], { query: ApiHistoryQuery }>('api_history', { query }),
+    invokeIpc<{ items: ApiHistoryItem[]; hasMore: boolean }, { query: ApiHistoryQuery }>(
+      'api_history',
+      { query },
+    ),
   restoreHistory: (id: string) =>
     invokeIpc<ApiRequest | null, { id: string }>('api_history_restore', { id }),
   historyBody: (id: string, offset: number) =>

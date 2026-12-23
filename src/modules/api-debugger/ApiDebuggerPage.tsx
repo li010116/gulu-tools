@@ -501,7 +501,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   useEffect(() => {
     let live = true;
     void apiDebugger.history({ url: '', method: '', status: '', environment: '', offset: 0 }).then(
-      (items) => {
+      ({ items }) => {
         if (live) setUrlSuggestions([...new Set(items.map((item) => item.url))]);
       },
       () => undefined,

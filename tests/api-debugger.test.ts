@@ -159,6 +159,19 @@ describe('API workspace behavior', () => {
     expect(active().body.text).toBe('query { users }');
     expect(useApiWorkspace.getState().sessions[id]?.ws?.body).toBe('message draft');
   });
+  it('refreshes history for transport failures but not cancelled or invalid requests', async () => {
+    vi.useFakeTimers();
+    useApiWorkspace.setState({ data: emptyWorkspace });
+    const store = useApiWorkspace.getState();
+    store.add(newRequest());
+    const id = useApiWorkspace.getState().data!.activeId;
+    const send = vi.spyOn(apiDebugger, 'send');
+    for (const code of ['CANCELLED', 'INVALID_ARGUMENT', 'TIMEOUT', 'NETWORK_ERROR']) {
+      send.mockRejectedValueOnce({ code, messageKey: 'api:errors.connection' });
+      await store.send(id);
+    }
+    expect(useApiWorkspace.getState().historyVersion).toBe(2);
+  });
   it('keeps the previous response clearly flagged on retry and replaces it after success', async () => {
     vi.useFakeTimers();
     useApiWorkspace.setState({ data: emptyWorkspace });

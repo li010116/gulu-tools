@@ -349,15 +349,21 @@ export const useApiWorkspace = create<WorkspaceState>((set, get) => ({
       const partial = execution.request.eventStream
         ? await apiDebugger.progress(id).catch(() => null)
         : null;
+      const failure = normalizeAppError(error);
       update({
         id,
         pending: false,
-        error: normalizeAppError(error),
+        error: failure,
         response: partial ?? retained,
         baseline,
         streaming,
         previous: Boolean(retained),
       });
+      if (
+        !execution.request.grpc &&
+        (failure.code === 'NETWORK_ERROR' || failure.code === 'TIMEOUT')
+      )
+        set((state) => ({ historyVersion: state.historyVersion + 1 }));
     }
   },
   async cancel(tabId) {
