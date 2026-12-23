@@ -363,6 +363,14 @@
   "restoreSplit": "還原分割畫面",
   "previousResponse": "上次回應",
   "compare": "比較",
+  "pageSearch": {
+    "prompt": "跨頁搜尋（區分大小寫）",
+    "none": "無相符項目",
+    "prev": "上一個相符項目",
+    "next": "下一個相符項目",
+    "close": "關閉搜尋",
+    "limit": "僅顯示前 {{amount}} 筆"
+  },
   "diff": {
     "earlier": "較早",
     "latest": "最近",

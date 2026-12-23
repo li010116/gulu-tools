@@ -32,6 +32,25 @@ export interface CodeEditorProps {
   readonly ariaLabel?: string;
   readonly completionWords?: readonly string[];
   readonly findRequest?: number;
+  readonly revealMatch?: { readonly offset: number; readonly length: number };
+}
+
+function revealMatchRange(
+  editor: MonacoNs.editor.IStandaloneCodeEditor,
+  match: CodeEditorProps['revealMatch'],
+) {
+  const model = editor.getModel();
+  if (!model || !match) return;
+  const start = model.getPositionAt(match.offset);
+  const end = model.getPositionAt(match.offset + match.length);
+  const range = {
+    startLineNumber: start.lineNumber,
+    startColumn: start.column,
+    endLineNumber: end.lineNumber,
+    endColumn: end.column,
+  };
+  editor.setSelection(range);
+  editor.revealRangeInCenter(range);
 }
 
 export function CodeEditor({
@@ -47,6 +66,7 @@ export function CodeEditor({
   ariaLabel,
   completionWords,
   findRequest = 0,
+  revealMatch,
 }: CodeEditorProps): ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const monacoRef = useRef<MonacoModule | null>(null);
@@ -56,6 +76,7 @@ export function CodeEditor({
   const suppressChangeRef = useRef(false);
   const completionRef = useRef(completionWords);
   const requestedFindRef = useRef(findRequest);
+  const matchRef = useRef(revealMatch);
   useEffect(() => {
     completionRef.current = completionWords;
   }, [completionWords]);
@@ -124,6 +145,7 @@ export function CodeEditor({
       editorRef.current = editor;
       monaco.editor.setTheme(getMonacoTheme());
       if (requestedFindRef.current) void editor.getAction('actions.find')?.run();
+      revealMatchRange(editor, matchRef.current);
 
       const sub = model.onDidChangeContent(() => {
         if (!suppressChangeRef.current && model) {
@@ -245,6 +267,16 @@ export function CodeEditor({
       suppressChangeRef.current = false;
     }
   }, [value]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (editor && matchRef.current && !revealMatch) {
+      const position = editor.getPosition();
+      if (position) editor.setPosition(position);
+    }
+    matchRef.current = revealMatch;
+    if (editor) revealMatchRange(editor, revealMatch);
+  }, [value, revealMatch]);
 
   useEffect(() => {
     const monaco = monacoRef.current ?? getLoadedMonaco();

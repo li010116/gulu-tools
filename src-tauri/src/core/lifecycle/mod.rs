@@ -701,6 +701,7 @@ pub fn run() {
             crate::modules::api_debugger::commands::api_grpc_send,
             crate::modules::api_debugger::commands::api_progress,
             crate::modules::api_debugger::commands::api_read_response,
+            crate::modules::api_debugger::commands::api_search_response,
             crate::modules::api_debugger::commands::api_save_response,
             crate::modules::api_debugger::commands::api_cookies,
             crate::modules::api_debugger::commands::api_cookie_edit,

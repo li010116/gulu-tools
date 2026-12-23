@@ -7,7 +7,9 @@ import { formatJsonText } from '@/modules/api-debugger/jsonText';
 import {
   CHUNK,
   comparisonHeaders,
+  decodePage,
   readCompleteText,
+  searchResponse,
   textBody,
 } from '@/modules/api-debugger/responseText';
 import {
@@ -21,6 +23,38 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API response pages', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  it('reassembles arbitrary UTF-8 page boundaries without loss or replacement characters', () => {
+    const input = 'abc甲乙🙂é\r\n🧪\ufeffend';
+    const data = new TextEncoder().encode(input);
+    for (let boundary = 3; boundary < data.length; boundary++) {
+      const left = decodePage(data.subarray(0, boundary), 0, false);
+      const right = decodePage(data.subarray(boundary - 3), 3, true);
+      expect(left + right).toBe(input);
+    }
+  });
+  it('uses the native continuation offset and caps the result list', async () => {
+    const scan = vi
+      .spyOn(apiDebugger, 'searchResponse')
+      .mockResolvedValueOnce([[11], 4194306])
+      .mockResolvedValueOnce([Array.from({ length: 1000 }, (_, i) => 4194306 + i), 8388610]);
+    const result = await searchResponse('job', '.', () => false);
+    expect(scan).toHaveBeenCalledTimes(2);
+    expect(scan).toHaveBeenLastCalledWith('job', 4194306, '.');
+    expect(result.truncated).toBe(true);
+    expect(result.hits).toHaveLength(1000);
+    expect(result.hits[1]).toBe(4194306);
+  });
+  it('stops scanning after the current block when a search is replaced', async () => {
+    const scan = vi.spyOn(apiDebugger, 'searchResponse').mockResolvedValueOnce([[], 100]);
+    await searchResponse('job', 'a', () => scan.mock.calls.length > 0);
+    expect(scan).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('API response comparison', () => {
   afterEach(() => {

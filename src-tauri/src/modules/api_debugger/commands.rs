@@ -798,6 +798,62 @@ pub async fn api_read_response(
     Ok(STANDARD.encode(bytes))
 }
 
+// Limit each scan so dropping a search never leaves a full-file task running.
+const SEARCH_BLOCK: u64 = 4 * 1024 * 1024;
+
+pub(super) fn search_block(
+    mut file: impl Read + Seek,
+    size: u64,
+    offset: u64,
+    query: &str,
+) -> AppResult<(Vec<u64>, Option<u64>)> {
+    if query.is_empty() || query.len() > 1024 || offset > size {
+        return Err(AppError::new(ErrorCode::InvalidArgument));
+    }
+    let needle = regex::bytes::Regex::new(&regex::escape(query))
+        .map_err(|_| AppError::new(ErrorCode::InvalidArgument))?;
+    let block = SEARCH_BLOCK.min(size - offset);
+    // Include enough of the following block to complete a match starting here.
+    let length = (block + query.len() as u64 - 1).min(size - offset);
+    file.seek(SeekFrom::Start(offset))
+        .map_err(http::file_error)?;
+    let mut bytes = vec![0; length as usize];
+    file.read_exact(&mut bytes).map_err(http::file_error)?;
+    let mut next = offset + block;
+    let hits = needle
+        .find_iter(&bytes)
+        .take(1001)
+        .map(|hit| {
+            next = next.max(offset + hit.end() as u64);
+            offset + hit.start() as u64
+        })
+        .collect();
+    Ok((hits, (next < size).then_some(next)))
+}
+
+#[tauri::command]
+pub async fn api_search_response(
+    window: WebviewWindow,
+    state: State<'_, ApiDebuggerState>,
+    id: String,
+    offset: u64,
+    query: String,
+) -> AppResult<(Vec<u64>, Option<u64>)> {
+    main_only(&window)?;
+    let entry = response(&state, &id)?;
+    let size = lock(&entry.progress)?.as_ref().map_or(0, |info| info.bytes);
+    tokio::task::spawn_blocking(move || {
+        search_block(
+            entry.file.reopen().map_err(http::file_error)?,
+            size,
+            offset,
+            &query,
+        )
+    })
+    .await
+    .map_err(|_| AppError::internal())?
+}
+
 #[tauri::command]
 pub async fn api_save_response(
     window: WebviewWindow,

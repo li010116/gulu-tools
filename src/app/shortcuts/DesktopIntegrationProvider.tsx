@@ -237,7 +237,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
 
   // Unified Application & Context shortcut dispatcher.
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
+    const onKeyDown = (event: KeyboardEvent, captureResponseFind = false): void => {
       if (event.defaultPrevented || event.repeat || event.isComposing) return;
       const shortcutState = useShortcutStore.getState();
       if (shortcutState.isRecording) return;
@@ -251,6 +251,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
       };
 
       for (const binding of effectiveBindings) {
+        if (captureResponseFind && binding.descriptor.commandId !== 'api.searchResponse') continue;
         if (binding.descriptor.scope === 'global') continue;
         if (!binding.descriptor.implemented || !binding.enabled || !binding.accelerator) continue;
         const apiShortcut = binding.descriptor.moduleId === 'api';
@@ -267,7 +268,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
           }
         }
 
-        if (editable) {
+        if (editable && !captureResponseFind) {
           const allowInEditable =
             binding.descriptor.id === 'app.openCommandPalette' ||
             binding.descriptor.id === 'app.openSettings' ||
@@ -278,14 +279,28 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
 
         if (matchesKeyboardEvent(event, binding.accelerator)) {
           event.preventDefault();
+          if (captureResponseFind) event.stopPropagation();
           void commandRegistry.execute(binding.descriptor.commandId, ctx);
           return;
         }
       }
     };
 
+    // The read-only Monaco editor would otherwise consume Find for just the visible page.
+    const captureFind = (event: KeyboardEvent) => {
+      if (
+        location.pathname === '/api' &&
+        event.target instanceof Element &&
+        event.target.closest('[data-api-paged-response]')
+      )
+        onKeyDown(event, true);
+    };
+    window.addEventListener('keydown', captureFind, true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', captureFind, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [location.pathname, shortcutBindingsPref]);
 
   const commandCtx: CommandContextSnapshot = useMemo(

@@ -20,6 +20,30 @@ use super::{
 };
 use crate::core::error::{AppError, AppResult};
 
+#[test]
+fn response_search_handles_split_unicode_and_literal_patterns() -> AppResult<()> {
+    use super::commands::search_block;
+    use std::io::Cursor;
+
+    let start = 4 * 1024 * 1024 - 2;
+    let query = "中.*🙂";
+    let body = format!("{}{query}中xyz🙂{query}", "a".repeat(start));
+    let file = || Cursor::new(body.as_bytes());
+    let size = body.len() as u64;
+    let (first, next) = search_block(file(), size, 0, query)?;
+    assert_eq!(first, vec![start as u64]);
+    let next = next.ok_or_else(AppError::internal)?;
+    assert_eq!(next, (start + query.len()) as u64);
+    let (second, end) = search_block(file(), size, next, query)?;
+    assert_eq!(second, vec![size - query.len() as u64]);
+    assert!(end.is_none());
+    assert!(search_block(file(), size, 0, "").is_err());
+    assert!(search_block(file(), size, 0, &"x".repeat(1025)).is_err());
+    assert!(search_block(file(), size, size + 1, "a").is_err());
+    assert_eq!(search_block(file(), size, 0, "a")?.0.len(), 1001);
+    Ok(())
+}
+
 fn field(key: &str, value: &str) -> Field {
     Field {
         key: key.into(),

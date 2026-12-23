@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { navigateToModule } from '@/app/navigation';
@@ -27,7 +27,8 @@ import {
 import { useLocaleStore } from '@/stores';
 import { apiDebugger, type ApiHeader, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import { useApiWorkspace, type Operation, type ResponseMode } from './useApiWorkspace';
-import { CHUNK, decode, readCompleteText } from './responseText';
+import { CHUNK, decode, decodePage, readCompleteText } from './responseText';
+import { ResponseSearch, type ResponseMatch } from './ResponseSearch';
 import { ResponseComparison } from './ResponseComparison';
 import { AssertionResults } from './RequestAssertions';
 import { useApiCopy } from './useApiCopy';
@@ -178,14 +179,40 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
   const setOffset = (position: number) => updateView(mode, position);
   const [findRequest, find] = useState(0);
   const [jsonSource, setJsonSource] = useState<string | null>(null);
-  const [body, setBody] = useState<{ text: string; data: string; hex: string }>();
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    text: string;
+    data: string;
+    hex: string;
+    bytes: Uint8Array;
+  }>();
+  const [searching, setSearching] = useState(false);
+  const [match, setMatch] = useState<ResponseMatch>();
+  const findButton = useRef<HTMLButtonElement>(null);
   const [pretty, setPretty] = useState('');
   const [error, setError] = useState<unknown>();
   const clipboard = useApiCopy();
   const size = mode === 'hex' ? 16 * 1024 : CHUNK;
   const page = Math.floor(offset / size);
+  const start = page * size;
+  const prefix = mode === 'hex' ? 0 : Math.min(start, 3);
+  const pagedText = info.bytes > CHUNK && (mode === 'raw' || mode === 'pretty');
+  const hit = pagedText && match && Math.floor(match.offset / size) === page ? match : undefined;
+  // A match straddling a boundary should be visible in full on its starting page.
+  const length = hit
+    ? Math.max(size, hit.offset - start + new TextEncoder().encode(hit.query).length)
+    : size;
+  const key = [start, prefix, length].join('/');
+  const body = loaded?.key === key ? loaded : undefined;
+  const revealMatch = useMemo(() => {
+    if (!hit || !body) return;
+    const before = decodePage(body.bytes.subarray(0, prefix + hit.offset - start), prefix, true);
+    return { offset: before.replace(/\r\n/g, '\n').length, length: hit.query.length };
+  }, [body, hit, prefix, start]);
   const mime = info.contentType.split(';')[0]?.trim() ?? '';
   const largeTree = mode === 'tree' && info.bytes > CHUNK && info.bytes <= COMPLETE_TEXT_LIMIT;
+  const xml = mode === 'pretty' && /(?:\/|\+)xml$/i.test(mime) && !pagedText;
+  const xmlText = xml && body ? formatXml(body.text) : undefined;
   useEffect(() => {
     if (!largeTree || jsonSource !== null) return;
     let closed = false;
@@ -203,12 +230,17 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
   }, [info, jsonSource, largeTree]);
   useEffect(() => {
     let closed = false;
-    const start = page * size;
-    void apiDebugger.read(info.id, start, size).then(
+    void apiDebugger.read(info.id, start - prefix, length + prefix).then(
       (data) => {
         if (closed) return;
         const bytes = decode(data);
-        setBody({ text: new TextDecoder().decode(bytes), data, hex: hexText(bytes, start) });
+        setLoaded({
+          key,
+          bytes,
+          text: decodePage(bytes, prefix, start + length >= info.bytes),
+          data,
+          hex: size === CHUNK ? '' : hexText(bytes, start),
+        });
         setError(undefined);
       },
       (error: unknown) => {
@@ -218,7 +250,17 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
     return () => {
       closed = true;
     };
-  }, [info.id, page, size]);
+  }, [info.id, info.bytes, start, size, prefix, length, key]);
+  const copyPage = () => {
+    if (!body) return;
+    if (mode === 'hex') return clipboard.copy(body.hex);
+    if (largeTree && jsonSource !== null) return clipboard.copy(jsonSource);
+    if (mode === 'pretty' && !pagedText) return clipboard.copy(xmlText ?? (pretty || body.text));
+    // The extra bytes shown for a cross-page search result belong to the next page.
+    clipboard.copy(
+      length > size ? decodePage(body.bytes.subarray(0, prefix + size), prefix, false) : body.text,
+    );
+  };
   const copyAll = async () => {
     try {
       if (info.bytes <= COMPLETE_TEXT_LIMIT) clipboard.copy(await readCompleteText(info));
@@ -227,13 +269,22 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
     }
   };
   return (
-    <div className="api-response-body flex h-full min-h-0 flex-col gap-2">
+    <div
+      className="api-response-body flex h-full min-h-0 flex-col gap-2"
+      data-api-paged-response={pagedText || undefined}
+    >
       <div className="api-response-actions">
         <Tabs
           className="api-response-modes"
           value={mode}
           onValueChange={(value) => {
-            updateView(value as ResponseMode, 0);
+            const next = value as ResponseMode;
+            const keepSearch = pagedText && (next === 'raw' || next === 'pretty');
+            if (!keepSearch) {
+              setSearching(false);
+              setMatch(undefined);
+            }
+            updateView(next, next === 'tree' || next === 'preview' ? 0 : offset);
           }}
         >
           <TabsList
@@ -254,6 +305,7 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
           </TabsList>
         </Tabs>
         <Button
+          ref={findButton}
           data-api-response-find
           size="icon-xs"
           variant="ghost"
@@ -261,7 +313,9 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
           aria-label={t('searchResponse')}
           disabled={mode === 'preview'}
           onClick={() => {
-            if (mode === 'tree') document.getElementById('api-response-search')?.focus();
+            if (pagedText && !searching) setSearching(true);
+            else if (mode === 'tree' || pagedText)
+              document.getElementById('api-response-search')?.focus();
             else find((count) => count + 1);
           }}
         >
@@ -270,28 +324,22 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
         <Button
           size="xs"
           variant="ghost"
-          disabled={!body}
-          onClick={() =>
-            clipboard.copy(
-              mode === 'pretty'
-                ? pretty || body?.text || ''
-                : mode === 'hex'
-                  ? (body?.hex ?? '')
-                  : (body?.text ?? ''),
-            )
-          }
+          disabled={!body || (largeTree && jsonSource === null)}
+          onClick={copyPage}
         >
           <Icon icon={Copy} />
-          {t(clipboard.copied ? 'copied' : 'copyPage')}
+          {t(clipboard.copied ? 'copied' : largeTree ? 'copyAll' : 'copyPage')}
         </Button>
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={info.bytes > 8 * 1024 * 1024}
-          onClick={() => void copyAll()}
-        >
-          {t('copyAll')}
-        </Button>
+        {!largeTree && (
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={info.bytes > COMPLETE_TEXT_LIMIT}
+            onClick={() => void copyAll()}
+          >
+            {t('copyAll')}
+          </Button>
+        )}
         {info.bytes > size && mode !== 'tree' && (
           <div className="flex items-center gap-1">
             <Button
@@ -321,16 +369,31 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
           </div>
         )}
       </div>
+      {searching && pagedText && (
+        <ResponseSearch
+          id={info.id}
+          onMatch={(next) => {
+            setMatch(next);
+            if (next) setOffset(Math.floor(next.offset / size) * size);
+          }}
+          onClose={() => {
+            setSearching(false);
+            setMatch(undefined);
+            findButton.current?.focus();
+          }}
+        />
+      )}
       {error !== undefined || clipboard.error !== undefined ? (
         <ErrorState error={error ?? clipboard.error} />
       ) : null}
       <div className="min-h-32 flex-1 overflow-auto">
+        {!body && !error && <LoadingState inline />}
         {body &&
-          (mode === 'pretty' && /(?:\/|\+)xml$/i.test(mime) ? (
+          (xmlText !== undefined ? (
             <Suspense fallback={<LoadingState inline />}>
               <CodeEditor
                 readOnly
-                value={info.bytes <= CHUNK ? formatXml(body.text) : body.text}
+                value={xmlText}
                 findRequest={findRequest}
                 ariaLabel={t('response')}
                 language="xml"
@@ -339,7 +402,7 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
             </Suspense>
           ) : largeTree && jsonSource === null ? (
             <LoadingState />
-          ) : mode === 'tree' || mode === 'pretty' ? (
+          ) : mode === 'tree' || (mode === 'pretty' && !pagedText) ? (
             <JsonExplorer
               findRequest={findRequest}
               raw={mode === 'tree' && jsonSource !== null ? jsonSource : body.text}
@@ -369,7 +432,14 @@ function ResponseBody({ info, tabId }: { info: ApiResponse; tabId: string }) {
               <CodeEditor
                 findRequest={findRequest}
                 readOnly
-                value={mode === 'hex' ? body.hex : body.text}
+                value={
+                  mode === 'hex'
+                    ? body.hex
+                    : pagedText
+                      ? body.text.replace(/\r\n?/g, '\n')
+                      : body.text
+                }
+                revealMatch={revealMatch}
                 ariaLabel={t('response')}
                 language="plaintext"
                 height="100%"

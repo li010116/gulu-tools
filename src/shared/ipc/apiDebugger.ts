@@ -310,6 +310,11 @@ export const apiDebugger = {
       offset,
       count,
     }),
+  searchResponse: (id: string, offset: number, query: string) =>
+    invokeIpc<[number[], number | null], { id: string; offset: number; query: string }>(
+      'api_search_response',
+      { id, offset, query },
+    ),
   download: (id: string, title: string) =>
     invokeIpc<boolean, { id: string; title: string }>(
       'api_save_response',

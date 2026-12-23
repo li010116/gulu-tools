@@ -364,6 +364,14 @@
   "restoreSplit": "Restore split view",
   "previousResponse": "Previous response",
   "compare": "Compare",
+  "pageSearch": {
+    "prompt": "Find across pages (case-sensitive)",
+    "none": "No matches",
+    "prev": "Previous match",
+    "next": "Next match",
+    "close": "Close search",
+    "limit": "Showing the first {{amount}} matches"
+  },
   "diff": {
     "earlier": "Earlier",
     "latest": "Latest",

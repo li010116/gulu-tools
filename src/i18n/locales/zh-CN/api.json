@@ -363,6 +363,14 @@
   "restoreSplit": "恢复分屏",
   "previousResponse": "上次响应",
   "compare": "对比",
+  "pageSearch": {
+    "prompt": "跨页搜索（区分大小写）",
+    "none": "无匹配",
+    "prev": "上一个匹配项",
+    "next": "下一个匹配项",
+    "close": "关闭搜索",
+    "limit": "仅显示前 {{amount}} 项"
+  },
   "diff": {
     "earlier": "较早",
     "latest": "最近",
