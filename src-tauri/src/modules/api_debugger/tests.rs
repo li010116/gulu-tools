@@ -220,6 +220,104 @@ fn sqlite_workspace_and_history_remove_credential_literals() -> AppResult<()> {
 }
 
 #[tokio::test]
+async fn preview_masks_reused_authorization_variables_even_in_earlier_fields() -> AppResult<()> {
+    let exec = Execution {
+        environment: vec![field("alias", "{{raw}}"), field("raw", "private-example")],
+        request: Request {
+            url: "https://example.com/".into(),
+            query: vec![field("q", "{{alias}}")],
+            headers: vec![
+                field("X-Debug", "{{raw}}"),
+                field("Authorization", "Bearer {{alias}}"),
+            ],
+            ..Request::default()
+        },
+        ..Default::default()
+    };
+    let files = Default::default();
+    let client = http::make_client(0, None, None)?;
+    let view = http::preview(&client, &exec, &files, &CookieJar::default()).await?;
+    assert_eq!(view.address.as_deref(), Some("https://example.com/?q=***"));
+    for name in ["x-debug", "authorization"] {
+        assert!(view
+            .headers
+            .iter()
+            .any(|h| h.name == name && h.masked && h.value.is_empty()));
+    }
+    let (request, _) = http::prepare(&client, &exec, &files).await?;
+    assert_eq!(request.headers()["x-debug"], "private-example");
+    assert_eq!(request.url().query(), Some("q=private-example"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn preview_resolves_the_destination_but_never_sends_or_returns_sensitive_fields(
+) -> AppResult<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(http::file_error)?;
+    let root = format!(
+        "http://{}",
+        listener.local_addr().map_err(http::file_error)?
+    );
+    let mut exec = Execution {
+        environment: vec![
+            field("base", &root),
+            field("token", "private-example"),
+            field("alias", "{{token}}"),
+        ],
+        request: Request {
+            url: "{{base}}/items?api_key=hidden#fragment".into(),
+            query: vec![
+                field("page", "1"),
+                field("page", "2"),
+                field("session", "{{alias}}"),
+                Field {
+                    sensitive: true,
+                    ..field("user", "hidden")
+                },
+            ],
+            headers: vec![field("X-Alias", "{{alias}}"), field("X-Debug", "ready")],
+            ..Request::default()
+        },
+        ..Default::default()
+    };
+    let files = Default::default();
+    let cookies = CookieJar::default();
+    let client = http::make_client(0, None, None)?;
+    let view = http::preview(&client, &exec, &files, &cookies).await?;
+    assert_eq!(
+        view.address,
+        Some(format!(
+            "{root}/items?api_key=***&page=1&page=2&session=***&user=***"
+        ))
+    );
+    assert!(view
+        .headers
+        .iter()
+        .any(|h| h.name == "x-alias" && h.masked && h.value.is_empty()));
+    assert!(view
+        .headers
+        .iter()
+        .any(|h| h.name == "x-debug" && h.value == "ready"));
+    let (request, _) = http::prepare(&client, &exec, &files).await?;
+    assert_eq!(request.headers()["x-alias"], "private-example");
+    assert!(request.url().as_str().contains("session=private-example"));
+    assert!(!Resolver::new(&exec).expand("{{alias}}")?.1);
+    exec.request.url = "{{base}}/{{alias}}".into();
+    assert!(http::preview(&client, &exec, &files, &cookies)
+        .await?
+        .address
+        .is_none());
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), listener.accept())
+            .await
+            .is_err()
+    );
+    Ok(())
+}
+
+#[tokio::test]
 async fn http_loopback_streams_real_response_and_handles_cookies() -> AppResult<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0))
         .await

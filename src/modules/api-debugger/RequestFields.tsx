@@ -40,6 +40,7 @@ export function ApiSelect({ className = '', ...props }: ComponentProps<'select'>
 }
 
 interface FieldEditorProps {
+  id?: string;
   title: string;
   rows: ApiField[];
   onChange: (rows: ApiField[]) => void;
@@ -49,6 +50,7 @@ interface FieldEditorProps {
 }
 
 export function FieldEditor({
+  id,
   title,
   rows,
   onChange,
@@ -75,7 +77,7 @@ export function FieldEditor({
     );
   const editable = rows.length < 128 ? [...rows, newField()] : rows;
   return (
-    <section aria-label={title} className="api-fields min-w-0 space-y-(--dt-space-inline)">
+    <section id={id} aria-label={title} className="api-fields min-w-0 space-y-(--dt-space-inline)">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium text-(--dt-font-size-body)">{title}</h3>
         <div className="flex gap-1">
@@ -204,7 +206,12 @@ export function FieldEditor({
             </div>
             <div role="cell">
               {variables && row.sensitive ? (
-                <Button size="sm" variant="outline" onClick={() => setSecret(i)}>
+                <Button
+                  data-column="value"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSecret(i)}
+                >
                   <Icon icon={KeyRound} />
                   {row.value ? t('replaceSecret') : t('setSecret')}
                 </Button>

@@ -380,6 +380,45 @@ pub async fn prepare(
     exec: &Execution,
     files: &HashMap<String, Arc<File>>,
 ) -> AppResult<(reqwest::Request, Vec<Header>)> {
+    build_request(client, exec, files, None).await
+}
+
+#[derive(Default, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestPreview {
+    pub address: Option<String>,
+    pub headers: Vec<Header>,
+}
+
+pub async fn preview(
+    client: &Client,
+    exec: &Execution,
+    files: &HashMap<String, Arc<File>>,
+    cookies: &CookieJar,
+) -> AppResult<RequestPreview> {
+    use reqwest::cookie::CookieStore;
+    let mut preview = RequestPreview::default();
+    let (request, mut headers) = build_request(client, exec, files, Some(&mut preview)).await?;
+    if !request.headers().contains_key(reqwest::header::COOKIE)
+        && cookies.cookies(request.url()).is_some()
+    {
+        headers.push(Header {
+            name: "cookie".into(),
+            value: String::new(),
+            generated: true,
+            masked: true,
+        });
+    }
+    preview.headers = headers;
+    Ok(preview)
+}
+
+async fn build_request(
+    client: &Client,
+    exec: &Execution,
+    files: &HashMap<String, Arc<File>>,
+    preview: Option<&mut RequestPreview>,
+) -> AppResult<(reqwest::Request, Vec<Header>)> {
     let spec = &exec.request;
     if spec.url.len() > 32_768
         || spec.headers.len() > 128
@@ -388,23 +427,45 @@ pub async fn prepare(
     {
         return Err(AppError::invalid_argument("api:errors.limit"));
     }
-    let resolver = Resolver::new(exec);
+    let resolver = Resolver::for_http(exec);
     let method = Method::from_bytes(spec.method.trim().as_bytes())
         .map_err(|_| AppError::invalid_argument("api:errors.method"))?;
-    let mut url = parse_url(&resolver.expand(&spec.url)?.0)?;
+    let (address, private_address) = resolver.expand_for_display(&spec.url)?;
+    let mut url = parse_url(&address)?;
     url.set_fragment(None);
+    // Build the display URL separately. Never serialize the outgoing request or its credentials.
+    let mut display = if preview.is_some() && !private_address {
+        let mut safe = url.clone();
+        if url.query().is_some() {
+            safe.set_query(None);
+            for (key, value) in url.query_pairs() {
+                safe.query_pairs_mut()
+                    .append_pair(&key, if sensitive_key(&key) { "***" } else { &value });
+            }
+        }
+        Some(safe)
+    } else {
+        None
+    };
     for row in spec
         .query
         .iter()
         .filter(|row| row.enabled && !row.key.is_empty())
     {
-        url.query_pairs_mut().append_pair(
-            &resolver.expand(&row.key)?.0,
-            &resolver.expand(&row.value)?.0,
-        );
+        let (key, private_key) = resolver.expand_for_display(&row.key)?;
+        let (value, private_value) = resolver.expand_for_display(&row.value)?;
+        url.query_pairs_mut().append_pair(&key, &value);
+        if let Some(safe) = &mut display {
+            let masked = row.sensitive || private_key || private_value || sensitive_key(&key);
+            safe.query_pairs_mut().append_pair(
+                if private_key { "***" } else { &key },
+                if masked { "***" } else { &value },
+            );
+        }
     }
     let mut headers = HeaderMap::new();
     let mut owned = HeaderMap::new();
+    let mut private_names = Vec::new();
     for (target, rows) in [
         (
             &mut headers,
@@ -419,8 +480,12 @@ pub async fn prepare(
             return Err(AppError::invalid_argument("api:errors.limit"));
         }
         for row in rows.iter().filter(|row| row.enabled && !row.key.is_empty()) {
-            let name = header_name(&resolver.expand(&row.key)?.0)?;
-            let (value, sensitive) = resolver.expand(&row.value)?;
+            let (key, private_key) = resolver.expand_for_display(&row.key)?;
+            let name = header_name(&key)?;
+            if private_key {
+                private_names.push(name.clone());
+            }
+            let (value, sensitive) = resolver.expand_for_display(&row.value)?;
             target.append(
                 name.clone(),
                 header_value(
@@ -454,13 +519,20 @@ pub async fn prepare(
             return Err(AppError::invalid_argument("api:errors.oauthExpired"));
         }
         let secret = credential_value(&resolver, &auth.reference)?;
-        let key = resolver.expand(&auth.key)?.0;
+        let (key, private_key) = resolver.expand_for_display(&auth.key)?;
         match auth.kind {
             AuthKind::Query if !key.is_empty() => {
                 url.query_pairs_mut().append_pair(&key, &secret);
+                if let Some(safe) = &mut display {
+                    safe.query_pairs_mut()
+                        .append_pair(if private_key { "***" } else { &key }, "***");
+                }
             }
             AuthKind::Header => {
                 let name = header_name(&key)?;
+                if private_key {
+                    private_names.push(name.clone());
+                }
                 authentication = Some(name.clone());
                 headers.insert(name, header_value(&secret, true)?);
             }
@@ -495,6 +567,17 @@ pub async fn prepare(
             || authentication
                 .as_ref()
                 .is_some_and(|key| key.as_str() == header.name);
+        if private_names
+            .iter()
+            .any(|name| name.as_str() == header.name)
+        {
+            header.name = "***".into();
+            header.value.clear();
+            header.masked = true;
+        }
+    }
+    if let Some(preview) = preview {
+        preview.address = display.map(String::from);
     }
     Ok((request, view))
 }

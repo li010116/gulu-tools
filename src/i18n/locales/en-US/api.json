@@ -364,6 +364,20 @@
   "restoreSplit": "Restore split view",
   "previousResponse": "Previous response",
   "compare": "Compare",
+  "preflight": {
+    "title": "Preview request",
+    "local": "Checked locally without sending",
+    "fix": "Fix the variable references to preview this request.",
+    "hidden": "Address hidden because it contains a sensitive variable",
+    "used": "Variables used",
+    "overrides": "Overrides {{sources}}",
+    "missing": "Undefined",
+    "cycle": "Circular reference",
+    "empty": "Empty value",
+    "limit": "Reference limit exceeded",
+    "edit": "Edit",
+    "add": "Add to request"
+  },
   "past": {
     "filters": "Filter history",
     "manage": "History actions",

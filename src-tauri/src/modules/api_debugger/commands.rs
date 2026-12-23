@@ -10,7 +10,7 @@ use tokio::sync::oneshot;
 use super::cookies::{CookieInfo, CookieKey};
 use super::http;
 use super::models::{
-    Attachment, Execution, Header, HistoryItem, HistoryQuery, Preferences, Response, Workspace,
+    Attachment, Execution, HistoryItem, HistoryQuery, Preferences, Response, Workspace,
 };
 use super::oauth::{self, OAuthConfig, OAuthResult};
 use super::runner::{self, RunOptions, RunSnapshot, Runner};
@@ -390,27 +390,15 @@ fn read_import_file(path: &std::path::Path) -> AppResult<String> {
 }
 
 #[tauri::command]
-pub async fn api_request_headers(
+pub async fn api_preview_request(
     window: WebviewWindow,
     state: State<'_, ApiDebuggerState>,
     execution: Execution,
-) -> AppResult<Vec<Header>> {
+) -> AppResult<http::RequestPreview> {
     main_only(&window)?;
     let files = lock(&state.runtime)?.uploads.clone();
     let client = http::make_client(0, None, None)?;
-    let (request, mut headers) = http::prepare(&client, &execution, &files).await?;
-    use reqwest::cookie::CookieStore;
-    if !request.headers().contains_key(reqwest::header::COOKIE)
-        && state.cookies.cookies(request.url()).is_some()
-    {
-        headers.push(Header {
-            name: "cookie".into(),
-            value: String::new(),
-            generated: true,
-            masked: true,
-        });
-    }
-    Ok(headers)
+    http::preview(&client, &execution, &files, &state.cookies).await
 }
 
 #[tauri::command]

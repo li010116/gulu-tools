@@ -17,6 +17,7 @@ import {
   Play,
   Pencil,
   Ellipsis,
+  Eye,
   FilePlus2,
   PanelLeft,
   Pin,
@@ -46,7 +47,7 @@ import {
 import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
 import {
   apiDebugger,
-  type ApiField,
+  type ApiExecution,
   type ApiHeader,
   type ApiRequest,
   type ApiTab,
@@ -62,6 +63,8 @@ import { OAuthEditor } from './OAuthEditor';
 import { RequestAssertions } from './RequestAssertions';
 import { ApiSelect, AuthEditor, FieldEditor } from './RequestFields';
 import { RequestBody } from './RequestBody';
+import { RequestPreview } from './RequestPreview';
+import { variableBindings, type ReferenceInfo } from './requestVariables';
 import { HeaderTable, ResponseViewer } from './ResponseViewer';
 import {
   ContextMenu,
@@ -79,6 +82,8 @@ import {
   requestLabel,
   METHODS,
   moveItem,
+  newField,
+  sensitiveKey,
   newRequest,
   requestAddress,
   updateAddress,
@@ -108,8 +113,6 @@ const SECTIONS = [
   'options',
   'assertions',
 ] as const;
-type VariableScope =
-  'global' | 'workspace' | 'collection' | 'environment' | 'request' | 'temporary';
 
 function ImportDialog({ close, data }: { close: () => void; data: ApiWorkspace }) {
   const { t } = useTranslation('api');
@@ -458,6 +461,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   const setSection = (value: string) =>
     useApiWorkspace.setState((state) => ({ sections: { ...state.sections, [tab.id]: value } }));
   const [address, setAddress] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ApiExecution>();
   const [headers, setHeaders] = useState<ApiHeader[]>();
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -481,21 +485,27 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
     edit(tab.id, { ...request, ...value });
   };
   const execution = makeExecution(useApiWorkspace.getState(), tab.id);
-  const layers: [VariableScope, ApiField[]][] = execution
-    ? [
-        ['global', execution.global],
-        ['workspace', execution.workspace],
-        ['collection', execution.collection?.variables ?? []],
-        ['environment', execution.environment],
-        ['request', request.variables],
-        ['temporary', execution.temporary],
-      ]
-    : [];
-  const variables = new Map<string, { scope: VariableScope; row: ApiField }>();
-  for (const [scope, rows] of layers)
-    for (const row of rows) if (row.enabled && row.key) variables.set(row.key, { scope, row });
+  const variables = variableBindings(execution);
   const variableKeys = [...variables.keys()];
   const secrets = variableKeys.filter((key) => variables.get(key)?.row.sensitive);
+  const previewable = !websocket && !request.grpc;
+  const editVariable = (name: string, { binding, masked }: ReferenceInfo) => {
+    const scope = binding?.scope === 'temporary' ? 'temporary' : 'request';
+    const index = binding?.index ?? request.variables.length;
+    if (!binding) {
+      const auth = request.auth.kind === 'inherit' ? execution?.collection?.auth : request.auth;
+      const sensitive = masked || auth?.reference.slice(2, -2).trim() === name;
+      patch({ variables: [...request.variables, { ...newField(name), sensitive }] });
+    }
+    setPreview(undefined);
+    setSection('variables');
+    requestAnimationFrame(() => {
+      const cell = document
+        .getElementById(sectionId + '-' + scope)
+        ?.querySelector<HTMLElement>(`[data-row="${index}"] [data-column="value"]`);
+      cell?.focus();
+    });
+  };
 
   const historyVersion = useApiWorkspace((state) => state.historyVersion);
   useEffect(() => {
@@ -627,6 +637,19 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
               <option key={url} value={url} />
             ))}
           </datalist>
+          {previewable && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="my-auto me-1"
+              aria-label={t('preflight.title')}
+              title={t('preflight.title')}
+              disabled={!request.url.trim()}
+              onClick={() => setPreview(execution)}
+            >
+              <Icon icon={Eye} />
+            </Button>
+          )}
         </div>
         {websocket ? (
           <Button
@@ -708,11 +731,12 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 onClick={() => {
                   const execution = makeExecution(useApiWorkspace.getState(), tab.id);
                   if (!execution) return;
+                  if (previewable) return setPreview(execution);
                   setChecking(true);
                   setError(undefined);
                   void apiDebugger
-                    .headers(execution)
-                    .then(setHeaders, setError)
+                    .preview(execution)
+                    .then((result) => setHeaders(result.headers), setError)
                     .finally(() => setChecking(false));
                 }}
               >
@@ -773,6 +797,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
             <>
               <p className="text-muted-foreground">{t('precedence')}</p>
               <FieldEditor
+                id={sectionId + '-request'}
                 title={t('scope.request')}
                 variables
                 rows={request.variables}
@@ -780,6 +805,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 suggestions={variableKeys}
               />
               <FieldEditor
+                id={sectionId + '-temporary'}
                 title={t('scope.temporary')}
                 variables
                 rows={temporary ?? []}
@@ -796,7 +822,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                     <dt className="truncate font-mono">{key}</dt>
                     <dd className="text-muted-foreground">{t(`scope.${scope}`)}</dd>
                     <dd className="truncate font-mono">
-                      {row.sensitive ? t('masked') : row.value}
+                      {row.sensitive || sensitiveKey(key) ? t('masked') : row.value}
                     </dd>
                   </div>
                 ))}
@@ -851,6 +877,13 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
           )}
         </div>
       </Tabs>
+      {preview && (
+        <RequestPreview
+          execution={preview}
+          close={() => setPreview(undefined)}
+          editVariable={editVariable}
+        />
+      )}
     </section>
   );
 }

@@ -363,6 +363,20 @@
   "restoreSplit": "還原分割畫面",
   "previousResponse": "上次回應",
   "compare": "比較",
+  "preflight": {
+    "title": "預覽請求",
+    "local": "僅在本機檢查，尚未傳送請求",
+    "fix": "請先修正變數參照，再預覽請求。",
+    "hidden": "網址含有敏感變數，已隱藏",
+    "used": "本次使用的變數",
+    "overrides": "覆寫了{{sources}}",
+    "missing": "未定義",
+    "cycle": "循環參照",
+    "empty": "值為空白",
+    "limit": "參照超出限制",
+    "edit": "編輯",
+    "add": "新增至請求"
+  },
   "past": {
     "filters": "篩選歷程",
     "manage": "歷程操作",

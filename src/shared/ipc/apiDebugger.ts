@@ -304,8 +304,11 @@ export const apiDebugger = {
     ),
   cancel: (id: string) => invokeIpc<void, { id: string }>('api_cancel', { id }),
   progress: (id: string) => invokeIpc<ApiResponse | null, { id: string }>('api_progress', { id }),
-  headers: (execution: ApiExecution) =>
-    invokeIpc<ApiHeader[], { execution: ApiExecution }>('api_request_headers', { execution }),
+  preview: (execution: ApiExecution) =>
+    invokeIpc<{ address: string | null; headers: ApiHeader[] }, { execution: ApiExecution }>(
+      'api_preview_request',
+      { execution },
+    ),
   read: (id: string, offset: number, count: number) =>
     invokeIpc<string, { id: string; offset: number; count: number }>('api_read_response', {
       id,

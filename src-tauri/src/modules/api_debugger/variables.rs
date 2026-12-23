@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::json;
 
-use super::models::{Execution, Field};
+use super::models::{BodyKind, Execution, Field};
 use crate::core::error::{AppError, AppResult, ErrorCode};
 
 pub fn valid_id(id: &str) -> bool {
@@ -66,8 +66,23 @@ pub fn is_reference(value: &str) -> bool {
         .is_some_and(|key| !key.trim().is_empty() && !key.contains(['{', '}']))
 }
 
+fn next_reference(input: &str) -> Option<(&str, &str, &str)> {
+    let mut offset = 0;
+    while let Some(start) = input[offset..].find("{{") {
+        offset += start + 2;
+        let end = offset + input[offset..].find("}}")?;
+        let key = input[offset..end].trim();
+        // Adjacent braces are legal in JSON and GraphQL.
+        if !key.is_empty() && !key.contains(['{', '}', '"', ':', '\n', '\r']) {
+            return Some((&input[..offset - 2], key, &input[end + 2..]));
+        }
+    }
+    None
+}
+
 pub struct Resolver<'a> {
     fields: HashMap<&'a str, &'a Field>,
+    private_fields: HashSet<&'a str>,
 }
 
 impl<'a> Resolver<'a> {
@@ -92,11 +107,48 @@ impl<'a> Resolver<'a> {
                     .map(|row| (row.key.as_str(), row)),
             );
         }
-        Self { fields }
+        Self {
+            fields,
+            private_fields: HashSet::new(),
+        }
+    }
+
+    // Discover aliases before rendering any field, regardless of the order in the request.
+    // This pass only inspects references and never reads stored credentials.
+    pub fn for_http(exec: &'a Execution) -> Self {
+        let mut resolver = Self::new(exec);
+        let spec = &exec.request;
+        let inherited = exec.collection.iter().flat_map(|c| &c.headers);
+        let form = matches!(spec.body.kind, BodyKind::Form | BodyKind::Multipart);
+        let mut pending: Vec<_> = inherited
+            .chain(&spec.headers)
+            .chain(&spec.query)
+            .chain(spec.body.fields.iter().filter(|_| form))
+            .filter(|row| {
+                row.enabled && !row.key.is_empty() && (row.sensitive || sensitive_key(&row.key))
+            })
+            .map(|row| row.value.as_str())
+            .collect();
+        while let Some(mut input) = pending.pop() {
+            while let Some((_, key, rest)) = next_reference(input) {
+                input = rest;
+                if let Some(row) = resolver.fields.get(key) {
+                    if !row.sensitive && resolver.private_fields.insert(key) {
+                        pending.push(&row.value);
+                    }
+                }
+            }
+        }
+        resolver
     }
 
     pub fn expand(&self, input: &str) -> AppResult<(String, bool)> {
-        self.expand_inner(input, &mut HashSet::new(), &mut 0)
+        self.expand_inner(input, &mut HashSet::new(), &mut 0, false)
+    }
+
+    // A sensitive name also masks the display, but cannot satisfy credential authentication.
+    pub fn expand_for_display(&self, input: &str) -> AppResult<(String, bool)> {
+        self.expand_inner(input, &mut HashSet::new(), &mut 0, true)
     }
 
     fn expand_inner(
@@ -104,22 +156,13 @@ impl<'a> Resolver<'a> {
         mut input: &str,
         visiting: &mut HashSet<String>,
         expansions: &mut usize,
+        for_display: bool,
     ) -> AppResult<(String, bool)> {
         let mut output = String::new();
         let mut sensitive = false;
-        while let Some(start) = input.find("{{") {
-            let Some(end) = input[start + 2..].find("}}") else {
-                break;
-            };
-            let key = input[start + 2..start + 2 + end].trim();
-            // Adjacent braces are legal in JSON and GraphQL.
-            if key.contains(['{', '}', '"', ':', '\n', '\r']) || key.is_empty() {
-                output.push_str(&input[..start + 2]);
-                input = &input[start + 2..];
-                continue;
-            }
-            output.push_str(&input[..start]);
-            input = &input[start + end + 4..];
+        while let Some((prefix, key, rest)) = next_reference(input) {
+            output.push_str(prefix);
+            input = rest;
             *expansions += 1;
             if *expansions > 1024 || visiting.len() > 32 || output.len() > 2 * 1024 * 1024 {
                 return Err(AppError::invalid_argument("api:errors.limit"));
@@ -134,11 +177,12 @@ impl<'a> Resolver<'a> {
             let (value, secret) = if row.sensitive {
                 (read_secret(&row.value)?, true)
             } else {
-                self.expand_inner(&row.value, visiting, expansions)?
+                self.expand_inner(&row.value, visiting, expansions, for_display)?
             };
             visiting.remove(key);
             output.push_str(&value);
-            sensitive |= secret;
+            sensitive |= secret
+                || (for_display && (sensitive_key(key) || self.private_fields.contains(key)));
         }
         output.push_str(input);
         if output.len() > 2 * 1024 * 1024 {

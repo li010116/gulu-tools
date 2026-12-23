@@ -363,6 +363,20 @@
   "restoreSplit": "恢复分屏",
   "previousResponse": "上次响应",
   "compare": "对比",
+  "preflight": {
+    "title": "预览请求",
+    "local": "仅在本机检查，未发送请求",
+    "fix": "请先修复变量引用，再预览请求。",
+    "hidden": "地址包含敏感变量，已隐藏",
+    "used": "本次使用的变量",
+    "overrides": "覆盖了{{sources}}",
+    "missing": "未定义",
+    "cycle": "循环引用",
+    "empty": "值为空",
+    "limit": "引用超出限制",
+    "edit": "编辑",
+    "add": "添加到请求"
+  },
   "past": {
     "filters": "筛选历史",
     "manage": "历史操作",

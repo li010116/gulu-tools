@@ -694,7 +694,7 @@ pub fn run() {
             crate::modules::api_debugger::commands::api_dropped_import,
             crate::modules::api_debugger::commands::api_yaml_to_json,
             crate::modules::api_debugger::commands::api_file_text,
-            crate::modules::api_debugger::commands::api_request_headers,
+            crate::modules::api_debugger::commands::api_preview_request,
             crate::modules::api_debugger::commands::api_send,
             crate::modules::api_debugger::commands::api_cancel,
             crate::modules::api_debugger::commands::api_grpc_methods,

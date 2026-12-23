@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyBulk, bulkText, pasteCells } from '@/modules/api-debugger/fieldRows';
 import { useApiWorkspace } from '@/modules/api-debugger/useApiWorkspace';
-import { apiDebugger, type ApiResponse } from '@/shared/ipc/apiDebugger';
+import { inspectVariables, variableBindings } from '@/modules/api-debugger/requestVariables';
+import { apiDebugger, type ApiExecution, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import { readCurl, readImport, writeCurl } from '@/modules/api-debugger/interchange';
 import { formatJsonText } from '@/modules/api-debugger/jsonText';
 import {
@@ -14,6 +15,7 @@ import {
 } from '@/modules/api-debugger/responseText';
 import {
   newField,
+  newCollection,
   emptyWorkspace,
   updateSavedRequest,
   newRequest,
@@ -23,6 +25,89 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API request preview', () => {
+  function example(): ApiExecution {
+    return {
+      request: {
+        ...newRequest(),
+        url: '{{base}}/users/{{id}}',
+        variables: [newField('id', 'request')],
+      },
+      collection: { ...newCollection(), variables: [newField('id', 'collection')] },
+      global: [newField('base', 'https://example.com'), newField('id', 'global')],
+      workspace: [newField('id', 'workspace')],
+      environment: [newField('id', 'environment')],
+      temporary: [newField('id', 'temporary'), { ...newField('id', 'ignored'), enabled: false }],
+      environmentName: 'Local',
+    };
+  }
+  it('reports active scopes and hidden layers in the native resolver order', () => {
+    const execution = example();
+    expect(variableBindings(execution).get('id')).toMatchObject({
+      scope: 'temporary',
+      index: 0,
+      row: { value: 'temporary' },
+      overrides: ['global', 'workspace', 'collection', 'environment', 'request'],
+    });
+    execution.temporary = [];
+    expect(inspectVariables(execution).get('id')?.binding?.scope).toBe('request');
+  });
+  it('finds nested cycles, empty and missing variables without parsing disabled fields', () => {
+    const execution = example();
+    execution.environment.push(
+      newField('base', '{{host}}'),
+      newField('host', '{{base}}'),
+      newField('blank', ''),
+    );
+    execution.request.query = [
+      newField('q', '{{blank}}'),
+      { ...newField('debug', '{{ignored}}'), enabled: false },
+    ];
+    execution.request.body = {
+      ...execution.request.body,
+      kind: 'graphql',
+      text: 'query { users { id }}',
+      variables: '{"id":"{{ unknown }}"}',
+    };
+    const vars = inspectVariables(execution);
+    expect(vars.get('host')?.issue).toBe('cycle');
+    expect(vars.get('base')?.issue).toBe('cycle');
+    expect(vars.get('blank')?.issue).toBe('empty');
+    expect(vars.get('unknown')?.issue).toBe('missing');
+    expect(vars.has('ignored')).toBe(false);
+    expect(vars.size).toBe(5);
+  });
+  it('masks nested references from credential fields even when an alias was visited first', () => {
+    const execution = example();
+    execution.request.variables.push(
+      newField('alias', '{{token}}:{{nested}}'),
+      newField('token', 'private-prefix'),
+      newField('nested', 'private'),
+    );
+    execution.request.query = [newField('q', '{{alias}}')];
+    execution.request.headers = [newField('Authorization', 'Bearer {{alias}}')];
+    const vars = inspectVariables(execution);
+    expect(vars.get('alias')?.masked).toBe(true);
+    expect(vars.get('nested')?.masked).toBe(true);
+    expect(vars.get('base')?.masked).toBe(false);
+  });
+  it('only checks active collection authentication and active body fields', () => {
+    const execution = example();
+    execution.request.auth.kind = 'inherit';
+    execution.collection!.auth = {
+      ...execution.request.auth,
+      kind: 'bearer',
+      reference: '{{session}}',
+    };
+    execution.request.body.text = '{{staleBody}}';
+    const vars = inspectVariables(execution);
+    expect(vars.get('session')).toMatchObject({ issue: 'missing', masked: true });
+    expect(vars.has('staleBody')).toBe(false);
+    execution.request.auth.kind = 'none';
+    expect(inspectVariables(execution).has('session')).toBe(false);
+  });
+});
 
 describe('API response pages', () => {
   afterEach(() => {
