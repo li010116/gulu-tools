@@ -432,5 +432,6 @@
     "move": "移動 {{amount}} 個請求"
   },
   "checkTarget": "檢查{{target}}",
-  "requestCancelled": "已取消請求"
+  "requestCancelled": "已取消請求",
+  "reportTiming": "已計時 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}"
 }

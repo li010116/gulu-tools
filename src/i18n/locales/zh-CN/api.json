@@ -432,5 +432,6 @@
     "move": "移动 {{amount}} 个请求"
   },
   "checkTarget": "检查{{target}}",
-  "requestCancelled": "已取消请求"
+  "requestCancelled": "已取消请求",
+  "reportTiming": "已计时 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}"
 }

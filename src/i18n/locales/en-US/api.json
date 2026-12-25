@@ -433,5 +433,6 @@
     "move": "Move {{amount}} requests"
   },
   "checkTarget": "Check {{target}}",
-  "requestCancelled": "Request cancelled"
+  "requestCancelled": "Request cancelled",
+  "reportTiming": "Timed requests {{measured}} · Average {{average}} · Slowest {{slowest}}"
 }

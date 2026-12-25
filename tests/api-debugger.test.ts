@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyBulk, bulkText, pasteCells } from '@/modules/api-debugger/fieldRows';
 import { useApiWorkspace } from '@/modules/api-debugger/useApiWorkspace';
+import { runReport } from '@/modules/api-debugger/runReport';
 import {
   inspectVariables,
   variableBindings,
@@ -31,6 +32,68 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API runner reporting', () => {
+  it('separates unfinished steps from failures, counts only measured durations and omits assertion values', () => {
+    const step = {
+      id: 'one',
+      name: 'users',
+      method: 'GET',
+      elapsedMs: 0,
+      passed: true,
+      status: 200,
+      errorKey: null,
+      checks: [],
+    };
+    const report = runReport({
+      status: 'cancelled',
+      total: 5,
+      steps: [
+        step,
+        {
+          ...step,
+          id: 'two',
+          elapsedMs: 12.5,
+          passed: false,
+          checks: [
+            {
+              index: 0,
+              kind: 'status',
+              passed: false,
+              expected: 'private-expected',
+              actual: 'private-actual',
+            },
+          ],
+        },
+        {
+          ...step,
+          id: 'three',
+          elapsedMs: null,
+          passed: false,
+          status: null,
+          errorKey: 'api:errors.dns',
+        },
+      ],
+    });
+    expect(report.summary).toEqual({
+      completed: 3,
+      remaining: 2,
+      passed: 1,
+      failed: 2,
+      checks: 1,
+      checksPassed: 0,
+      measured: 2,
+      averageMs: 6.25,
+      slowestMs: 12.5,
+    });
+    expect(JSON.stringify(report)).not.toContain('private');
+    expect(report.steps[1]?.checks).toEqual([{ index: 0, kind: 'status', passed: false }]);
+    expect(runReport({ status: 'running', total: 1, steps: [] }).summary).toMatchObject({
+      averageMs: null,
+      slowestMs: null,
+    });
+  });
+});
 
 describe('OpenAPI document examples', () => {
   it('imports local references, overrides path parameters and keeps falsy examples', () => {

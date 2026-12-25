@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Play } from 'lucide-react';
-import { Icon } from '@/components/icons';
+import { Icon, StatusIcon } from '@/components/icons';
+import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogPopup,
+  DialogPanel,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -17,6 +19,9 @@ import { translateDynamicKey } from '@/i18n';
 import { ApiSelect } from './RequestFields';
 import { AssertionResults } from './RequestAssertions';
 import { moveItem } from './requestModel';
+import { runReport, summarizeRun } from './runReport';
+import { formatNumber, formatRequestDuration } from '@/i18n/formatters';
+import { useLocaleStore } from '@/stores';
 
 export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: () => void }) {
   const { t } = useTranslation('api');
@@ -29,6 +34,9 @@ export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [run, setRun] = useState<ApiRunSnapshot | null>();
+  const locale = useLocaleStore((state) => state.formattingLocale);
+  const [failuresOnly, setFailuresOnly] = useState(false);
+  const summary = run && summarizeRun(run);
   const [generation, setGeneration] = useState(0);
   const active = run && ['running', 'paused', 'cancelling'].includes(run.status);
   useEffect(() => {
@@ -65,6 +73,7 @@ export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: (
     return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
   });
   const start = () => {
+    setFailuresOnly(false);
     const selectedEnvironment = data.environments.find((item) => item.id === environment);
     const executions = selected.flatMap((id) => {
       const item = eligible.find((item) => item.id === id);
@@ -91,14 +100,9 @@ export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: (
   };
   const exportReport = () => {
     if (!run) return;
-    const report = {
-      ...run,
-      steps: run.steps.map(({ checks, ...step }) => ({
-        ...step,
-        checks: checks.map(({ index, kind, passed }) => ({ index, kind, passed })),
-      })),
-    };
-    void apiDebugger.file(t('exportReport'), JSON.stringify(report, null, 2)).catch(setError);
+    void apiDebugger
+      .file(t('exportReport'), JSON.stringify(runReport(run), null, 2))
+      .catch(setError);
   };
   return (
     <Dialog
@@ -111,7 +115,7 @@ export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: (
         <DialogHeader>
           <DialogTitle>{t('runner')}</DialogTitle>
         </DialogHeader>
-        <div className="max-h-[65vh] space-y-3 overflow-auto">
+        <DialogPanel className="space-y-(--dt-space-panel)">
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="grid gap-1">
               {t('collection')}
@@ -230,34 +234,82 @@ export function CollectionRunner({ data, close }: { data: ApiWorkspace; close: (
             )}
           </div>
           {error !== undefined && <ErrorState error={error} />}
-          {run && (
+          {run && summary && (
             <>
-              <p role="status" className="tabular-nums">
-                {t(`runnerStatus.${run.status}`)} · {run.steps.length}/{run.total}
+              <p
+                role="status"
+                className="flex items-center justify-between border-t pt-3 font-medium tabular-nums"
+              >
+                {t(`runnerStatus.${run.status}`)}
+                <span>
+                  {formatNumber(summary.completed, locale)}/{formatNumber(run.total, locale)}
+                </span>
               </p>
-              <progress
-                className="w-full accent-primary"
-                value={run.steps.length}
-                max={run.total}
-                aria-label={t('runner')}
-              />
-              {run.steps.map((step, index) => (
-                <details key={step.id} className="border-b py-1">
-                  <summary className="cursor-pointer">
-                    {index + 1}. {step.method} {step.name || t('untitled')} ·{' '}
-                    {step.status ?? t('unavailable')} · {t(step.passed ? 'passed' : 'failed')}
-                  </summary>
-                  {step.errorKey && (
-                    <p className="text-destructive-foreground">
-                      {translateDynamicKey(step.errorKey)}
-                    </p>
-                  )}
-                  <AssertionResults checks={step.checks} />
-                </details>
-              ))}
+              <Progress value={run.steps.length} max={run.total} aria-label={t('runner')} />
+              <div className="flex flex-wrap items-center gap-2 text-(--dt-font-size-caption) tabular-nums">
+                <span className="flex items-center gap-1">
+                  <StatusIcon status="success" size={14} />
+                  {t('passed')} {formatNumber(summary.passed, locale)}
+                </span>
+                <span className="flex items-center gap-1">
+                  <StatusIcon status="error" size={14} />
+                  {t('failed')} {formatNumber(summary.failed, locale)}
+                </span>
+                {summary.checks > 0 && (
+                  <span>
+                    {t('checksSummary', {
+                      passed: formatNumber(summary.checksPassed, locale),
+                      total: formatNumber(summary.checks, locale),
+                    })}
+                  </span>
+                )}
+                <label className="ms-auto flex min-h-(--dt-control-h-sm) items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={failuresOnly}
+                    onChange={(e) => setFailuresOnly(e.target.checked)}
+                  />
+                  {t('past.failures')}
+                </label>
+              </div>
+              {summary.averageMs !== null && summary.slowestMs !== null && (
+                <p className="text-muted-foreground tabular-nums">
+                  {t('reportTiming', {
+                    measured: formatNumber(summary.measured, locale),
+                    average: formatRequestDuration(summary.averageMs, locale),
+                    slowest: formatRequestDuration(summary.slowestMs, locale),
+                  })}
+                </p>
+              )}
+              {failuresOnly && !summary.failed && (
+                <p className="text-muted-foreground">{t('noMatches')}</p>
+              )}
+              {run.steps.map((step, index) =>
+                failuresOnly && step.passed ? null : (
+                  <details key={step.id} className="border-b py-1">
+                    <summary className="cursor-pointer break-words rounded-sm p-1 tabular-nums hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+                      {formatNumber(index + 1, locale)}.{' '}
+                      <b className="api-method" data-method={step.method}>
+                        {step.method}
+                      </b>{' '}
+                      {step.name || t('untitled')} · {step.status ?? t('unavailable')} ·{' '}
+                      {t(step.passed ? 'passed' : 'failed')}
+                      {step.elapsedMs !== null && (
+                        <> · {formatRequestDuration(step.elapsedMs, locale)}</>
+                      )}
+                    </summary>
+                    {step.errorKey && (
+                      <p className="text-destructive-foreground">
+                        {translateDynamicKey(step.errorKey)}
+                      </p>
+                    )}
+                    <AssertionResults checks={step.checks} />
+                  </details>
+                ),
+              )}
             </>
           )}
-        </div>
+        </DialogPanel>
         <DialogFooter>
           {run && (
             <Button size="sm" variant="ghost" onClick={exportReport}>
