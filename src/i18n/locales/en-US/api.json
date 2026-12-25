@@ -98,7 +98,9 @@
     "sending": "Request upload",
     "responseHeaders": "Response headers received",
     "downloadTime": "Download",
-    "total": "Total"
+    "total": "Total",
+    "setup": "Connection setup",
+    "exchange": "Send and await headers"
   },
   "sending": "Request in progress",
   "cancel": "Cancel",
@@ -434,5 +436,24 @@
   },
   "checkTarget": "Check {{target}}",
   "requestCancelled": "Request cancelled",
-  "reportTiming": "Timed requests {{measured}} · Average {{average}} · Slowest {{slowest}}"
+  "reportTiming": "Timed requests {{measured}} · Average {{average}} · Slowest {{slowest}}",
+  "timeline": {
+    "kind": {
+      "fresh": "New connection",
+      "proxy": "Proxy connection",
+      "reused": "Reused connection",
+      "redirected": "Redirected",
+      "unavailable": "Connection details unavailable"
+    },
+    "skipped": "Skipped",
+    "offset": "Started at {{value}}",
+    "lessThan": "Under {{value}}",
+    "hint": {
+      "fresh": "Setup includes the indented phases. TLS runs from TCP connection until the secure transport is ready. Sending and waiting for headers are timed together.",
+      "proxy": "Setup includes proxy negotiation and handshakes. Individual connection phases for the origin are unavailable.",
+      "reused": "This request used an existing connection. DNS, TCP and TLS timings are not counted again.",
+      "redirected": "Time to headers includes redirects. Individual connections are not shown.",
+      "unavailable": "Only time to headers and download duration are available."
+    }
+  }
 }

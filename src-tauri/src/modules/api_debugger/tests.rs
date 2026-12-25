@@ -16,6 +16,7 @@ use super::{
     http,
     models::{Execution, Field, HistoryItem, HistoryQuery, Preferences, Request, Tab, Workspace},
     storage,
+    timing::ConnectionTiming,
     variables::Resolver,
 };
 use crate::core::error::{AppError, AppResult};
@@ -318,6 +319,126 @@ async fn preview_resolves_the_destination_but_never_sends_or_returns_sensitive_f
 }
 
 #[tokio::test]
+async fn http_proxy_reports_only_aggregate_connection_setup() -> AppResult<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(http::file_error)?;
+    let proxy = listener.local_addr().map_err(http::file_error)?;
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await?;
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n") && request.len() < 16384 {
+            request.push(socket.read_u8().await?);
+        }
+        socket
+            .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+            .await?;
+        Ok::<_, std::io::Error>(request)
+    });
+    let mut exec = Execution::default();
+    exec.request.url = "http://example.invalid/test".into();
+    exec.request.network.proxy = "custom".into();
+    exec.request.network.proxy_url = format!("http://{proxy}");
+    let files = Default::default();
+    let client = http::make_client(0, None, Some((&exec, &files)))?;
+    let (request, headers) = http::prepare(&client, &exec, &files).await?;
+    let info = http::send(
+        client,
+        request,
+        headers,
+        "proxy".into(),
+        tempfile::tempfile().map_err(http::file_error)?,
+        Arc::new(Mutex::new(None)),
+    )
+    .await?;
+    assert_eq!(info.status, 204);
+    assert!(matches!(info.connection, ConnectionTiming::Proxy { .. }));
+    let bytes = server
+        .await
+        .map_err(|_| AppError::internal())?
+        .map_err(http::file_error)?;
+    assert!(bytes.starts_with(b"GET http://example.invalid/test HTTP/1.1"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn http_timing_distinguishes_dns_keep_alive_and_redirects() -> AppResult<()> {
+    let listener = TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(http::file_error)?;
+    let port = listener.local_addr().map_err(http::file_error)?.port();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await?;
+        for round in 0..4 {
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") && request.len() < 16384 {
+                request.push(socket.read_u8().await?);
+            }
+            if round == 2 {
+                socket
+                    .write_all(
+                        b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 0\r\n\r\n",
+                    )
+                    .await?;
+            } else {
+                socket
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n")
+                    .await?;
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                socket.write_all(b"ok").await?;
+            }
+        }
+        Ok::<_, std::io::Error>(())
+    });
+    let mut exec = Execution::default();
+    exec.request.url = format!("http://localhost:{port}/");
+    exec.request.timeout_ms = 4000;
+    exec.request.network.proxy = "direct".into();
+    let files = Default::default();
+    let client = http::make_client(1, None, Some((&exec, &files)))?;
+    for round in 0..3 {
+        let (request, headers) = http::prepare(&client, &exec, &files).await?;
+        let info = http::send(
+            client.clone(),
+            request,
+            headers,
+            format!("timing-{round}"),
+            tempfile::tempfile().map_err(http::file_error)?,
+            Arc::new(Mutex::new(None)),
+        )
+        .await?;
+        assert_eq!(info.status, 200);
+        assert!(info.download_ms >= 10.0);
+        assert!((info.headers_ms + info.download_ms - info.total_ms).abs() < 0.001);
+        match (round, info.connection) {
+            (
+                0,
+                ConnectionTiming::Fresh {
+                    dns: Some(dns),
+                    tcp: Some(tcp),
+                    tls: None,
+                    setup,
+                },
+            ) => {
+                assert!(dns.offset_ms + dns.duration_ms <= tcp.offset_ms + 0.001);
+                assert!(tcp.duration_ms > 0.0);
+                assert!(
+                    tcp.offset_ms + tcp.duration_ms <= setup.offset_ms + setup.duration_ms + 0.001
+                );
+                assert!(setup.offset_ms + setup.duration_ms <= info.headers_ms + 0.001);
+            }
+            (1, ConnectionTiming::Reused) | (2, ConnectionTiming::Redirected) => {}
+            _ => panic!("unexpected connection timing on round {round}"),
+        }
+    }
+    server
+        .await
+        .map_err(|_| AppError::internal())?
+        .map_err(http::file_error)?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn http_loopback_streams_real_response_and_handles_cookies() -> AppResult<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0))
         .await
@@ -373,6 +494,15 @@ async fn http_loopback_streams_real_response_and_handles_cookies() -> AppResult<
     assert!(sent.contains("x-tenant: alpha\r\nx-tenant: beta"));
     assert_eq!(info.status, 200);
     assert_eq!(info.bytes, 11);
+    assert!(matches!(
+        info.connection,
+        ConnectionTiming::Fresh {
+            dns: None,
+            tcp: Some(_),
+            tls: None,
+            ..
+        }
+    ));
     assert!(info.total_ms >= info.headers_ms);
     assert!(info
         .headers

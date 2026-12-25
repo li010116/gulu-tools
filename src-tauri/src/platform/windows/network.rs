@@ -2,6 +2,46 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, UdpSocket};
 
 use serde::{Deserialize, Serialize};
 
+// native-tls wraps the Schannel io::Error and can hide its downcastable source.
+// The OS error suffix is stable even when Windows localizes the preceding message.
+#[cfg(target_os = "windows")]
+pub(crate) fn is_certificate_error(message: &str) -> bool {
+    use windows_sys::Win32::Foundation::{
+        CERT_E_EXPIRED, CERT_E_INVALID_NAME, CRYPT_E_REVOCATION_OFFLINE, CRYPT_E_REVOKED,
+        SEC_E_CERT_EXPIRED, SEC_E_CERT_UNKNOWN, SEC_E_CERT_WRONG_USAGE, SEC_E_UNTRUSTED_ROOT,
+        SEC_E_WRONG_PRINCIPAL,
+    };
+    let code = message
+        .strip_suffix(')')
+        .and_then(|text| text.rsplit_once("(os error "))
+        .and_then(|(_, number)| number.parse::<i32>().ok());
+    matches!(
+        code,
+        Some(
+            CERT_E_EXPIRED
+                ..=CERT_E_INVALID_NAME
+                    | CRYPT_E_REVOKED
+                    | CRYPT_E_REVOCATION_OFFLINE
+                    | SEC_E_UNTRUSTED_ROOT
+                    | SEC_E_CERT_EXPIRED
+                    | SEC_E_CERT_UNKNOWN
+                    | SEC_E_CERT_WRONG_USAGE
+                    | SEC_E_WRONG_PRINCIPAL
+        )
+    )
+}
+
+#[cfg(all(test, target_os = "windows"))]
+#[test]
+fn identifies_localized_schannel_certificate_errors() {
+    use windows_sys::Win32::Foundation::{CERT_E_UNTRUSTEDROOT, SEC_E_WRONG_PRINCIPAL};
+    for code in [CERT_E_UNTRUSTEDROOT, SEC_E_WRONG_PRINCIPAL] {
+        let error = std::io::Error::from_raw_os_error(code);
+        assert!(is_certificate_error(&error.to_string()));
+    }
+    assert!(!is_certificate_error("connection refused (os error 10061)"));
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TransportProtocol {

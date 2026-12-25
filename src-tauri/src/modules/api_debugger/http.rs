@@ -52,6 +52,11 @@ fn network_error(err: reqwest::Error) -> AppError {
                 }
             }
             let reason = cause.to_string().to_ascii_lowercase();
+            #[cfg(target_os = "windows")]
+            if crate::platform::windows::network::is_certificate_error(&reason) {
+                return AppError::new(ErrorCode::NetworkError)
+                    .with_message_key("api:errors.certificate");
+            }
             let recognized = if reason.contains("certificate") {
                 Some("api:errors.certificate")
             } else if reason.contains("dns") || reason.contains("lookup address information") {
@@ -99,6 +104,7 @@ pub fn make_client(
         {
             return attempt.error("redirect boundary");
         }
+        super::timing::redirected();
         attempt.follow()
     });
     let mut builder = Client::builder()
@@ -169,7 +175,10 @@ pub fn make_client(
             );
         }
     }
-    builder.build().map_err(network_error)
+    let proxy = network.map_or("system", |(exec, _)| exec.request.network.proxy.as_str());
+    super::timing::instrument(builder, proxy)
+        .build()
+        .map_err(network_error)
 }
 
 fn certificate_error(_: reqwest::Error) -> AppError {
@@ -591,8 +600,10 @@ pub async fn send(
     progress: Arc<Mutex<Option<Response>>>,
 ) -> AppResult<Response> {
     let start = Instant::now();
-    let mut reply = client.execute(request).await.map_err(network_error)?;
-    let headers_at = Instant::now();
+    let (mut reply, headers_at, connection) = super::timing::execute(&client, request, start)
+        .await
+        .map_err(network_error)?;
+    let headers_ms = headers_at.duration_since(start).as_secs_f64() * 1000.0;
     if reply
         .content_length()
         .is_some_and(|size| size > RESPONSE_LIMIT)
@@ -619,9 +630,10 @@ pub async fn send(
             .and_then(reqwest::tls::TlsInfo::peer_certificate)
             .map(|bytes| format!("{:x}", Sha256::digest(bytes))),
         received_at: now_ms(),
-        headers_ms: headers_at.duration_since(start).as_secs_f64() * 1000.0,
+        connection,
+        headers_ms,
         download_ms: 0.0,
-        total_ms: 0.0,
+        total_ms: headers_ms,
         headers: headers_view(reply.headers(), false),
         request_headers,
         content_type: reply
@@ -647,15 +659,15 @@ pub async fn send(
             || info.content_type.starts_with("text/event-stream")
         {
             file.flush().await.map_err(file_error)?;
-            info.download_ms = headers_at.elapsed().as_secs_f64() * 1000.0;
             info.total_ms = start.elapsed().as_secs_f64() * 1000.0;
+            info.download_ms = info.total_ms - headers_ms;
             *progress.lock().map_err(|_| AppError::internal())? = Some(info.clone());
             updated = Instant::now();
         }
     }
     file.flush().await.map_err(file_error)?;
-    info.download_ms = headers_at.elapsed().as_secs_f64() * 1000.0;
     info.total_ms = start.elapsed().as_secs_f64() * 1000.0;
+    info.download_ms = info.total_ms - headers_ms;
     *progress.lock().map_err(|_| AppError::internal())? = Some(info.clone());
     Ok(info)
 }

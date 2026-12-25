@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyBulk, bulkText, pasteCells } from '@/modules/api-debugger/fieldRows';
 import { useApiWorkspace } from '@/modules/api-debugger/useApiWorkspace';
 import { runReport } from '@/modules/api-debugger/runReport';
+import { timingRows } from '@/modules/api-debugger/timingRows';
 import {
   inspectVariables,
   variableBindings,
@@ -32,6 +33,43 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('API timing waterfall', () => {
+  const base = { url: 'https://localhost/', headersMs: 65, downloadMs: 35, totalMs: 100 };
+  const setup = { offsetMs: 1, durationMs: 24 };
+  it('keeps actual offsets, with the exchange starting at connection readiness', () => {
+    const dns = { offsetMs: 2, durationMs: 1 };
+    const tcp = { offsetMs: 4, durationMs: 8 };
+    const tls = { offsetMs: 12, durationMs: 13 };
+    const rows = timingRows({ ...base, connection: { kind: 'fresh', setup, dns, tcp, tls } });
+    expect(rows.map((row) => row.phase)).toEqual([
+      setup,
+      dns,
+      tcp,
+      tls,
+      { offsetMs: 25, durationMs: 40 },
+      { offsetMs: 65, durationMs: 35 },
+      { offsetMs: 0, durationMs: 100 },
+    ]);
+  });
+  it('distinguishes bypassed DNS and TLS from missing data', () => {
+    const rows = timingRows({
+      ...base,
+      url: 'http://[::1]:4400/',
+      connection: { kind: 'fresh', setup, dns: null, tcp: null, tls: null },
+    });
+    expect(rows.filter((row) => row.skipped).map((row) => row.name)).toEqual(['dns', 'tls']);
+    expect(rows.find((row) => row.name === 'tcp')?.phase).toBeNull();
+  });
+  it('avoids attributing connection work to pooled, redirected, or proxied requests', () => {
+    for (const kind of ['reused', 'redirected', 'unavailable'] as const) {
+      const rows = timingRows({ ...base, connection: { kind } });
+      expect(rows.map((row) => row.name)).toEqual(['responseHeaders', 'downloadTime', 'total']);
+    }
+    const proxy = timingRows({ ...base, connection: { kind: 'proxy', setup } });
+    expect(proxy.map((row) => row.name)).toEqual(['setup', 'exchange', 'downloadTime', 'total']);
+  });
+});
 
 describe('API runner reporting', () => {
   it('separates unfinished steps from failures, counts only measured durations and omits assertion values', () => {
@@ -501,6 +539,7 @@ describe('API workspace behavior', () => {
       remoteAddress: null,
       certificateSha256: null,
       receivedAt: 0,
+      connection: { kind: 'unavailable' },
       headersMs: 0,
       downloadMs: 0,
       totalMs: 0,

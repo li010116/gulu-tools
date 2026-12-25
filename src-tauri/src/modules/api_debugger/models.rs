@@ -287,6 +287,7 @@ pub struct Response {
     pub remote_address: Option<String>,
     pub certificate_sha256: Option<String>,
     pub received_at: i64,
+    pub connection: super::timing::ConnectionTiming,
     pub headers_ms: f64,
     pub download_ms: f64,
     pub total_ms: f64,

@@ -98,7 +98,9 @@
     "sending": "请求发送",
     "responseHeaders": "收到响应头",
     "downloadTime": "下载",
-    "total": "总耗时"
+    "total": "总耗时",
+    "setup": "建立连接",
+    "exchange": "发送及等待响应头"
   },
   "sending": "正在发送请求",
   "cancel": "取消",
@@ -433,5 +435,24 @@
   },
   "checkTarget": "检查{{target}}",
   "requestCancelled": "已取消请求",
-  "reportTiming": "已计时 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}"
+  "reportTiming": "已计时 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}",
+  "timeline": {
+    "kind": {
+      "fresh": "新建连接",
+      "proxy": "代理连接",
+      "reused": "复用连接",
+      "redirected": "已重定向",
+      "unavailable": "连接详情不可用"
+    },
+    "skipped": "未发生",
+    "offset": "开始于 {{value}}",
+    "lessThan": "小于 {{value}}",
+    "hint": {
+      "fresh": "连接耗时包含下方缩进的阶段。TLS 从 TCP 建立计至加密连接就绪。发送和等待响应头合并计时。",
+      "proxy": "代理协商与握手合并计入连接耗时，无法单独测量目标服务器的连接阶段。",
+      "reused": "本次请求使用已有连接，未重复计入 DNS、TCP 和 TLS 耗时。",
+      "redirected": "响应头耗时包含重定向过程，不拆分各次连接。",
+      "unavailable": "只能确认收到响应头和下载的时间，无法区分连接阶段。"
+    }
+  }
 }

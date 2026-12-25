@@ -29,6 +29,7 @@ import { apiDebugger, type ApiHeader, type ApiResponse } from '@/shared/ipc/apiD
 import { useApiWorkspace, type Operation, type ResponseMode } from './useApiWorkspace';
 import { CHUNK, decode, decodePage, readCompleteText } from './responseText';
 import { ResponseSearch, type ResponseMatch } from './ResponseSearch';
+import { TimingWaterfall } from './TimingWaterfall';
 import { ResponseComparison } from './ResponseComparison';
 import { AssertionResults } from './RequestAssertions';
 import { useApiCopy } from './useApiCopy';
@@ -796,57 +797,7 @@ export function ResponseViewer({
                 )}
               </>
             )}
-            {info && tab === 'timing' && (
-              <dl className="grid grid-cols-[minmax(8rem,auto)_1fr_auto] items-center gap-3">
-                {(
-                  [
-                    'dns',
-                    'tcp',
-                    'tls',
-                    'sending',
-                    'responseHeaders',
-                    'downloadTime',
-                    'total',
-                  ] as const
-                ).map((key, i) => {
-                  const value = [
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    info.headersMs,
-                    info.downloadMs,
-                    info.totalMs,
-                  ][i];
-                  return (
-                    <div className="contents" key={key}>
-                      <dt>{t(`timingLabel.${key}`)}</dt>
-                      <dd>
-                        {value !== undefined && (
-                          <div className="h-2 overflow-hidden rounded-sm bg-muted">
-                            <div
-                              className="h-full bg-primary"
-                              style={{
-                                width: `${info.totalMs > 0 ? (value / info.totalMs) * 100 : 0}%`,
-                                marginInlineStart:
-                                  key === 'downloadTime' && info.totalMs > 0
-                                    ? `${(info.headersMs / info.totalMs) * 100}%`
-                                    : undefined,
-                              }}
-                            />
-                          </div>
-                        )}
-                      </dd>
-                      <dd className="text-end tabular-nums text-muted-foreground">
-                        {value === undefined
-                          ? t('unavailable')
-                          : formatRequestDuration(value, locale)}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            )}
+            {info && tab === 'timing' && <TimingWaterfall info={info} />}
           </div>
         </Tabs>
       ) : operation?.pending ? (

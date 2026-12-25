@@ -188,6 +188,22 @@ export interface ApiHeader {
   masked: boolean;
 }
 
+export interface ApiTimingPhase {
+  offsetMs: number;
+  durationMs: number;
+}
+
+export type ApiConnectionTiming =
+  | {
+      kind: 'fresh';
+      setup: ApiTimingPhase;
+      dns: ApiTimingPhase | null;
+      tcp: ApiTimingPhase | null;
+      tls: ApiTimingPhase | null;
+    }
+  | { kind: 'proxy'; setup: ApiTimingPhase }
+  | { kind: 'reused' | 'redirected' | 'unavailable' };
+
 export interface ApiResponse {
   id: string;
   status: number;
@@ -197,6 +213,7 @@ export interface ApiResponse {
   remoteAddress: string | null;
   certificateSha256: string | null;
   receivedAt: number;
+  connection: ApiConnectionTiming;
   headersMs: number;
   downloadMs: number;
   totalMs: number;

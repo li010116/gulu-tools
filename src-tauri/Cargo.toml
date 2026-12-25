@@ -19,6 +19,7 @@ argon2 = "0.5"
 base64 = "0.22"
 cookie_store = "0.22"
 futures-util = { version = "0.3", features = ["sink"] }
+hyper-util = { version = "0.1.22", features = ["client-legacy", "client-proxy-system"] }
 libloading = "0.8"
 png = "0.18"
 prost = "0.14"
@@ -44,6 +45,8 @@ tokio-tungstenite = { version = "0.28", features = ["native-tls"] }
 tonic = { version = "0.14", default-features = false, features = ["transport", "tls-native-roots"] }
 toml = "0.8"
 toml_edit = "0.22"
+tower = { version = "0.5", features = ["util"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 windows-service = "0.7"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 

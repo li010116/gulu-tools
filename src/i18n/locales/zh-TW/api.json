@@ -98,7 +98,9 @@
     "sending": "請求傳送",
     "responseHeaders": "收到回應標頭",
     "downloadTime": "下載",
-    "total": "總耗時"
+    "total": "總耗時",
+    "setup": "建立連線",
+    "exchange": "傳送及等待回應標頭"
   },
   "sending": "正在傳送請求",
   "cancel": "取消",
@@ -433,5 +435,24 @@
   },
   "checkTarget": "檢查{{target}}",
   "requestCancelled": "已取消請求",
-  "reportTiming": "已計時 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}"
+  "reportTiming": "已計時 {{measured}} 次 · 平均 {{average}} · 最慢 {{slowest}}",
+  "timeline": {
+    "kind": {
+      "fresh": "新建連線",
+      "proxy": "代理連線",
+      "reused": "重用連線",
+      "redirected": "已重新導向",
+      "unavailable": "無法取得連線詳情"
+    },
+    "skipped": "未發生",
+    "offset": "開始於 {{value}}",
+    "lessThan": "小於 {{value}}",
+    "hint": {
+      "fresh": "連線耗時包含下方縮排的階段。TLS 從 TCP 建立計至加密連線就緒。傳送與等待回應標頭合併計時。",
+      "proxy": "代理協商與交握合併計入連線耗時，無法單獨測量目標伺服器的連線階段。",
+      "reused": "本次請求使用既有連線，未重複計入 DNS、TCP 與 TLS 耗時。",
+      "redirected": "回應標頭耗時包含重新導向過程，不拆分各次連線。",
+      "unavailable": "僅能確認收到回應標頭及下載的時間，無法區分連線階段。"
+    }
+  }
 }
