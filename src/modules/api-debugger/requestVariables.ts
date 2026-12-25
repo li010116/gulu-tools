@@ -1,6 +1,31 @@
 import type { ApiExecution, ApiField } from '@/shared/ipc/apiDebugger';
 import { sensitiveKey } from './requestModel';
 
+// Replace just the reference at the caret. Keep query delimiters and adjacent references.
+export function variableCompletion(text: string, caret: number, keys: readonly string[]) {
+  const start = text.lastIndexOf('{{', caret - 2);
+  if (start < 0 || start + 2 > caret) return;
+  const prefix = text.slice(start + 2, caret);
+  if (/[{}":\r\n/?&#=]/.test(prefix)) return;
+  const fragment = prefix.trim().toLowerCase();
+  const suffix = text.slice(caret).match(/^[^{}":\r\n/?&#=]*\}\}/)?.[0] ?? '';
+  const end = caret + suffix.length;
+  const options = keys
+    .filter((key) => key.toLowerCase().includes(fragment))
+    .sort(
+      (a, b) =>
+        Number(b.toLowerCase().startsWith(fragment)) - Number(a.toLowerCase().startsWith(fragment)),
+    );
+  if (!options.length) return;
+  return {
+    options,
+    insert(key: string) {
+      const head = text.slice(0, start) + '{{' + key + '}}';
+      return { text: head + text.slice(end), caret: head.length };
+    },
+  };
+}
+
 type Scope = 'global' | 'workspace' | 'collection' | 'environment' | 'request' | 'temporary';
 interface Binding {
   row: ApiField;

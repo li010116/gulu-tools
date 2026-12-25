@@ -63,7 +63,8 @@ import { OAuthEditor } from './OAuthEditor';
 import { RequestAssertions } from './RequestAssertions';
 import { ApiSelect, AuthEditor, FieldEditor } from './RequestFields';
 import { RequestBody } from './RequestBody';
-import { RequestPreview } from './RequestPreview';
+import { RequestPreview, VariablePeek } from './RequestPreview';
+import { VariableInput } from './VariableInput';
 import { variableBindings, type ReferenceInfo } from './requestVariables';
 import { HeaderTable, ResponseViewer } from './ResponseViewer';
 import {
@@ -491,8 +492,10 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
   const previewable = !websocket && !request.grpc;
   const editVariable = (name: string, { binding, masked }: ReferenceInfo) => {
     const scope = binding?.scope === 'temporary' ? 'temporary' : 'request';
-    const index = binding?.index ?? request.variables.length;
-    if (!binding) {
+    const local = binding?.scope === 'temporary' || binding?.scope === 'request';
+    const index = local ? binding.index : request.variables.length;
+    if (!local) {
+      if (request.variables.length >= 128) return;
       const auth = request.auth.kind === 'inherit' ? execution?.collection?.auth : request.auth;
       const sensitive = masked || auth?.reference.slice(2, -2).trim() === name;
       patch({ variables: [...request.variables, { ...newField(name), sensitive }] });
@@ -585,7 +588,8 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
               </MenuPopup>
             </Menu>
           </div>
-          <Input
+          <VariableInput
+            keys={variableKeys}
             id="api-debugger-url"
             value={address ?? requestAddress(request)}
             unstyled
@@ -603,11 +607,11 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
             aria-invalid={error !== undefined}
             onBlur={() => setAddress(null)}
             autoComplete="off"
-            onChange={(event) => {
+            onValue={(value) => {
               setError(undefined);
               setHeaders(undefined);
-              setAddress(event.target.value);
-              const next = updateAddress(request, event.target.value);
+              setAddress(value);
+              const next = updateAddress(request, value);
               if (websocket && /^https?:\/\//i.test(next.url)) next.websocket = false;
               edit(tab.id, next);
             }}
@@ -637,6 +641,9 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
               <option key={url} value={url} />
             ))}
           </datalist>
+          {execution && (address ?? requestAddress(request)).includes('{{') && (
+            <VariablePeek execution={execution} editVariable={editVariable} />
+          )}
           {previewable && (
             <Button
               variant="ghost"
@@ -835,6 +842,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 <label className="grid gap-1">
                   {t('timeout')}
                   <Input
+                    data-api-fix="timeout"
                     type="number"
                     min={100}
                     max={3_600_000}
@@ -849,6 +857,7 @@ function RequestEditor({ tab, data }: { tab: ApiTab; data: ApiWorkspace }) {
                 <label className="grid gap-1">
                   {t('redirects')}
                   <Input
+                    data-api-fix="redirects"
                     type="number"
                     min={0}
                     max={10}
@@ -932,6 +941,32 @@ export function ApiDebuggerPage() {
     if (responsePanel.current?.isCollapsed()) responsePanel.current.expand();
   }, [active?.id, requestPanel, responsePanel]);
   const seed = route.get('localPort');
+  const savedTarget = route.get('request');
+  const collectionTarget = route.get('collection');
+  const openedTarget = useRef<string | null>(null);
+  const [libraryFocus, setLibraryFocus] = useState({ id: '', revision: 0 });
+  useEffect(() => {
+    if (!savedTarget) openedTarget.current = null;
+    if (!data || (!savedTarget && !collectionTarget)) return;
+    // Opening a saved request synchronously updates the store before the router clears the query.
+    if (savedTarget && openedTarget.current === savedTarget) return;
+    openedTarget.current = savedTarget;
+    const item = data.saved.find((item) => item.id === savedTarget);
+    if (item) {
+      if (data.tabs.length >= 40 && !data.tabs.some((tab) => tab.savedId === item.id)) {
+        toastManager.add({ type: 'error', title: t('tabLimit') });
+      } else useApiWorkspace.getState().add(item.request, item.id);
+    }
+    if (collectionTarget) {
+      const frame = requestAnimationFrame(() => {
+        setSidebar(true);
+        setLibraryFocus((old) => ({ id: collectionTarget, revision: old.revision + 1 }));
+        setRoute({}, { replace: true });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    setRoute({}, { replace: true });
+  }, [data, savedTarget, collectionTarget, setRoute, t]);
   const seedHost = route.get('host');
   const seedScheme = route.get('scheme');
   useEffect(() => {
@@ -1109,6 +1144,14 @@ export function ApiDebuggerPage() {
               <Icon icon={Ellipsis} />
             </MenuTrigger>
             <MenuPopup align="end">
+              <MenuItem
+                onClick={() => {
+                  requestPanel.current?.resize('50%');
+                }}
+              >
+                <Icon icon={horizontal ? Columns2 : Rows2} />
+                {t('balance')}
+              </MenuItem>
               <MenuItem onClick={() => setImporting(true)}>
                 <Icon icon={ArrowUpFromLine} />
                 {t('import')}
@@ -1169,7 +1212,11 @@ export function ApiDebuggerPage() {
               maxSize="45%"
               defaultSize={`${data.sidebarSize}%`}
             >
-              <ApiSidebar data={data} />
+              <ApiSidebar
+                key={libraryFocus.revision}
+                data={data}
+                collectionTarget={libraryFocus.id}
+              />
             </ResizablePanel>
             <SplitPaneHandle />
             <ResizablePanel id="workspace">{main}</ResizablePanel>

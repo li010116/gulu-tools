@@ -29,6 +29,7 @@ import { apiDebugger, type ApiAuth, type ApiField } from '@/shared/ipc/apiDebugg
 import { toastManager } from '@/components/ui/toast';
 import { bulkText, applyBulk, pasteCells } from './fieldRows';
 import { moveItem, newField, sensitiveKey } from './requestModel';
+import { VariableInput } from './VariableInput';
 
 export function ApiSelect({ className = '', ...props }: ComponentProps<'select'>) {
   return (
@@ -192,7 +193,8 @@ export function FieldEditor({
               )}
             </div>
             <div role="cell">
-              <Input
+              <VariableInput
+                keys={suggestions}
                 unstyled
                 data-column="key"
                 size="sm"
@@ -201,7 +203,7 @@ export function FieldEditor({
                 list={`${optionId}-key`}
                 spellCheck={false}
                 value={row.key}
-                onChange={(event) => patch(i, { key: event.target.value })}
+                onValue={(key) => patch(i, { key })}
               />
             </div>
             <div role="cell">
@@ -216,7 +218,8 @@ export function FieldEditor({
                   {row.value ? t('replaceSecret') : t('setSecret')}
                 </Button>
               ) : (
-                <Input
+                <VariableInput
+                  keys={suggestions}
                   unstyled
                   data-column="value"
                   size="sm"
@@ -226,7 +229,7 @@ export function FieldEditor({
                   value={row.value}
                   list={`${optionId}-value`}
                   type={sensitiveKey(row.key) && !row.value.includes('{{') ? 'password' : 'text'}
-                  onChange={(event) => patch(i, { value: event.target.value })}
+                  onValue={(value) => patch(i, { value })}
                 />
               )}
             </div>

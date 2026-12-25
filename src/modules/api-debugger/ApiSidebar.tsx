@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Braces,
+  ListChecks,
   Pencil,
   FolderInput,
   Copy,
@@ -54,9 +55,13 @@ import {
   moveItem,
 } from './requestModel';
 import { useApiWorkspace } from './useApiWorkspace';
+import { formatNumber } from '@/i18n/formatters';
+import { useLocaleStore } from '@/stores';
+import { moveSavedRequests } from './requestModel';
 
 interface Props {
   data: ApiWorkspace;
+  collectionTarget?: string | null;
 }
 
 function savedMatches(item: ApiSavedRequest, filter: string) {
@@ -93,8 +98,16 @@ function RenameField({ initial, finish }: { initial: string; finish: (name?: str
   );
 }
 
-function Collections({ data }: Props) {
+function Collections({ data, collectionTarget }: Props) {
+  const focusTarget = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!collectionTarget) return;
+    focusTarget.current?.focus();
+    focusTarget.current?.scrollIntoView({ block: 'center' });
+  }, [collectionTarget]);
   const { t } = useTranslation('api');
+  const locale = useLocaleStore((s) => s.formattingLocale);
+  const [selection, setSelection] = useState<Set<string> | null>(null);
   const [search, setSearch] = useState('');
   const [edit, setEdit] = useState<ApiCollection | null>(null);
   const [remove, setRemove] = useState<ApiCollection | null>(null);
@@ -121,6 +134,9 @@ function Collections({ data }: Props) {
   );
   const matches = (collection: ApiCollection) =>
     `${collection.name} ${collection.description}`.toLowerCase().includes(filter);
+  const chosen = selection ? visible.filter((item) => selection.has(item.id)) : [];
+  const allFavorite = chosen.length > 0 && chosen.every((item) => item.favorite);
+  const count = formatNumber(chosen.length, locale);
   const toggle = (id: string) =>
     setCollapsed((old) => (old.includes(id) ? old.filter((item) => item !== id) : [...old, id]));
   function drop(event: React.DragEvent, collectionId: string, folderId: string, targetId?: string) {
@@ -371,11 +387,25 @@ function Collections({ data }: Props) {
         <SearchInput
           size="sm"
           value={search}
-          onValueChange={setSearch}
+          onValueChange={(value) => {
+            setSearch(value);
+            if (selection) setSelection(new Set());
+          }}
           className="min-w-0 flex-1"
           placeholder={t('searchCollections')}
           aria-label={t('searchCollections')}
         />
+        <Button
+          size="icon-sm"
+          variant="outline"
+          title={t('past.select')}
+          aria-label={t('past.select')}
+          aria-pressed={!!selection}
+          disabled={!selection && !data.saved.length}
+          onClick={() => setSelection(selection ? null : new Set())}
+        >
+          <Icon icon={ListChecks} />
+        </Button>
         <Button
           size="icon-sm"
           variant="outline"
@@ -387,7 +417,13 @@ function Collections({ data }: Props) {
           <Icon icon={Plus} />
         </Button>
       </div>
-      <Tabs value={mode} onValueChange={setMode}>
+      <Tabs
+        value={mode}
+        onValueChange={(value) => {
+          setMode(value);
+          if (selection) setSelection(new Set());
+        }}
+      >
         <TabsList
           className="w-full overflow-x-auto justify-start"
           size="sm"
@@ -400,7 +436,75 @@ function Collections({ data }: Props) {
           ))}
         </TabsList>
       </Tabs>
-      {mode === 'all' ? (
+      {selection ? (
+        <>
+          <div className="flex flex-wrap items-center gap-1">
+            <label className="flex min-h-(--dt-control-h-sm) items-center gap-1 text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={visible.length > 0 && chosen.length === visible.length}
+                disabled={!visible.length}
+                onChange={(e) =>
+                  setSelection(new Set(e.target.checked ? visible.map((item) => item.id) : []))
+                }
+              />
+              {t('batch.all')} ({count})
+            </label>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              disabled={!chosen.length}
+              title={t(allFavorite ? 'batch.unstar' : 'favorite')}
+              aria-label={t(allFavorite ? 'batch.unstar' : 'favorite')}
+              onClick={() => {
+                const ids = new Set(chosen.map((item) => item.id));
+                change((old) => ({
+                  ...old,
+                  saved: old.saved.map((item) =>
+                    ids.has(item.id) ? { ...item, favorite: !allFavorite } : item,
+                  ),
+                }));
+                setSelection(null);
+              }}
+            >
+              <Icon icon={Star} className={allFavorite ? 'fill-current text-primary' : undefined} />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              disabled={!chosen.length}
+              title={t('moveRequest')}
+              aria-label={t('moveRequest')}
+              onClick={() => setPreview(chosen[0] ?? null)}
+            >
+              <Icon icon={FolderInput} />
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setSelection(null)}>
+              {t('cancel')}
+            </Button>
+          </div>
+          {visible.map((item) => (
+            <label className="api-saved-row cursor-pointer" key={item.id}>
+              <input
+                type="checkbox"
+                checked={selection.has(item.id)}
+                onChange={(e) => {
+                  const next = new Set(selection);
+                  if (e.target.checked) next.add(item.id);
+                  else next.delete(item.id);
+                  setSelection(next);
+                }}
+              />
+              <b className="api-method" data-method={requestLabel(item.request)}>
+                {requestLabel(item.request)}
+              </b>
+              <span className="truncate">
+                {item.request.name || item.request.url || t('untitled')}
+              </span>
+            </label>
+          ))}
+        </>
+      ) : mode === 'all' ? (
         <>
           {data.collections
             .filter(
@@ -422,6 +526,7 @@ function Collections({ data }: Props) {
                       type="button"
                       className="flex min-w-0 flex-1 items-center gap-2 truncate text-left focus-visible:ring-2 focus-visible:ring-ring"
                       title={collection.description}
+                      ref={collection.id === collectionTarget ? focusTarget : undefined}
                       aria-expanded={!collapsed.includes(collection.id)}
                       onClick={() => toggle(collection.id)}
                     >
@@ -564,7 +669,9 @@ function Collections({ data }: Props) {
           <DialogPopup>
             <DialogHeader>
               <DialogTitle>
-                {preview.request.name || preview.request.url || t('untitled')}
+                {selection
+                  ? t('batch.move', { amount: count })
+                  : preview.request.name || preview.request.url || t('untitled')}
               </DialogTitle>
             </DialogHeader>
             <DialogPanel className="grid gap-(--dt-space-form-gap)">
@@ -617,20 +724,24 @@ function Collections({ data }: Props) {
               <Button
                 variant="outline"
                 onClick={() => {
-                  add(preview.request);
+                  if (!selection) add(preview.request);
                   setPreview(null);
                 }}
               >
-                {t('duplicate')}
+                {t(selection ? 'cancel' : 'duplicate')}
               </Button>
               <Button
                 onClick={() => {
+                  const ids = new Set(selection ? chosen.map((item) => item.id) : [preview.id]);
                   change((old) =>
-                    updateSavedRequest(old, preview.id, {
-                      collectionId: preview.request.collectionId,
-                      folderId: preview.request.folderId,
-                    }),
+                    moveSavedRequests(
+                      old,
+                      ids,
+                      preview.request.collectionId,
+                      preview.request.folderId,
+                    ),
                   );
+                  setSelection(null);
                   setPreview(null);
                 }}
               >
@@ -943,7 +1054,7 @@ function Environments({ data }: Props) {
   );
 }
 
-export function ApiSidebar({ data }: Props) {
+export function ApiSidebar({ data, collectionTarget }: Props) {
   const { t } = useTranslation('api');
   const [tab, setTab] = useState('collections');
   return (
@@ -973,7 +1084,7 @@ export function ApiSidebar({ data }: Props) {
         </TabsList>
       </Tabs>
       <div className="api-sidebar-inner flex-1 overflow-auto p-(--dt-space-inline)">
-        {tab === 'collections' && <Collections data={data} />}
+        {tab === 'collections' && <Collections data={data} collectionTarget={collectionTarget} />}
         {tab === 'environments' && <Environments data={data} />}
         {tab === 'history' && <RequestHistory data={data} />}
       </div>

@@ -376,7 +376,8 @@
     "empty": "Empty value",
     "limit": "Reference limit exceeded",
     "edit": "Edit",
-    "add": "Add to request"
+    "add": "Add to request",
+    "override": "Override in request"
   },
   "past": {
     "filters": "Filter history",
@@ -424,5 +425,13 @@
   "bulkHint": "Use key: value on each line. Prefix with “# ” to disable. Sensitive rows stay hidden and unchanged.",
   "moreTypes": "More types",
   "rename": "Rename",
-  "moveRequest": "Move to…"
+  "moveRequest": "Move to…",
+  "balance": "Split request and response evenly",
+  "batch": {
+    "all": "Select all",
+    "unstar": "Remove from favorites",
+    "move": "Move {{amount}} requests"
+  },
+  "checkTarget": "Check {{target}}",
+  "requestCancelled": "Request cancelled"
 }

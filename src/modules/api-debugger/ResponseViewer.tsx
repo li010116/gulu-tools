@@ -570,6 +570,27 @@ function StreamView({ id, running }: { id: string; running: boolean }) {
   );
 }
 
+const repairTargets = {
+  url: ['url', 'url'],
+  refused: ['url', 'url'],
+  dns: ['url', 'url'],
+  connection: ['url', 'url'],
+  connectTimeout: ['options', 'connectTimeout'],
+  requestTimeout: ['options', 'timeout'],
+  proxy: ['options', 'proxy'],
+  redirect: ['options', 'redirects'],
+  tls: ['options', 'customCa'],
+  certificate: ['options', 'customCa'],
+  header: ['headers', 'requestHeaders'],
+  variable: ['variables', 'variables'],
+  cycle: ['variables', 'variables'],
+  secret: ['variables', 'variables'],
+  auth: ['auth', 'auth'],
+  oauthExpired: ['auth', 'auth'],
+  json: ['body', 'requestBody'],
+  attachment: ['body', 'requestBody'],
+} as const;
+
 export function ResponseViewer({
   tabId,
   expanded,
@@ -599,6 +620,56 @@ export function ResponseViewer({
   const baseline = operation?.baseline;
   const tab = info && (selected !== 'compare' || baseline) ? selected : 'body';
   const stream = streaming && operation !== undefined && (operation.pending || info);
+
+  const error = operation?.error;
+  const reason = error?.messageKey?.split('api:errors.')[1];
+  const target =
+    reason && Object.hasOwn(repairTargets, reason)
+      ? repairTargets[reason as keyof typeof repairTargets]
+      : undefined;
+  const failure = !error ? null : error.code === 'CANCELLED' ? (
+    <p role="status" className="text-muted-foreground">
+      {t('requestCancelled')}
+    </p>
+  ) : (
+    <div className="space-y-2">
+      <ErrorState error={error} />
+      <div className="flex flex-wrap items-center gap-2">
+        {target && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (expanded) toggleExpanded();
+              const [section, field] = target;
+              if (section !== 'url')
+                useApiWorkspace.setState((s) => ({
+                  sections: { ...s.sections, [tabId]: section },
+                }));
+              requestAnimationFrame(() => {
+                const element = document.querySelector<HTMLElement>(
+                  section === 'url'
+                    ? '#api-debugger-url'
+                    : section === 'options'
+                      ? '[data-api-fix="' + field + '"]'
+                      : '.api-editor [role="tab"][aria-selected="true"]',
+                );
+                element?.focus();
+                element?.scrollIntoView({ block: 'nearest' });
+              });
+            }}
+          >
+            {t('checkTarget', { target: t(target[1]) })}
+          </Button>
+        )}
+        {(error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT') && (
+          <Button size="sm" variant="outline" onClick={() => navigateToModule(navigate, 'monitor')}>
+            {t('monitorNetwork')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
   const header = (
     <div className="api-pane-heading api-response-heading">
       <h2 className="font-semibold" data-current={!operation?.previous} role="status">
@@ -680,16 +751,7 @@ export function ResponseViewer({
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-(--dt-space-panel) py-(--dt-space-toolbar-gap)">
             {fileError !== undefined && <ErrorState error={fileError} />}
-            {operation?.error && <ErrorState error={operation.error} />}
-            {operation?.error?.code === 'NETWORK_ERROR' && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => navigateToModule(navigate, 'monitor')}
-              >
-                {t('monitorNetwork')}
-              </Button>
-            )}
+            {failure}
             {tab === 'body' &&
               (stream && operation ? (
                 <StreamView key={operation.id} id={operation.id} running={operation.pending} />
@@ -790,18 +852,7 @@ export function ResponseViewer({
       ) : operation?.pending ? (
         <LoadingState label={t('sending')} onCancel={onCancel} className="flex-1" />
       ) : operation?.error ? (
-        <div className="space-y-2 p-(--dt-space-panel)">
-          <ErrorState error={operation.error} />
-          {operation.error.code === 'NETWORK_ERROR' && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => navigateToModule(navigate, 'monitor')}
-            >
-              {t('monitorNetwork')}
-            </Button>
-          )}
-        </div>
+        <div className="min-h-0 overflow-auto p-(--dt-space-panel)">{failure}</div>
       ) : (
         <div className="flex flex-1 items-center justify-center">
           <EmptyState

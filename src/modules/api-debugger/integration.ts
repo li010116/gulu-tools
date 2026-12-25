@@ -2,6 +2,8 @@ import { commandRegistry, type CommandDescriptor } from '@/shared/commands';
 import { registerModuleSettings } from '@/modules/settings';
 import { defaultPreferences, protocolOf } from './requestModel';
 import { useApiWorkspace } from './useApiWorkspace';
+import { apiDebugger } from '@/shared/ipc/apiDebugger';
+import { apiSearchTargets } from './requestModel';
 
 export function registerApiSettings(): void {
   registerModuleSettings({
@@ -43,7 +45,15 @@ export function registerApiCommands(navigate: (path: string) => void): () => voi
       titleKey: 'navigation:routes.api',
       descriptionKey: 'navigation:descriptions.api',
       keywords: ['http', 'api', 'graphql', 'curl'],
-      execute: () => navigate('/api'),
+      loadTargets: async () =>
+        apiSearchTargets(useApiWorkspace.getState().data ?? (await apiDebugger.workspace())),
+      execute: (id) => {
+        const target =
+          typeof id === 'string' && /^(collection|request):[a-zA-Z0-9_-]{1,96}$/.test(id)
+            ? id.split(':')
+            : null;
+        navigate(target ? '/api?' + target[0] + '=' + target[1] : '/api');
+      },
     },
   ];
   const actions: Record<string, () => void | Promise<void>> = {

@@ -137,6 +137,31 @@ export function sensitiveKey(key: string): boolean {
   );
 }
 
+export function apiSearchTargets(data: ApiWorkspace) {
+  // Never fall back to the URL, request contents, descriptions or credential fields.
+  const targets: { id: string; title: string; descriptionKey: string }[] = [];
+  function add(kind: 'request' | 'collection', id: string, name: string) {
+    const title = name.trim();
+    if (
+      !title ||
+      !/^[a-zA-Z0-9_-]{1,96}$/.test(id) ||
+      sensitiveKey(title) ||
+      /:\/\/|[?&=\r\n]|\{\{|\b(?:bearer|basic|authorization|cookie)\b|[A-Za-z0-9_-]{32,}/i.test(
+        title,
+      )
+    )
+      return;
+    targets.push({
+      id: kind + ':' + id,
+      title,
+      descriptionKey: kind === 'collection' ? 'api:collection' : 'api:request',
+    });
+  }
+  for (const collection of data.collections) add('collection', collection.id, collection.name);
+  for (const item of data.saved) add('request', item.id, item.request.name);
+  return targets;
+}
+
 export function requestAddress(request: ApiRequest): string {
   const query = request.query
     .filter((row) => row.enabled && row.key)
@@ -165,6 +190,31 @@ export function updateAddress(request: ApiRequest, address: string): ApiRequest 
     return { ...existing, value };
   });
   return { ...request, url, query: [...query, ...remaining.filter((row) => !row.enabled)] };
+}
+
+export function moveSavedRequests(
+  data: ApiWorkspace,
+  ids: ReadonlySet<string>,
+  collectionId: string,
+  folderId: string,
+) {
+  const collection = data.collections.find((item) => item.id === collectionId);
+  if (
+    (collectionId && !collection) ||
+    (folderId && !collection?.folders.some((item) => item.id === folderId))
+  )
+    return data;
+  const move = (request: ApiRequest) => ({ ...request, collectionId, folderId });
+  const update = (tab: ApiTab) =>
+    tab.savedId && ids.has(tab.savedId) ? { ...tab, request: move(tab.request) } : tab;
+  return {
+    ...data,
+    saved: data.saved.map((item) =>
+      ids.has(item.id) ? { ...item, request: move(item.request) } : item,
+    ),
+    tabs: data.tabs.map(update),
+    closed: data.closed.map(update),
+  };
 }
 
 export function updateSavedRequest(

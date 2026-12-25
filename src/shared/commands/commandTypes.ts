@@ -34,5 +34,9 @@ export interface CommandDescriptor {
   readonly confirmTitleKey?: string;
   readonly confirmDescriptionKey?: string;
   readonly isAvailable?: (ctx: CommandContextSnapshot) => CommandAvailability;
+  /** Local search results are transient. Only the command ID is recorded in recents. */
+  readonly loadTargets?: () => Promise<
+    readonly { id: string; title: string; descriptionKey: string }[]
+  >;
   readonly execute: (args?: unknown) => Promise<void> | void;
 }

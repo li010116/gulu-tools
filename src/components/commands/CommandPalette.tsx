@@ -13,6 +13,7 @@ import { formatAcceleratorParts } from '@/shared/shortcuts';
 import { cn } from '@/shared/utils/cn';
 
 export interface CommandPaletteEntry {
+  readonly target?: { id: string; title: string };
   readonly command: CommandDescriptor;
   readonly availability: CommandAvailability;
   readonly accelerator?: string;
@@ -23,7 +24,7 @@ export interface CommandPaletteProps {
   readonly onOpenChange: (open: boolean) => void;
   readonly items: readonly CommandPaletteEntry[];
   readonly recentIds: readonly string[];
-  readonly onExecute: (command: CommandDescriptor) => Promise<void> | void;
+  readonly onExecute: (command: CommandDescriptor, targetId?: string) => Promise<void> | void;
 }
 
 export function CommandPalette({
@@ -35,6 +36,33 @@ export function CommandPalette({
 }: CommandPaletteProps): ReactElement {
   const { t } = useTranslation(['desktopIntegration', 'common', 'navigation']);
   const [query, setQuery] = useState('');
+  const [targets, setTargets] = useState<CommandPaletteEntry[]>([]);
+  const searching = open && !!query.trim();
+  useEffect(() => {
+    if (!searching) return;
+    let active = true;
+    void Promise.all(
+      items.map(async (entry) => {
+        if (
+          !entry.availability.enabled ||
+          !entry.command.loadTargets ||
+          entry.command.requiresConfirmation
+        )
+          return [];
+        const results = await entry.command.loadTargets().catch(() => []);
+        return results.map((target) => ({
+          command: { ...entry.command, descriptionKey: target.descriptionKey },
+          availability: entry.availability,
+          target,
+        }));
+      }),
+    ).then((groups) => {
+      if (active) setTargets(groups.flat());
+    });
+    return () => {
+      active = false;
+    };
+  }, [items, searching]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [pendingConfirm, setPendingConfirm] = useState<CommandDescriptor | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -85,14 +113,16 @@ export function CommandPalette({
       });
     }
 
-    return matched;
-  }, [items, query, recentIds, t]);
+    const hits = targets.filter((item) => item.target?.title.toLowerCase().includes(trimmed));
+    return matched.concat(hits.slice(0, 30));
+  }, [items, query, recentIds, t, targets]);
 
   const safeActiveIndex = filtered.length === 0 ? 0 : Math.min(activeIndex, filtered.length - 1);
 
   const handleDialogOpenChange = (nextOpen: boolean): void => {
     if (!nextOpen) {
       setQuery('');
+      setTargets([]);
       setActiveIndex(0);
     }
     onOpenChange(nextOpen);
@@ -105,7 +135,7 @@ export function CommandPalette({
       return;
     }
     handleDialogOpenChange(false);
-    void onExecute(entry.command);
+    void onExecute(entry.command, entry.target?.id);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -175,7 +205,9 @@ export function CommandPalette({
 
                   return (
                     <button
-                      key={entry.command.id}
+                      key={
+                        entry.target ? entry.command.id + '/' + entry.target.id : entry.command.id
+                      }
                       aria-selected={selected}
                       className={cn(
                         'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors',
@@ -203,7 +235,7 @@ export function CommandPalette({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="truncate font-medium text-(--dt-font-size-body)">
-                              {translateDynamicKey(entry.command.titleKey)}
+                              {entry.target?.title ?? translateDynamicKey(entry.command.titleKey)}
                             </span>
                             <Badge size="sm" variant="outline">
                               {t(

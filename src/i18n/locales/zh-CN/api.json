@@ -375,7 +375,8 @@
     "empty": "值为空",
     "limit": "引用超出限制",
     "edit": "编辑",
-    "add": "添加到请求"
+    "add": "添加到请求",
+    "override": "在请求中覆盖"
   },
   "past": {
     "filters": "筛选历史",
@@ -423,5 +424,13 @@
   "bulkHint": "每行按“键: 值”填写，行首加“# ”可禁用。敏感行不会显示或修改。",
   "moreTypes": "更多类型",
   "rename": "重命名",
-  "moveRequest": "移动到…"
+  "moveRequest": "移动到…",
+  "balance": "均分请求和响应区域",
+  "batch": {
+    "all": "全选",
+    "unstar": "取消收藏",
+    "move": "移动 {{amount}} 个请求"
+  },
+  "checkTarget": "检查{{target}}",
+  "requestCancelled": "已取消请求"
 }

@@ -235,6 +235,94 @@ function object(value: unknown): Record<string, unknown> {
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const array = (value: unknown) => (Array.isArray(value) ? value : []);
 
+// Follow only JSON Pointers in this document. Imported files must not trigger I/O.
+function openApiReader(root: Record<string, unknown>) {
+  let remaining = 50000;
+  let outputBudget = 8_000_000;
+  function resolve(input: unknown): Record<string, unknown> {
+    let value = object(input);
+    const seen = new Set<string>();
+    while (typeof value.$ref === 'string') {
+      const ref = value.$ref;
+      if (!ref.startsWith('#/') || seen.has(ref) || seen.size >= 32) return {};
+      seen.add(ref);
+      let pointer: string;
+      try {
+        pointer = decodeURIComponent(ref.slice(2));
+      } catch {
+        return {};
+      }
+      let target: unknown = root;
+      for (const part of pointer.split('/')) {
+        const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
+        if (--remaining < 0) throw invalid();
+        if (!target || typeof target !== 'object' || !Object.hasOwn(target, key)) return {};
+        target = (target as Record<string, unknown>)[key];
+      }
+      value = object(target);
+    }
+    return value;
+  }
+  const active = new Set<object>();
+  function sample(raw: unknown, depth = 0): unknown {
+    if (--remaining < 0) throw invalid();
+    const schema = resolve(raw);
+    if (active.has(schema) || depth > 24 || schema.readOnly === true) return undefined;
+    for (const example of [
+      schema.example,
+      array(schema.examples)[0],
+      schema.default,
+      array(schema.enum)[0],
+      schema.const,
+    ]) {
+      if (example !== undefined) {
+        outputBudget -= JSON.stringify(example).length;
+        if (outputBudget < 0) throw invalid();
+        return example;
+      }
+    }
+    active.add(schema);
+    try {
+      if (schema.items) {
+        const item = sample(schema.items, depth + 1);
+        return item === undefined ? [] : [item];
+      }
+      const fields = new Map<string, unknown>();
+      for (const child of array(schema.allOf)) {
+        for (const [key, value] of Object.entries(object(sample(child, depth + 1))))
+          fields.set(key, value);
+      }
+      const variant = array(schema.oneOf)[0] ?? array(schema.anyOf)[0];
+      if (variant) {
+        const value = sample(variant, depth + 1);
+        if (!schema.properties && !fields.size) return value;
+        for (const [key, item] of Object.entries(object(value))) fields.set(key, item);
+      }
+      for (const [key, child] of Object.entries(object(schema.properties))) {
+        const value = sample(child, depth + 1);
+        if (value !== undefined) fields.set(key, value);
+      }
+      return fields.size || schema.type === 'object' ? Object.fromEntries(fields) : undefined;
+    } finally {
+      active.delete(schema);
+    }
+  }
+  function example(source: Record<string, unknown>) {
+    if (source.example !== undefined) return source.example;
+    for (const item of Object.values(object(source.examples))) {
+      const value = resolve(item).value;
+      if (value !== undefined) return value;
+    }
+    return sample(source.schema);
+  }
+  function account(text: string) {
+    outputBudget -= text.length;
+    if (outputBudget < 0) throw invalid();
+    return text;
+  }
+  return { resolve, example, account };
+}
+
 function readFields(value: unknown, importing = false) {
   const rows = array(value)
     .slice(0, 256)
@@ -377,39 +465,69 @@ export function readImport(text: string): ImportBundle {
     visit(input.item, '', 0);
     result.warnings = true;
   } else if (/^3\./.test(str(input.openapi))) {
+    const reader = openApiReader(input);
     const info = object(input.info);
     const next = collection(str(info.title), str(info.description));
-    const server = str(object(array(input.servers)[0]).url).replace(/\{([^{}]+)\}/g, '{{$1}}');
+    const server = str(object(array(input.servers)[0]).url)
+      .replace(/[?#].*$/, '')
+      .replace(/(\/\/)[^/?#]*@/, '$1')
+      .replace(/\{([^{}]+)\}/g, '{{$1}}');
     if (server) next.variables.push(newField('baseUrl', server));
     result.collections.push(next);
-    for (const [path, operations] of Object.entries(object(input.paths))) {
-      for (const [method, doc] of Object.entries(object(operations))) {
+    for (const [path, item] of Object.entries(object(input.paths))) {
+      const operations = reader.resolve(item);
+      for (const [method, doc] of Object.entries(operations)) {
         if (!/^(get|put|post|delete|options|head|patch|trace)$/.test(method)) continue;
         if (result.requests.length >= 4000) throw invalid();
-        const operation = object(doc);
+        const operation = reader.resolve(doc);
         const request = newRequest();
         request.name = str(operation.summary) || str(operation.operationId) || path;
         request.method = method.toUpperCase();
         request.url = '{{baseUrl}}' + path.replace(/\{([^{}]+)\}/g, '{{$1}}');
         request.collectionId = next.id;
-        for (const param of [
-          ...array(object(operations).parameters),
-          ...array(operation.parameters),
-        ]) {
-          const value = object(param);
-          const row = newField(
-            str(value.name),
-            str(value.example) || str(object(value.schema).default),
+        const parameters = new Map<string, Record<string, unknown>>();
+        for (const param of [...array(operations.parameters), ...array(operation.parameters)]) {
+          const value = reader.resolve(param);
+          const name = str(value.name);
+          if (!name) continue;
+          parameters.set(
+            str(value.in) + '/' + (value.in === 'header' ? name.toLowerCase() : name),
+            value,
           );
+        }
+        for (const value of parameters.values()) {
+          const sample = reader.example(value);
+          const raw =
+            sample === undefined
+              ? ''
+              : typeof sample === 'string'
+                ? sample
+                : JSON.stringify(sample);
+          const row = newField(str(value.name), reader.account(raw));
+          if (value.in === 'path' && sensitiveKey(row.key)) {
+            row.sensitive = true;
+            row.value = '';
+          }
           row.description = str(value.description);
           if (value.in === 'query') request.query.push(row);
           if (value.in === 'header') request.headers.push(row);
           if (value.in === 'path') request.variables.push(row);
         }
-        const content = object(object(object(operation.requestBody).content)['application/json']);
-        if (Object.keys(content).length) {
+        const media = object(reader.resolve(operation.requestBody).content);
+        const type =
+          Object.keys(media).find((key) => key === 'application/json') ??
+          Object.keys(media).find((key) => key.endsWith('+json'));
+        if (type) {
           request.body.kind = 'json';
-          request.body.text = JSON.stringify(content.example ?? {}, null, 2);
+          const value = reader.example(object(media[type]));
+          request.body.text = reader.account(
+            JSON.stringify(value === undefined ? {} : value, null, 2),
+          );
+          if (
+            type !== 'application/json' &&
+            !request.headers.some((h) => h.key.toLowerCase() === 'content-type')
+          )
+            request.headers.push(newField('Content-Type', type));
         }
         result.requests.push(portableRequest(request));
       }

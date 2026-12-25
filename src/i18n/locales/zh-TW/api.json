@@ -375,7 +375,8 @@
     "empty": "值為空白",
     "limit": "參照超出限制",
     "edit": "編輯",
-    "add": "新增至請求"
+    "add": "新增至請求",
+    "override": "在請求中覆寫"
   },
   "past": {
     "filters": "篩選歷程",
@@ -423,5 +424,13 @@
   "bulkHint": "每列輸入「鍵: 值」，開頭加上「# 」可停用。敏感資料不會顯示或修改。",
   "moreTypes": "更多類型",
   "rename": "重新命名",
-  "moveRequest": "移至…"
+  "moveRequest": "移至…",
+  "balance": "均分請求與回應區域",
+  "batch": {
+    "all": "全選",
+    "unstar": "取消收藏",
+    "move": "移動 {{amount}} 個請求"
+  },
+  "checkTarget": "檢查{{target}}",
+  "requestCancelled": "已取消請求"
 }

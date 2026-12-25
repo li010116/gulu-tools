@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyBulk, bulkText, pasteCells } from '@/modules/api-debugger/fieldRows';
 import { useApiWorkspace } from '@/modules/api-debugger/useApiWorkspace';
-import { inspectVariables, variableBindings } from '@/modules/api-debugger/requestVariables';
+import {
+  inspectVariables,
+  variableBindings,
+  variableCompletion,
+} from '@/modules/api-debugger/requestVariables';
 import { apiDebugger, type ApiExecution, type ApiResponse } from '@/shared/ipc/apiDebugger';
 import { readCurl, readImport, writeCurl } from '@/modules/api-debugger/interchange';
 import { formatJsonText } from '@/modules/api-debugger/jsonText';
@@ -17,6 +21,8 @@ import {
   newField,
   newCollection,
   emptyWorkspace,
+  apiSearchTargets,
+  moveSavedRequests,
   updateSavedRequest,
   newRequest,
   requestAddress,
@@ -25,6 +31,165 @@ import {
   switchProtocol,
   updateAddress,
 } from '@/modules/api-debugger/requestModel';
+
+describe('OpenAPI document examples', () => {
+  it('imports local references, overrides path parameters and keeps falsy examples', () => {
+    const input = {
+      openapi: '3.1.0',
+      servers: [{ url: 'https://user:private@example.org/v1?token=private' }],
+      components: {
+        parameters: { page: { in: 'query', name: 'page', example: 2 } },
+        requestBodies: {
+          order: {
+            content: {
+              'application/vnd.order+json': {
+                schema: { $ref: '#/components/schemas/Order~1Item' },
+              },
+            },
+          },
+        },
+        schemas: {
+          'Order/Item': {
+            allOf: [
+              { properties: { flag: { default: false }, id: { readOnly: true, example: 10 } } },
+            ],
+            properties: {
+              items: {
+                type: 'array',
+                items: { properties: { qty: { example: 0 }, password: { example: 'private' } } },
+              },
+              cycle: { $ref: '#/components/schemas/Order~1Item' },
+            },
+          },
+        },
+      },
+      paths: {
+        '/items': {
+          parameters: [{ $ref: '#/components/parameters/page' }],
+          post: {
+            parameters: [{ in: 'query', name: 'page', example: 0 }],
+            requestBody: { $ref: '#/components/requestBodies/order' },
+          },
+        },
+      },
+    };
+    const bundle = readImport(JSON.stringify(input));
+    const request = bundle.requests[0]!;
+    expect(request.query).toEqual([newField('page', '0')]);
+    expect(request.headers).toContainEqual(newField('Content-Type', 'application/vnd.order+json'));
+    expect(JSON.parse(request.body.text)).toEqual({
+      flag: false,
+      items: [{ qty: 0, password: null }],
+    });
+    expect(JSON.stringify(bundle)).not.toContain('private');
+  });
+  it('handles named examples and skips remote or cyclic references without inventing parameters', () => {
+    const result = readImport(
+      JSON.stringify({
+        openapi: '3.0.3',
+        components: {
+          examples: { sample: { value: { quantity: 4 } } },
+          parameters: { cycle: { $ref: '#/components/parameters/cycle' } },
+        },
+        paths: {
+          '/test': {
+            put: {
+              parameters: [
+                { $ref: 'https://example.org/params.json' },
+                { $ref: '#/components/parameters/cycle' },
+              ],
+              requestBody: {
+                content: {
+                  'application/json': {
+                    examples: { first: { $ref: '#/components/examples/sample' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+    );
+    expect(result.requests[0]?.query).toEqual([]);
+    expect(JSON.parse(result.requests[0]!.body.text)).toEqual({ quantity: 4 });
+    expect(result.warnings).toBe(true);
+  });
+});
+
+describe('API inline variables', () => {
+  it('indexes names without URLs, request bodies, descriptions or credential-like entries', () => {
+    const saved = [
+      'Order list',
+      'Bearer private',
+      'https://example.org/private',
+      'Password reset',
+      '',
+    ].map((name, i) => ({
+      id: 'r' + i,
+      request: { ...newRequest(), name, url: 'https://private.example.org' },
+      favorite: false,
+      usedAt: 0,
+    }));
+    const collection = { ...newCollection('Shop'), description: 'private' };
+    const hits = apiSearchTargets({ ...emptyWorkspace, saved, collections: [collection] });
+    expect(hits.map((h) => h.title)).toEqual(['Shop', 'Order list']);
+    expect(JSON.stringify(hits)).not.toContain('private');
+  });
+  it('preserves the rest of the address and positions the caret after the inserted reference', () => {
+    const prefix = '{{host}}/items/{{us';
+    const match = variableCompletion(prefix + '?flag=1&key={{other}}', prefix.length, [
+      'currentUser',
+      'userId',
+      'token',
+    ]);
+    expect(match?.options).toEqual(['userId', 'currentUser']);
+    expect(match?.insert('userId')).toEqual({
+      text: '{{host}}/items/{{userId}}?flag=1&key={{other}}',
+      caret: '{{host}}/items/{{userId}}'.length,
+    });
+  });
+  it('replaces the whole reference when editing its middle and ignores unrelated braces', () => {
+    expect(variableCompletion('Bearer {{usr}}!', 11, ['user'])?.insert('user').text).toEqual(
+      'Bearer {{user}}!',
+    );
+    expect(variableCompletion('{{user}}', 8, ['user'])).toBeUndefined();
+    expect(variableCompletion('{"id":1}', 4, ['id'])).toBeUndefined();
+    expect(variableCompletion('abc?x={{a&y=', 12, ['a'])).toBeUndefined();
+  });
+  it('moves a selection while preserving draft edits and leaving unrelated requests alone', () => {
+    const collection = newCollection();
+    const saved = ['a', 'b', 'c'].map((id) => ({
+      id,
+      request: newRequest(),
+      favorite: false,
+      usedAt: 0,
+    }));
+    const tab = {
+      id: 'draft',
+      savedId: 'a',
+      request: { ...newRequest(), method: 'PUT' },
+      pinned: true,
+    };
+    const data = {
+      ...emptyWorkspace,
+      collections: [collection],
+      saved,
+      tabs: [tab],
+      closed: [{ ...tab, savedId: 'b' }],
+    };
+    const ids = new Set(['a', 'b']);
+    const moved = moveSavedRequests(data, ids, collection.id, '');
+    expect(moved.saved.map((s) => s.request.collectionId)).toEqual([
+      collection.id,
+      collection.id,
+      '',
+    ]);
+    expect(moved.saved[2]).toBe(saved[2]);
+    for (const item of [...moved.tabs, ...moved.closed])
+      expect(item.request).toMatchObject({ method: 'PUT', collectionId: collection.id });
+    expect(moveSavedRequests(data, ids, collection.id, 'missing')).toBe(data);
+  });
+});
 
 describe('API request preview', () => {
   function example(): ApiExecution {

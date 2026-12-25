@@ -35,6 +35,7 @@ export function NetworkOptions({
       <label className="grid gap-1">
         {t('proxy')}
         <ApiSelect
+          data-api-fix="proxy"
           value={value.proxy}
           onChange={(event) => patch({ proxy: event.target.value as ApiNetworkOptions['proxy'] })}
         >
@@ -48,6 +49,7 @@ export function NetworkOptions({
       <label className="grid gap-1">
         {t('connectTimeout')}
         <Input
+          data-api-fix="connectTimeout"
           type="number"
           value={value.connectTimeoutMs}
           min={100}
@@ -93,6 +95,7 @@ export function NetworkOptions({
           <p>{t(key === 'ca' ? 'customCa' : 'clientCertificate')}</p>
           <div className="flex items-center gap-1">
             <Button
+              data-api-fix={key === 'ca' ? 'customCa' : undefined}
               size="sm"
               variant="outline"
               disabled={picking}

@@ -339,8 +339,8 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
         items={paletteEntries}
         open={commandPaletteOpen}
         recentIds={commandRegistry.getRecentIds()}
-        onExecute={async (cmd) => {
-          await commandRegistry.execute(cmd.id, commandCtx);
+        onExecute={async (cmd, targetId) => {
+          await commandRegistry.execute(cmd.id, commandCtx, targetId);
         }}
         onOpenChange={(open) => useLifecycleStore.getState().setCommandPaletteOpen(open)}
       />
