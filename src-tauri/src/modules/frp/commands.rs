@@ -23,8 +23,9 @@ use crate::platform::windows::frp_service::{
 
 use super::compatibility::resolve_version_capabilities;
 use super::configuration::{
-    decrypt_portable_bundle, encrypt_portable_bundle, parse_import_preview, redact_sensitive_text,
-    render_profile_to_source, validate_profile_static, PortableBundlePayload, RenderSecretMode,
+    apply_source_to_profile, decrypt_portable_bundle, encrypt_portable_bundle,
+    parse_import_preview, redact_sensitive_text, render_profile_to_source, validate_profile_static,
+    PortableBundlePayload, RenderSecretMode,
 };
 use super::diagnostics::run_profile_diagnostics;
 use super::downloads::{download_and_install_frpc, DownloadInstallParams, FrpNetworkOptions};
@@ -772,6 +773,101 @@ pub fn frp_check_binary_health(
         .find(|v| v.id == version_id)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound))?;
     Ok(check_binary_health(&target))
+}
+
+#[tauri::command]
+pub fn frp_apply_profile_source(
+    state: State<'_, FrpModuleState>,
+    profile_id: String,
+    source: String,
+    format: ConfigFormat,
+    summary: Option<String>,
+) -> AppResult<FrpcProfile> {
+    validate_entity_id(&profile_id)?;
+    let sup = state.supervisor()?;
+    let existing = sup.load_profile(&profile_id)?;
+    let linked_server = match existing.server_id.as_deref() {
+        Some(sid) => sup.load_server(sid)?,
+        None => None,
+    };
+
+    let (mut updated, extracted_secrets) =
+        apply_source_to_profile(&existing, linked_server.as_ref(), &source, format)?;
+
+    let ts = now_ms();
+    for (cid, (kind, secret_val)) in extracted_secrets {
+        let backend = sup.creds().store_secret(&cid, &secret_val)?;
+        let meta = StoredCredentialMeta {
+            id: cid.clone(),
+            label: format!("{} ({})", updated.name, cid),
+            kind,
+            backend,
+            created_at_ms: ts,
+            updated_at_ms: ts,
+        };
+        if let Ok(mjson) = serde_json::to_string(&meta) {
+            let _ = sup.db().upsert_credential(&cid, &mjson, ts);
+        }
+    }
+
+    updated.updated_at_ms = ts;
+    updated.config_revision = updated.config_revision.saturating_add(1);
+
+    let runtimes = sup.list_runtime_states();
+    let is_running = runtimes.iter().any(|r| {
+        r.profile_id == updated.id
+            && matches!(
+                r.process_state,
+                super::dto::ProcessRunState::Running | super::dto::ProcessRunState::Starting
+            )
+    });
+    if is_running {
+        updated.pending_restart = true;
+    }
+
+    let json = serde_json::to_string(&updated).map_err(|e| AppError::internal().with_source(e))?;
+    sup.db().upsert_profile(&updated.id, &json, ts)?;
+
+    let effective_server = match updated.server_id.as_deref() {
+        Some(sid) => sup.load_server(sid)?,
+        None => None,
+    };
+    let rendered_redacted = render_profile_to_source(
+        &updated,
+        effective_server.as_ref(),
+        Some(sup.creds()),
+        updated.config_format,
+        RenderSecretMode::RedactedPreview,
+        None,
+        None,
+    )
+    .unwrap_or_else(|_| redact_sensitive_text(&source));
+
+    let note = summary.unwrap_or_else(|| {
+        format!(
+            "Synced {} source",
+            format!("{format:?}").to_ascii_uppercase()
+        )
+    });
+    let _ = sup.db().record_config_history(
+        &updated.id,
+        &format!("{format:?}").to_ascii_lowercase(),
+        &note,
+        &redact_sensitive_text(&rendered_redacted),
+        ts,
+        false,
+        25,
+    );
+    let _ = sup.db().record_operation(
+        "profile",
+        &updated.id,
+        &updated.name,
+        "save",
+        "ok",
+        &note,
+        ts,
+    );
+    Ok(updated)
 }
 
 #[tauri::command]

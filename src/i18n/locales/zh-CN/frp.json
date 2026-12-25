@@ -69,9 +69,12 @@
     "metrics": {
       "instances": "运行中实例",
       "instancesHint": "已连接 {{connected}} · 连接/重连中 {{connecting}} · 已停止 {{stopped}} · 异常 {{errors}}",
-      "proxiesAndVisitors": "已注册 / 已启用代理",
+      "connectedShort": "已连接 {{connected}} 个",
+      "proxiesAndVisitors": "在线 / 已启用隧道",
       "proxiesHint": "代理总数：{{total}} · Visitor：{{visitors}}",
-      "frpcBinary": "默认 FRPC 版本",
+      "alertsAndPending": "异常与待生效",
+      "alertsHint": "异常 {{errors}} · 待重载/重启 {{pending}}",
+      "frpcBinary": "FRPC 内核版本",
       "versionsInstalled": "已安装 {{count}} 个版本",
       "processResources": "FRPC 进程 CPU",
       "noRunningFrpc": "当前无运行中的 FRPC 子进程"
@@ -97,6 +100,7 @@
     "frpsUnavailableNotice": "尚未配置或拉取 FRPS Dashboard 数据。本地运行模式不会伪造服务端代理流量与连接数。",
     "tunnelsSectionTitle": "隧道映射明细",
     "noTunnelsConfigured": "该实例暂未配置代理或 Visitor，点击“添加代理”创建映射。",
+    "noMatchingTunnels": "当前筛选条件下没有隧道映射。",
     "recentLogsTitle": "最近运行日志",
     "noRecentLogs": "暂无运行日志，启动 FRPC 后将在此实时展示连接与注册日志。",
     "viewAllLogs": "查看全部",
@@ -181,6 +185,8 @@
     "createTitle": "新增代理",
     "editTitle": "编辑代理",
     "editorDesc": "配置端口转发、域名路由、私有加密访问（STCP/SUDP/XTCP）或内置 Client Plugin。",
+    "quickTemplatesLabel": "常用场景模板（点击快速预填）",
+    "advancedSectionTitle": "高级选项与 Client Plugin",
     "deleteConfirmTitle": "删除代理规则",
     "deleteConfirmDesc": "确认从当前 Profile 移除代理「{{name}}」？",
     "checkPortInProcess": "在端口进程管理中检查本地端口",
@@ -303,6 +309,11 @@
   },
   "servers": {
     "listTitle": "FRPS 服务端配置",
+    "unifiedDesc": "统一管理 FRPS 连接配置、TLS 证书与服务端 Dashboard 实时监控。",
+    "connectionDetailsTab": "连接与关联实例",
+    "enableDashboardCta": "配置并启用 Dashboard 监控",
+    "linkedInstancesTitle": "已关联 FRPC 实例",
+    "noLinkedInstances": "暂无实例关联此服务端。",
     "empty": "暂无服务端配置。",
     "createTitle": "添加 FRPS 服务端",
     "editTitle": "编辑 FRPS 服务端",
@@ -359,6 +370,9 @@
     "deleteConfirmDesc": "确认从 Windows 凭据管理器永久移除「{{label}}」？"
   },
   "versions": {
+    "quickInstallBannerTitle": "快速安装 FRPC 内核",
+    "quickInstallBannerDesc": "当前尚未安装 FRPC，可直接一键安装官方最新稳定版 v{{version}}（{{arch}}）。",
+    "quickInstallLatest": "一键安装 v{{version}}",
     "securityNoticeTitle": "安全软件与二进制完整性提示",
     "securityNoticeDesc": "FRP 属于内网穿透工具，可能被 Windows Defender 或安全软件标记为潜在风险程序。请结合下方官方来源与 SHA256 校验自行评估，本工具不会自动关闭防护或添加排除项。",
     "installedTitle": "已安装 FRPC 版本",
@@ -711,7 +725,22 @@
   },
   "wizard": {
     "title": "FRP 新手配置向导",
+    "quickTitle": "快速创建 FRP 实例",
     "stepIndicator": "第 {{step}} / {{total}} 步",
+    "haveExistingConfigHint": "手头已有 frpc.toml / frpc.ini 配置文件？",
+    "importExistingCta": "直接导入配置",
+    "noReleaseMatch": "暂未匹配到当前系统架构的官方稳定版，请前往版本管理手动选择。",
+    "downloadingBinary": "正在下载安装…",
+    "installRecommendedBinary": "一键下载推荐稳定版",
+    "reuseServer": "复用已有服务端",
+    "newServer": "新建服务端",
+    "instanceNamePlaceholder": "例如：公司开发机、家庭 NAS",
+    "openWithoutStarting": "稍后启动，先进入工作区",
+    "quickSteps": {
+      "1": "选择内核与服务端",
+      "2": "配置首条隧道",
+      "3": "校验并启动"
+    },
     "next": "下一步",
     "prev": "上一步",
     "saveAndVerify": "保存并校验配置",
@@ -920,5 +949,102 @@
     "daily": "每日流量（按服务端日期）",
     "today": "今天",
     "daysAgo": "{{days}} 天前"
+  },
+  "unifiedStatus": {
+    "connected": "已连接",
+    "running": "运行中",
+    "connecting": "连接中",
+    "reconnecting": "重连中",
+    "starting": "启动中",
+    "stopping": "停止中",
+    "authFailed": "认证失败",
+    "connFailed": "连接失败",
+    "crashed": "异常退出",
+    "serviceRunning": "服务运行中",
+    "serviceStopped": "服务已停止",
+    "serviceNotInstalled": "服务未安装",
+    "stopped": "已停止"
+  },
+  "sidebar": {
+    "ariaLabel": "FRP 实例与资源导航",
+    "newInstance": "新建实例",
+    "importShort": "导入",
+    "searchPlaceholder": "搜索实例、域名或端口...",
+    "allTunnels": "全部隧道概览",
+    "instancesHeading": "FRPC 实例",
+    "emptyInstances": "暂无 FRPC 实例",
+    "createFirst": "创建第一个实例",
+    "unconfiguredServer": "未配置服务端",
+    "infrastructureHeading": "基础设施",
+    "serversAndMonitor": "服务端与监控",
+    "dashboardEnabledHint": "{{count}} 台服务端已开启 Dashboard",
+    "frpcCore": "FRPC 内核"
+  },
+  "console": {
+    "ariaLabel": "FRP 实时控制台与诊断抽屉",
+    "collapse": "收起控制台",
+    "expand": "展开控制台",
+    "toggleScopeHint": "切换仅看当前实例或全部实例日志",
+    "scopeCurrent": "当前：{{name}}",
+    "targetInstance": "诊断目标",
+    "tabs": {
+      "logs": "实时日志",
+      "diagnostics": "连接诊断",
+      "activity": "外部进程与审计"
+    }
+  },
+  "secretField": {
+    "storedSecurely": "已加密保存",
+    "vaultSecuredBadge": "Windows 凭据库",
+    "replace": "更换",
+    "switchExisting": "切换凭据",
+    "clear": "清除密钥",
+    "enterDirectly": "直接输入",
+    "inputPlaceholder": "输入密钥（自动加密存入 Windows 凭据管理器）",
+    "generateRandom": "生成随机高强度密钥",
+    "applySecret": "应用",
+    "autoVaultHint": "保存时自动加密写入 Windows 凭据管理器",
+    "reuseExisting": "复用已有凭据 ({{count}})"
+  },
+  "workspace": {
+    "emptyTitle": "创建或导入您的第一个 FRP 实例",
+    "emptyDesc": "支持 3 步快速配置或直接拖入已有 frpc.toml / frpc.ini 文件，所有密钥由 Windows 凭据管理器加密保管。",
+    "manageService": "管理 Windows 服务",
+    "diagnose": "诊断",
+    "moreActions": "更多实例操作",
+    "pendingApplyBanner": "配置已修改，尚未同步到正在运行的 FRPC 实例。",
+    "applyHotReload": "立即热重载",
+    "applyRestart": "重启生效",
+    "viewLogs": "查看日志",
+    "copiedAddressToast": "已复制访问地址",
+    "copyAddress": "复制公网访问地址",
+    "copyShort": "复制",
+    "openInBrowser": "在浏览器中打开",
+    "openInstance": "进入管理",
+    "sourceSyncedToast": "配置源码已保存并同步至隧道列表",
+    "rawTemplateModeBadge": "含模板表达式",
+    "saveAndSync": "保存并同步",
+    "bidirectionalSyncNote": "保存后自动同步回写代理、访问者与服务端字段，并保留注释与凭据引用。",
+    "standaloneAddrRequired": "请先填写独立服务端地址",
+    "promotedServerToast": "已提升为共享服务端并自动关联",
+    "tabs": {
+      "tunnels": "隧道规则",
+      "source": "源码与历史",
+      "settings": "实例设置"
+    },
+    "filters": {
+      "all": "全部",
+      "private": "私有加密",
+      "running": "运行中",
+      "stopped": "已停止"
+    },
+    "settings": {
+      "basicTitle": "基本信息",
+      "groupLabel": "所属分组",
+      "manageLinkedServer": "管理此服务端",
+      "promoteToShared": "保存为共享服务端",
+      "runtimeTitle": "运行与生命周期",
+      "logLevel": "日志级别"
+    }
   }
 }

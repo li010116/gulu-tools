@@ -69,9 +69,12 @@
     "metrics": {
       "instances": "執行中執行個體",
       "instancesHint": "已連線 {{connected}} · 連線/重連中 {{connecting}} · 已停止 {{stopped}} · 異常 {{errors}}",
-      "proxiesAndVisitors": "已註冊 / 已啟用代理",
+      "connectedShort": "已連線 {{connected}} 個",
+      "proxiesAndVisitors": "線上 / 已啟用通道",
       "proxiesHint": "代理總數：{{total}} · Visitor：{{visitors}}",
-      "frpcBinary": "預設 FRPC 版本",
+      "alertsAndPending": "異常與待套用",
+      "alertsHint": "異常 {{errors}} · 待重載/重啟 {{pending}}",
+      "frpcBinary": "FRPC 核心版本",
       "versionsInstalled": "已安裝 {{count}} 個版本",
       "processResources": "FRPC 處理程序 CPU",
       "noRunningFrpc": "目前無執行中的 FRPC 子處理程序"
@@ -97,6 +100,7 @@
     "frpsUnavailableNotice": "尚未設定或擷取 FRPS Dashboard 資料。本機執行模式不會偽造伺服器端代理流量與連線數。",
     "tunnelsSectionTitle": "通道對映明細",
     "noTunnelsConfigured": "此執行個體尚未設定代理或 Visitor，點擊「新增代理」建立對映。",
+    "noMatchingTunnels": "目前篩選條件下沒有符合的通道對映。",
     "recentLogsTitle": "最近執行日誌",
     "noRecentLogs": "尚無執行日誌，啟動 FRPC 後將在此即時顯示連線與註冊日誌。",
     "viewAllLogs": "檢視全部",
@@ -181,6 +185,8 @@
     "createTitle": "新增代理",
     "editTitle": "編輯代理",
     "editorDesc": "設定連接埠轉發、網域路由、私有加密存取（STCP/SUDP/XTCP）或內建 Client Plugin。",
+    "quickTemplatesLabel": "常用情境範本（點擊快速預填）",
+    "advancedSectionTitle": "進階選項與 Client Plugin",
     "deleteConfirmTitle": "刪除代理規則",
     "deleteConfirmDesc": "確認從目前 Profile 移除代理「{{name}}」？",
     "checkPortInProcess": "在連接埠與處理程序管理中檢查本機連接埠",
@@ -303,6 +309,11 @@
   },
   "servers": {
     "listTitle": "FRPS 伺服器設定",
+    "unifiedDesc": "統一管理 FRPS 連線設定、TLS 憑證與伺服器 Dashboard 即時監控。",
+    "connectionDetailsTab": "連線與關聯執行個體",
+    "enableDashboardCta": "設定並啟用 Dashboard 監控",
+    "linkedInstancesTitle": "已關聯 FRPC 執行個體",
+    "noLinkedInstances": "尚無執行個體關聯此伺服器。",
     "empty": "尚無伺服器設定。",
     "createTitle": "新增 FRPS 伺服器",
     "editTitle": "編輯 FRPS 伺服器",
@@ -359,6 +370,9 @@
     "deleteConfirmDesc": "確認從 Windows 認證管理員永久移除「{{label}}」？"
   },
   "versions": {
+    "quickInstallBannerTitle": "快速安裝 FRPC 核心",
+    "quickInstallBannerDesc": "目前尚未安裝 FRPC，可直接一鍵安裝官方最新穩定版 v{{version}}（{{arch}}）。",
+    "quickInstallLatest": "一鍵安裝 v{{version}}",
     "securityNoticeTitle": "安全軟體與二進位檔案完整性提示",
     "securityNoticeDesc": "FRP 屬於內網穿透工具，可能被 Windows Defender 或防毒軟體標記為潛在風險程式。請結合下方官方來源與 SHA256 校驗自行判斷，本工具不會自動關閉防護或新增排除項目。",
     "installedTitle": "已安裝 FRPC 版本",
@@ -711,7 +725,22 @@
   },
   "wizard": {
     "title": "FRP 新手組態精靈",
+    "quickTitle": "快速建立 FRP 執行個體",
     "stepIndicator": "第 {{step}} / {{total}} 步",
+    "haveExistingConfigHint": "手邊已有 frpc.toml / frpc.ini 設定檔？",
+    "importExistingCta": "直接匯入設定",
+    "noReleaseMatch": "暫時找不到符合目前系統架構的官方穩定版，請前往版本管理手動選擇。",
+    "downloadingBinary": "正在下載安裝…",
+    "installRecommendedBinary": "一鍵下載推薦穩定版",
+    "reuseServer": "重複使用現有伺服器",
+    "newServer": "新增伺服器",
+    "instanceNamePlaceholder": "例如：公司開發機、家中 NAS",
+    "openWithoutStarting": "稍後啟動，先進入工作區",
+    "quickSteps": {
+      "1": "選擇核心與伺服器",
+      "2": "設定首條通道",
+      "3": "驗證並啟動"
+    },
     "next": "下一步",
     "prev": "上一步",
     "saveAndVerify": "儲存並驗證組態",
@@ -920,5 +949,102 @@
     "daily": "每日流量（依伺服器日期）",
     "today": "今天",
     "daysAgo": "{{days}} 天前"
+  },
+  "unifiedStatus": {
+    "connected": "已連線",
+    "running": "執行中",
+    "connecting": "連線中",
+    "reconnecting": "重連中",
+    "starting": "啟動中",
+    "stopping": "停止中",
+    "authFailed": "驗證失敗",
+    "connFailed": "連線失敗",
+    "crashed": "異常結束",
+    "serviceRunning": "服務執行中",
+    "serviceStopped": "服務已停止",
+    "serviceNotInstalled": "服務未安裝",
+    "stopped": "已停止"
+  },
+  "sidebar": {
+    "ariaLabel": "FRP 執行個體與資源導覽",
+    "newInstance": "新增執行個體",
+    "importShort": "匯入",
+    "searchPlaceholder": "搜尋執行個體、網域或連接埠...",
+    "allTunnels": "全部通道概覽",
+    "instancesHeading": "FRPC 執行個體",
+    "emptyInstances": "尚無 FRPC 執行個體",
+    "createFirst": "建立第一個執行個體",
+    "unconfiguredServer": "未設定伺服器",
+    "infrastructureHeading": "基礎設施",
+    "serversAndMonitor": "伺服器與監控",
+    "dashboardEnabledHint": "{{count}} 台伺服器已開啟 Dashboard",
+    "frpcCore": "FRPC 核心"
+  },
+  "console": {
+    "ariaLabel": "FRP 即時主控台與診斷抽屜",
+    "collapse": "收合主控台",
+    "expand": "展開主控台",
+    "toggleScopeHint": "切換只看目前執行個體或全部執行個體日誌",
+    "scopeCurrent": "目前：{{name}}",
+    "targetInstance": "診斷目標",
+    "tabs": {
+      "logs": "即時日誌",
+      "diagnostics": "連線診斷",
+      "activity": "外部處理程序與稽核"
+    }
+  },
+  "secretField": {
+    "storedSecurely": "已加密儲存",
+    "vaultSecuredBadge": "Windows 認證管理員",
+    "replace": "更換",
+    "switchExisting": "切換認證",
+    "clear": "清除金鑰",
+    "enterDirectly": "直接輸入",
+    "inputPlaceholder": "輸入金鑰（自動加密存入 Windows 認證管理員）",
+    "generateRandom": "產生隨機高強度金鑰",
+    "applySecret": "套用",
+    "autoVaultHint": "儲存時自動加密寫入 Windows 認證管理員",
+    "reuseExisting": "重複使用現有認證 ({{count}})"
+  },
+  "workspace": {
+    "emptyTitle": "建立或匯入您的第一個 FRP 執行個體",
+    "emptyDesc": "支援 3 步快速設定或直接拖曳現有 frpc.toml / frpc.ini 檔案，所有金鑰由 Windows 認證管理員加密保管。",
+    "manageService": "管理 Windows 服務",
+    "diagnose": "診斷",
+    "moreActions": "更多執行個體操作",
+    "pendingApplyBanner": "組態已修改，尚未套用到執行中的 FRPC 執行個體。",
+    "applyHotReload": "立即熱重載",
+    "applyRestart": "重啟套用",
+    "viewLogs": "檢視日誌",
+    "copiedAddressToast": "已複製存取位址",
+    "copyAddress": "複製公網存取位址",
+    "copyShort": "複製",
+    "openInBrowser": "在瀏覽器中開啟",
+    "openInstance": "進入管理",
+    "sourceSyncedToast": "原始碼已儲存並同步至通道清單",
+    "rawTemplateModeBadge": "含範本運算式",
+    "saveAndSync": "儲存並同步",
+    "bidirectionalSyncNote": "儲存後會自動同步回寫代理、訪問者與伺服器欄位，並保留註解與認證參考。",
+    "standaloneAddrRequired": "請先填寫獨立伺服器位址",
+    "promotedServerToast": "已提升為共用伺服器並自動關聯",
+    "tabs": {
+      "tunnels": "通道規則",
+      "source": "原始碼與歷程",
+      "settings": "執行個體設定"
+    },
+    "filters": {
+      "all": "全部",
+      "private": "私有加密",
+      "running": "執行中",
+      "stopped": "已停止"
+    },
+    "settings": {
+      "basicTitle": "基本資訊",
+      "groupLabel": "所屬分組",
+      "manageLinkedServer": "管理此伺服器",
+      "promoteToShared": "儲存為共用伺服器",
+      "runtimeTitle": "執行與生命週期",
+      "logLevel": "日誌層級"
+    }
   }
 }

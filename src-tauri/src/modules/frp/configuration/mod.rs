@@ -13,7 +13,7 @@ use serde_json::{Map as JsonMap, Value as JsonValue};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, Table, Value as TomlValue};
 
 use crate::core::error::{AppError, AppResult, ErrorCode};
-use crate::platform::windows::frp_credentials::CredentialStoreState;
+use crate::platform::windows::frp_credentials::{CredentialKind, CredentialStoreState};
 
 use super::compatibility::resolve_version_capabilities;
 use super::dto::{ImportPreviewDto, ValidationIssueDto, ValidationReportDto};
@@ -171,6 +171,49 @@ fn redact_kv_secrets(line: &str) -> String {
         }
     }
     line.to_string()
+}
+
+fn parse_secret_ref_id(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let inner = trimmed
+        .strip_prefix("<SECRET_REF:")
+        .and_then(|s| s.strip_suffix('>'))?
+        .trim();
+    let valid = !inner.is_empty()
+        && inner.len() <= 96
+        && inner
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    if valid {
+        Some(inner.to_string())
+    } else {
+        None
+    }
+}
+
+fn is_non_secret_placeholder(raw: &str) -> bool {
+    let t = raw.trim();
+    t.is_empty()
+        || t == "[REDACTED]"
+        || (t.starts_with('<') && t.ends_with('>') && !t.contains(' '))
+}
+
+fn resolve_imported_secret(
+    raw: &str,
+    fallback_id: String,
+    field_name: String,
+    extracted_secrets: &mut BTreeMap<String, String>,
+    extracted_secret_fields: &mut Vec<String>,
+) -> Option<String> {
+    if let Some(ref_id) = parse_secret_ref_id(raw) {
+        return Some(ref_id);
+    }
+    if is_non_secret_placeholder(raw) {
+        return None;
+    }
+    extracted_secrets.insert(fallback_id.clone(), raw.to_string());
+    extracted_secret_fields.push(field_name);
+    Some(fallback_id)
 }
 
 fn resolve_secret_value(
@@ -1285,12 +1328,13 @@ pub fn parse_import_preview(
             if let Some(o) = auth_obj.get("oidc").and_then(JsonValue::as_object) {
                 let mut secret_ref = None;
                 if let Some(sec) = o.get("clientSecret").and_then(JsonValue::as_str) {
-                    if !sec.is_empty() && !sec.starts_with("<SECRET_REF:") {
-                        let cid = format!("imp_oidc_{now}");
-                        extracted_secrets.insert(cid.clone(), sec.to_string());
-                        extracted_secret_fields.push("auth.oidc.clientSecret".to_string());
-                        secret_ref = Some(cid);
-                    }
+                    secret_ref = resolve_imported_secret(
+                        sec,
+                        format!("imp_oidc_{now}"),
+                        "auth.oidc.clientSecret".to_string(),
+                        &mut extracted_secrets,
+                        &mut extracted_secret_fields,
+                    );
                 }
                 oidc_cfg = Some(OidcConfig {
                     client_id: o
@@ -1315,12 +1359,13 @@ pub fn parse_import_preview(
         } else {
             auth_method = AuthMethod::Token;
             if let Some(tok) = auth_obj.get("token").and_then(JsonValue::as_str) {
-                if !tok.is_empty() && !tok.starts_with("<SECRET_REF:") {
-                    let cid = format!("imp_tok_{now}");
-                    extracted_secrets.insert(cid.clone(), tok.to_string());
-                    extracted_secret_fields.push("auth.token".to_string());
-                    token_cred_id = Some(cid);
-                }
+                token_cred_id = resolve_imported_secret(
+                    tok,
+                    format!("imp_tok_{now}"),
+                    "auth.token".to_string(),
+                    &mut extracted_secrets,
+                    &mut extracted_secret_fields,
+                );
             }
         }
     }
@@ -1425,21 +1470,23 @@ pub fn parse_import_preview(
                 };
                 let mut secret_key_cred_id = None;
                 if let Some(sk) = pm.get("secretKey").and_then(JsonValue::as_str) {
-                    if !sk.is_empty() && !sk.starts_with("<SECRET_REF:") {
-                        let cid = format!("imp_px_sk_{now}_{i}");
-                        extracted_secrets.insert(cid.clone(), sk.to_string());
-                        extracted_secret_fields.push(format!("proxies[{pname}].secretKey"));
-                        secret_key_cred_id = Some(cid);
-                    }
+                    secret_key_cred_id = resolve_imported_secret(
+                        sk,
+                        format!("imp_px_sk_{now}_{i}"),
+                        format!("proxies[{pname}].secretKey"),
+                        &mut extracted_secrets,
+                        &mut extracted_secret_fields,
+                    );
                 }
                 let mut http_password_cred_id = None;
                 if let Some(hp) = pm.get("httpPassword").and_then(JsonValue::as_str) {
-                    if !hp.is_empty() && !hp.starts_with("<SECRET_REF:") {
-                        let cid = format!("imp_px_hp_{now}_{i}");
-                        extracted_secrets.insert(cid.clone(), hp.to_string());
-                        extracted_secret_fields.push(format!("proxies[{pname}].httpPassword"));
-                        http_password_cred_id = Some(cid);
-                    }
+                    http_password_cred_id = resolve_imported_secret(
+                        hp,
+                        format!("imp_px_hp_{now}_{i}"),
+                        format!("proxies[{pname}].httpPassword"),
+                        &mut extracted_secrets,
+                        &mut extracted_secret_fields,
+                    );
                 }
 
                 let mut plugin = None;
@@ -1461,23 +1508,23 @@ pub fn parse_import_preview(
                     }
                     let mut p_http_pw = None;
                     if let Some(pw) = plm.get("httpPassword").and_then(JsonValue::as_str) {
-                        if !pw.is_empty() {
-                            let cid = format!("imp_plg_hp_{now}_{i}");
-                            extracted_secrets.insert(cid.clone(), pw.to_string());
-                            extracted_secret_fields
-                                .push(format!("proxies[{pname}].plugin.httpPassword"));
-                            p_http_pw = Some(cid);
-                        }
+                        p_http_pw = resolve_imported_secret(
+                            pw,
+                            format!("imp_plg_hp_{now}_{i}"),
+                            format!("proxies[{pname}].plugin.httpPassword"),
+                            &mut extracted_secrets,
+                            &mut extracted_secret_fields,
+                        );
                     }
                     let mut p_socks_pw = None;
                     if let Some(pw) = plm.get("password").and_then(JsonValue::as_str) {
-                        if !pw.is_empty() {
-                            let cid = format!("imp_plg_sp_{now}_{i}");
-                            extracted_secrets.insert(cid.clone(), pw.to_string());
-                            extracted_secret_fields
-                                .push(format!("proxies[{pname}].plugin.password"));
-                            p_socks_pw = Some(cid);
-                        }
+                        p_socks_pw = resolve_imported_secret(
+                            pw,
+                            format!("imp_plg_sp_{now}_{i}"),
+                            format!("proxies[{pname}].plugin.password"),
+                            &mut extracted_secrets,
+                            &mut extracted_secret_fields,
+                        );
                     }
                     plugin = Some(ProxyPluginConfig {
                         plugin_type: pl_type,
@@ -1681,12 +1728,13 @@ pub fn parse_import_preview(
                 };
                 let mut secret_key_cred_id = None;
                 if let Some(sk) = vm.get("secretKey").and_then(JsonValue::as_str) {
-                    if !sk.is_empty() && !sk.starts_with("<SECRET_REF:") {
-                        let cid = format!("imp_vis_sk_{now}_{i}");
-                        extracted_secrets.insert(cid.clone(), sk.to_string());
-                        extracted_secret_fields.push(format!("visitors[{vname}].secretKey"));
-                        secret_key_cred_id = Some(cid);
-                    }
+                    secret_key_cred_id = resolve_imported_secret(
+                        sk,
+                        format!("imp_vis_sk_{now}_{i}"),
+                        format!("visitors[{vname}].secretKey"),
+                        &mut extracted_secrets,
+                        &mut extracted_secret_fields,
+                    );
                 }
                 let v_tr = vm.get("transport").and_then(JsonValue::as_object);
                 visitors.push(VisitorConfig {
@@ -1793,6 +1841,37 @@ pub fn parse_import_preview(
         updated_at_ms: now,
     };
 
+    let mut feature_gates = BTreeMap::new();
+    if let Some(fg) = obj.get("featureGates").and_then(JsonValue::as_object) {
+        for (k, v) in fg {
+            if let Some(b) = v.as_bool() {
+                feature_gates.insert(k.clone(), b);
+            }
+        }
+    }
+
+    let mut log_policy = LogPolicy::default();
+    if let Some(lg) = obj.get("log").and_then(JsonValue::as_object) {
+        if let Some(lvl) = lg.get("level").and_then(JsonValue::as_str) {
+            if !lvl.trim().is_empty() {
+                log_policy.level = lvl.trim().to_string();
+            }
+        }
+        if let Some(md) = lg.get("maxDays").and_then(JsonValue::as_u64) {
+            if let Ok(days) = u32::try_from(md) {
+                log_policy.max_days = days;
+            }
+        }
+        if let Some(dpc) = lg.get("disablePrintColor").and_then(JsonValue::as_bool) {
+            log_policy.disable_print_color = dpc;
+        }
+    }
+
+    let mut reconnect_policy = ReconnectPolicy::default();
+    if let Some(lfe) = obj.get("loginFailExit").and_then(JsonValue::as_bool) {
+        reconnect_policy.login_fail_exit = lfe;
+    }
+
     let profile = FrpcProfile {
         id: format!("prof_imp_{now}"),
         name: base_name,
@@ -1824,10 +1903,10 @@ pub fn parse_import_preview(
         enable_admin_api: true,
         preferred_admin_port: None,
         includes,
-        feature_gates: BTreeMap::new(),
+        feature_gates,
         metadatas: BTreeMap::new(),
-        log_policy: LogPolicy::default(),
-        reconnect_policy: ReconnectPolicy::default(),
+        log_policy,
+        reconnect_policy,
         proxies,
         visitors,
         unknown_fields: unknown_root,
@@ -2347,6 +2426,155 @@ pub fn validate_profile_static(
     }
 }
 
+pub type ExtractedSecretsMap = BTreeMap<String, (CredentialKind, String)>;
+
+/// Applies user-edited TOML/YAML/JSON/INI configuration source back into an existing
+/// `FrpcProfile` so structured UI views (proxies, visitors, server linkage, log/feature gates)
+/// stay bidirectionally synchronized with the raw editor while preserving comments, unknown
+/// fields, and `<SECRET_REF:...>` credential references.
+pub fn apply_source_to_profile(
+    existing: &FrpcProfile,
+    linked_server: Option<&ServerProfile>,
+    source: &str,
+    format: ConfigFormat,
+) -> AppResult<(FrpcProfile, ExtractedSecretsMap)> {
+    let (preview, raw_secrets) = parse_import_preview(source, Some(format), None, &HashSet::new())?;
+    let parsed = preview.profile;
+
+    let mut typed_secrets: BTreeMap<String, (CredentialKind, String)> = BTreeMap::new();
+    for (cid, secret_val) in &raw_secrets {
+        let kind = if cid.starts_with("imp_oidc_") {
+            CredentialKind::OidcClientSecret
+        } else if cid.starts_with("imp_px_sk_") {
+            CredentialKind::ProxySecretKey
+        } else if cid.starts_with("imp_vis_sk_") {
+            CredentialKind::VisitorSecretKey
+        } else if cid.starts_with("imp_px_hp_") {
+            CredentialKind::HttpBasicPassword
+        } else if cid.starts_with("imp_plg_") {
+            CredentialKind::HttpProxyPassword
+        } else {
+            CredentialKind::AuthToken
+        };
+        typed_secrets.insert(cid.clone(), (kind, secret_val.clone()));
+    }
+
+    let mut updated = existing.clone();
+    updated.config_format = format;
+    updated.includes = parsed.includes;
+    updated.feature_gates = parsed.feature_gates;
+    updated.unknown_fields = parsed.unknown_fields;
+    updated.has_unrepresentable_source = parsed.has_unrepresentable_source;
+    updated.log_policy = parsed.log_policy;
+    updated.reconnect_policy.login_fail_exit = parsed.reconnect_policy.login_fail_exit;
+
+    // Match proxies by name to keep stable IDs and enabled state where possible.
+    let mut existing_proxy_by_name: BTreeMap<&str, &ProxyConfig> = BTreeMap::new();
+    for px in &existing.proxies {
+        existing_proxy_by_name.entry(px.name.as_str()).or_insert(px);
+    }
+    updated.proxies = parsed
+        .proxies
+        .into_iter()
+        .map(|mut px| {
+            if let Some(prev) = existing_proxy_by_name.get(px.name.as_str()) {
+                px.id = prev.id.clone();
+                px.enabled = prev.enabled;
+                if px.request_headers.is_empty() {
+                    px.request_headers = prev.request_headers.clone();
+                }
+                if px.response_headers.is_empty() {
+                    px.response_headers = prev.response_headers.clone();
+                }
+                if px.health_check.is_none() {
+                    px.health_check = prev.health_check.clone();
+                }
+                if px.group_key_cred_id.is_none() && px.group == prev.group {
+                    px.group_key_cred_id = prev.group_key_cred_id.clone();
+                }
+                if px.metadatas.is_empty() {
+                    px.metadatas = prev.metadatas.clone();
+                }
+                if px.annotations.is_empty() {
+                    px.annotations = prev.annotations.clone();
+                }
+            }
+            px
+        })
+        .collect();
+
+    // Match visitors by name to keep stable IDs and enabled state.
+    let mut existing_visitor_by_name: BTreeMap<&str, &VisitorConfig> = BTreeMap::new();
+    for vis in &existing.visitors {
+        existing_visitor_by_name
+            .entry(vis.name.as_str())
+            .or_insert(vis);
+    }
+    updated.visitors = parsed
+        .visitors
+        .into_iter()
+        .map(|mut vis| {
+            if let Some(prev) = existing_visitor_by_name.get(vis.name.as_str()) {
+                vis.id = prev.id.clone();
+                vis.enabled = prev.enabled;
+                if vis.max_retries_an_hour.is_none() {
+                    vis.max_retries_an_hour = prev.max_retries_an_hour;
+                }
+                if vis.min_retry_interval.is_none() {
+                    vis.min_retry_interval = prev.min_retry_interval;
+                }
+            }
+            vis
+        })
+        .collect();
+
+    // Keep linked server if connection details still match; otherwise detach to standalone so manual edits stick.
+    let parsed_addr = parsed
+        .standalone_server_addr
+        .clone()
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+    let parsed_port = parsed.standalone_server_port.unwrap_or(7000);
+    let parsed_auth = parsed.standalone_auth_method.unwrap_or(AuthMethod::None);
+    let parsed_tok = parsed.standalone_token_cred_id.clone();
+    let parsed_transport = parsed.standalone_transport.clone().unwrap_or_default();
+
+    let server_unchanged = linked_server.is_some_and(|srv| {
+        srv.server_addr == parsed_addr
+            && srv.server_port == parsed_port
+            && srv.auth_method == parsed_auth
+            && srv.token_cred_id == parsed_tok
+            && srv.transport.protocol == parsed_transport.protocol
+            && srv.transport.tls.enable == parsed_transport.tls.enable
+    });
+
+    if server_unchanged {
+        updated.server_id = existing.server_id.clone();
+    } else {
+        updated.server_id = None;
+        updated.standalone_server_addr = Some(parsed_addr);
+        updated.standalone_server_port = Some(parsed_port);
+        updated.standalone_auth_method = Some(parsed_auth);
+        updated.standalone_token_cred_id = parsed_tok;
+        updated.standalone_transport = Some(parsed_transport);
+    }
+
+    // Never persist newly typed plaintext secrets into SQLite `raw_source_override`.
+    let sanitized_override = if format == ConfigFormat::Toml || updated.has_unrepresentable_source {
+        let mut sanitized = source.to_string();
+        for (cid, secret_val) in &raw_secrets {
+            if !secret_val.is_empty() {
+                sanitized = sanitized.replace(secret_val, &format!("<SECRET_REF:{cid}>"));
+            }
+        }
+        Some(sanitized)
+    } else {
+        None
+    };
+    updated.raw_source_override = sanitized_override;
+
+    Ok((updated, typed_secrets))
+}
+
 /// Encrypts a portable `.dtfrp` bundle with Argon2id (64 MiB, 3 iters) + AES-256-GCM.
 /// Uses OS CSPRNG for 16-byte salt and 12-byte nonce; never invents custom crypto.
 pub fn encrypt_portable_bundle(
@@ -2538,5 +2766,99 @@ remotePort = 9000
             vec!["[common].unknown_common_key"]
         );
         assert_eq!(secrets.values().next().map(String::as_str), Some("abc"));
+    }
+
+    #[test]
+    fn apply_source_syncs_proxies_preserves_secret_refs_and_extracts_new_secrets() {
+        let initial_src = r#"# Top comment
+serverAddr = "frp.example.com"
+serverPort = 7000
+auth.method = "token"
+auth.token = "<SECRET_REF:cred_existing>"
+
+[[proxies]]
+name = "web"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 8080
+remotePort = 18080
+"#;
+        let (preview, _) = parse_import_preview(
+            initial_src,
+            Some(ConfigFormat::Toml),
+            Some("demo.toml"),
+            &HashSet::new(),
+        )
+        .expect("initial parse");
+        let mut existing = preview.profile;
+        existing.server_id = None;
+        existing.proxies[0].id = "px_stable_1".to_string();
+        existing.proxies[0].enabled = false;
+
+        let edited_src = r#"# Top comment
+serverAddr = "frp.example.com"
+serverPort = 7000
+auth.method = "token"
+auth.token = "<SECRET_REF:cred_existing>"
+
+[[proxies]]
+name = "web"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 3000
+remotePort = 18081
+
+[[proxies]]
+name = "ssh-private"
+type = "stcp"
+localIP = "127.0.0.1"
+localPort = 22
+secretKey = "brand_new_secret_key"
+"#;
+
+        let (updated, extracted) =
+            apply_source_to_profile(&existing, None, edited_src, ConfigFormat::Toml)
+                .expect("apply source");
+
+        assert_eq!(
+            updated.standalone_token_cred_id.as_deref(),
+            Some("cred_existing")
+        );
+        assert_eq!(updated.proxies.len(), 2);
+        assert_eq!(updated.proxies[0].id, "px_stable_1");
+        assert!(!updated.proxies[0].enabled);
+        assert_eq!(updated.proxies[0].local_port, Some(3000));
+        assert_eq!(updated.proxies[0].remote_port, Some(18081));
+        assert_eq!(updated.proxies[1].name, "ssh-private");
+        assert_eq!(updated.proxies[1].proxy_type, ProxyType::Stcp);
+        assert_eq!(extracted.len(), 1);
+        let (cid, (kind, val)) = extracted.iter().next().expect("extracted secret");
+        assert_eq!(*kind, CredentialKind::ProxySecretKey);
+        assert_eq!(val, "brand_new_secret_key");
+        assert_eq!(
+            updated.proxies[1].secret_key_cred_id.as_deref(),
+            Some(cid.as_str())
+        );
+        // Raw override must NOT contain the plaintext secret, while keeping top comment
+        let raw = updated.raw_source_override.as_deref().unwrap_or("");
+        assert!(raw.contains("# Top comment"));
+        assert!(!raw.contains("brand_new_secret_key"));
+        assert!(raw.contains(&format!("<SECRET_REF:{cid}>")));
+
+        // Subsequent render must keep the edited ports & new proxy!
+        let rendered = render_profile_to_source(
+            &updated,
+            None,
+            None,
+            ConfigFormat::Toml,
+            RenderSecretMode::RedactedPreview,
+            None,
+            None,
+        )
+        .expect("re-render");
+        assert!(rendered.contains("localPort = 3000"));
+        assert!(rendered.contains("remotePort = 18081"));
+        assert!(rendered.contains("name = \"ssh-private\""));
+        assert!(rendered.contains("<SECRET_REF:cred_existing>"));
     }
 }

@@ -69,9 +69,12 @@
     "metrics": {
       "instances": "Running Instances",
       "instancesHint": "Connected {{connected}} · Connecting {{connecting}} · Stopped {{stopped}} · Error {{errors}}",
-      "proxiesAndVisitors": "Registered / Enabled Proxies",
+      "connectedShort": "{{connected}} connected",
+      "proxiesAndVisitors": "Active / Enabled Tunnels",
       "proxiesHint": "Total proxies: {{total}} · Visitors: {{visitors}}",
-      "frpcBinary": "Default FRPC Version",
+      "alertsAndPending": "Alerts & Pending",
+      "alertsHint": "{{errors}} errors · {{pending}} pending apply",
+      "frpcBinary": "FRPC Core Binary",
       "versionsInstalled": "{{count}} installed versions",
       "processResources": "FRPC Process CPU",
       "noRunningFrpc": "No active FRPC child process"
@@ -97,6 +100,7 @@
     "frpsUnavailableNotice": "No FRPS Dashboard configured or fetched. Local FRPC metrics do not fabricate server-side proxy traffic.",
     "tunnelsSectionTitle": "Tunnel Mappings",
     "noTunnelsConfigured": "No proxies or visitors configured for this profile yet.",
+    "noMatchingTunnels": "No tunnel mappings match the current filter.",
     "recentLogsTitle": "Recent Logs",
     "noRecentLogs": "No runtime logs yet. Start an FRPC profile to stream connection events here.",
     "viewAllLogs": "View All",
@@ -181,6 +185,8 @@
     "createTitle": "Add Proxy",
     "editTitle": "Edit Proxy",
     "editorDesc": "Configure forward mapping, domain routing, private secret access, or built-in FRPC client plugins.",
+    "quickTemplatesLabel": "Scenario templates (click to prefill)",
+    "advancedSectionTitle": "Advanced options & Client Plugin",
     "deleteConfirmTitle": "Delete Proxy",
     "deleteConfirmDesc": "Remove proxy \"{{name}}\" from this profile?",
     "checkPortInProcess": "Inspect local port in Process Manager",
@@ -303,6 +309,11 @@
   },
   "servers": {
     "listTitle": "FRPS Servers",
+    "unifiedDesc": "Manage reusable FRPS connections, TLS verification, and live FRPS Dashboard monitoring.",
+    "connectionDetailsTab": "Connection & Linked Instances",
+    "enableDashboardCta": "Configure & Enable Dashboard",
+    "linkedInstancesTitle": "Linked FRPC Instances",
+    "noLinkedInstances": "No instances are linked to this server yet.",
     "empty": "No server profiles yet.",
     "createTitle": "Add FRPS Server",
     "editTitle": "Edit FRPS Server",
@@ -359,6 +370,9 @@
     "deleteConfirmDesc": "Permanently remove \"{{label}}\" from Windows Credential Manager?"
   },
   "versions": {
+    "quickInstallBannerTitle": "Quick-install FRPC binary",
+    "quickInstallBannerDesc": "No FRPC binary is installed yet. Install official stable v{{version}} ({{arch}}) in one click.",
+    "quickInstallLatest": "Install v{{version}}",
     "securityNoticeTitle": "Antivirus & Binary Integrity Notice",
     "securityNoticeDesc": "FRP binaries are network tunneling tools and may trigger Windows Defender or third-party AV alerts. Verify the official GitHub SHA256 digest and install path below. Desktop Tools never disables Defender or adds automatic AV exclusions.",
     "installedTitle": "Installed FRPC Versions",
@@ -711,7 +725,22 @@
   },
   "wizard": {
     "title": "FRP Beginner Setup Wizard",
+    "quickTitle": "Quick Create FRP Instance",
     "stepIndicator": "Step {{step}} / {{total}}",
+    "haveExistingConfigHint": "Already have an frpc.toml or frpc.ini file?",
+    "importExistingCta": "Import Config",
+    "noReleaseMatch": "No matching official stable release found for your architecture. Install one in FRPC Core.",
+    "downloadingBinary": "Downloading…",
+    "installRecommendedBinary": "Download Recommended Stable",
+    "reuseServer": "Reuse Existing Server",
+    "newServer": "New Server",
+    "instanceNamePlaceholder": "e.g. Work Dev Box, Home NAS",
+    "openWithoutStarting": "Open Workspace Without Starting",
+    "quickSteps": {
+      "1": "Core & FRPS Server",
+      "2": "First Tunnel",
+      "3": "Verify & Launch"
+    },
     "next": "Next",
     "prev": "Back",
     "saveAndVerify": "Save & Verify",
@@ -920,5 +949,102 @@
     "daily": "Daily traffic by server date",
     "today": "Today",
     "daysAgo": "{{days}}d ago"
+  },
+  "unifiedStatus": {
+    "connected": "Connected",
+    "running": "Running",
+    "connecting": "Connecting",
+    "reconnecting": "Reconnecting",
+    "starting": "Starting",
+    "stopping": "Stopping",
+    "authFailed": "Auth Failed",
+    "connFailed": "Connection Failed",
+    "crashed": "Crashed",
+    "serviceRunning": "Service Running",
+    "serviceStopped": "Service Stopped",
+    "serviceNotInstalled": "Service Not Installed",
+    "stopped": "Stopped"
+  },
+  "sidebar": {
+    "ariaLabel": "FRP instances and resources navigation",
+    "newInstance": "New Instance",
+    "importShort": "Import",
+    "searchPlaceholder": "Search instances, domains, ports...",
+    "allTunnels": "All Tunnels",
+    "instancesHeading": "FRPC Instances",
+    "emptyInstances": "No FRPC instances yet",
+    "createFirst": "Create first instance",
+    "unconfiguredServer": "No server configured",
+    "infrastructureHeading": "Infrastructure",
+    "serversAndMonitor": "Servers & Monitor",
+    "dashboardEnabledHint": "{{count}} server(s) have Dashboard enabled",
+    "frpcCore": "FRPC Core"
+  },
+  "console": {
+    "ariaLabel": "FRP live console and diagnostics drawer",
+    "collapse": "Collapse console",
+    "expand": "Expand console",
+    "toggleScopeHint": "Toggle between active instance logs and all instance logs",
+    "scopeCurrent": "Scope: {{name}}",
+    "targetInstance": "Target",
+    "tabs": {
+      "logs": "Live Logs",
+      "diagnostics": "Diagnostics",
+      "activity": "Processes & Audit"
+    }
+  },
+  "secretField": {
+    "storedSecurely": "Stored securely",
+    "vaultSecuredBadge": "Windows Vault",
+    "replace": "Replace",
+    "switchExisting": "Switch",
+    "clear": "Clear secret",
+    "enterDirectly": "Type directly",
+    "inputPlaceholder": "Enter secret (auto-saved to Windows Credential Manager)",
+    "generateRandom": "Generate strong random secret",
+    "applySecret": "Apply",
+    "autoVaultHint": "Automatically encrypted in Windows Credential Manager on save",
+    "reuseExisting": "Reuse stored secret ({{count}})"
+  },
+  "workspace": {
+    "emptyTitle": "Create or import your first FRP instance",
+    "emptyDesc": "Set up a tunnel in 3 quick steps or drop an existing frpc.toml / frpc.ini file. All secrets stay encrypted in Windows Credential Manager.",
+    "manageService": "Manage Windows Service",
+    "diagnose": "Diagnose",
+    "moreActions": "More instance actions",
+    "pendingApplyBanner": "Configuration changed and has not been applied to the running FRPC instance yet.",
+    "applyHotReload": "Hot Reload Now",
+    "applyRestart": "Restart to Apply",
+    "viewLogs": "View Logs",
+    "copiedAddressToast": "Copied public endpoint",
+    "copyAddress": "Copy public endpoint",
+    "copyShort": "Copy",
+    "openInBrowser": "Open in browser",
+    "openInstance": "Open",
+    "sourceSyncedToast": "Source saved and synchronized with tunnels",
+    "rawTemplateModeBadge": "Template expressions",
+    "saveAndSync": "Save & Sync",
+    "bidirectionalSyncNote": "Automatically syncs proxies, visitors, and server fields while keeping comments and secret references.",
+    "standaloneAddrRequired": "Enter a standalone server address first",
+    "promotedServerToast": "Saved as a shared server and linked",
+    "tabs": {
+      "tunnels": "Tunnels",
+      "source": "Source & History",
+      "settings": "Settings"
+    },
+    "filters": {
+      "all": "All",
+      "private": "Private",
+      "running": "Running",
+      "stopped": "Stopped"
+    },
+    "settings": {
+      "basicTitle": "General",
+      "groupLabel": "Group",
+      "manageLinkedServer": "Manage Server",
+      "promoteToShared": "Save as Shared Server",
+      "runtimeTitle": "Runtime & Lifecycle",
+      "logLevel": "Log Level"
+    }
   }
 }

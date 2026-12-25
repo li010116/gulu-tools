@@ -31,6 +31,34 @@ import type {
   ProcessRunState,
   ProxyHealthBreakdownDto,
 } from '@/shared/ipc';
+import {
+  statusToneBadgeVariant,
+  statusToneDotClass,
+  type UnifiedInstanceStatus,
+} from '../utils/frpStatus';
+
+export function UnifiedStatusBadge({
+  status,
+  className,
+}: {
+  readonly status: UnifiedInstanceStatus;
+  readonly className?: string;
+}): ReactElement {
+  return (
+    <Badge
+      variant={statusToneBadgeVariant(status.tone)}
+      className={className ? `gap-1.5 ${className}` : 'gap-1.5'}
+    >
+      <span
+        aria-hidden="true"
+        className={`size-1.5 rounded-full ${statusToneDotClass(status.tone)} ${
+          status.pulse ? 'animate-pulse' : ''
+        }`}
+      />
+      {translateDynamicKey(`frp:${status.labelKey}`, { defaultValue: status.kind })}
+    </Badge>
+  );
+}
 
 export function ProcessStateBadge({ state }: { readonly state: ProcessRunState }): ReactElement {
   const { t } = useTranslation('frp');

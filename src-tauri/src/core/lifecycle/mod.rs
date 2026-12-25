@@ -655,6 +655,7 @@ pub fn run() {
             crate::modules::frp::commands::frp_remove_version,
             crate::modules::frp::commands::frp_check_binary_health,
             crate::modules::frp::commands::frp_render_profile_source,
+            crate::modules::frp::commands::frp_apply_profile_source,
             crate::modules::frp::commands::frp_validate_profile,
             crate::modules::frp::commands::frp_preview_import_source,
             crate::modules::frp::commands::frp_pick_and_preview_import_file,

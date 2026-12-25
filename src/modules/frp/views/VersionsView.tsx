@@ -340,8 +340,40 @@ export function VersionsView(): ReactElement {
     );
   };
 
+  const latestStableMatch = (() => {
+    for (const rel of releases) {
+      if (rel.prerelease) continue;
+      const asset = rel.assets.find((a) => a.arch === hostArch);
+      if (asset) return { rel, asset };
+    }
+    return null;
+  })();
+
   return (
-    <div className="space-y-(--dt-space-section)">
+    <div className="h-full overflow-auto p-(--dt-space-page) space-y-(--dt-space-section)">
+      {versions.length === 0 && latestStableMatch ? (
+        <Alert variant="info">
+          <Sparkles className="size-4" />
+          <AlertTitle>{t('versions.quickInstallBannerTitle')}</AlertTitle>
+          <AlertDescription className="text-xs">
+            {t('versions.quickInstallBannerDesc', {
+              version: latestStableMatch.rel.version,
+              arch: latestStableMatch.asset.arch,
+            })}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="xs"
+              disabled={Boolean(downloadProgress)}
+              onClick={() => void handleDownload(latestStableMatch.rel, latestStableMatch.asset)}
+            >
+              <Download className="size-3.5" />
+              {t('versions.quickInstallLatest', { version: latestStableMatch.rel.version })}
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : null}
+
       {/* 顶部紧凑状态栏 */}
       <Panel className="p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

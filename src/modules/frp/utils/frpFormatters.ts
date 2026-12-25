@@ -17,3 +17,10 @@ export function formatFrpBytes(bytes: number): string {
   const locale = useLocaleStore.getState().formattingLocale || 'en-US';
   return formatFileSize(bytes, locale, { standard: 'binary' });
 }
+
+export function parseFrpPort(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const port = Number(trimmed);
+  return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
+}

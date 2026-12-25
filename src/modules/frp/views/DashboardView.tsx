@@ -105,7 +105,7 @@ export function DashboardView(): ReactElement {
   );
 }
 
-function ServerMonitor({ serverId }: { serverId: string }) {
+export function ServerMonitor({ serverId }: { readonly serverId: string }): ReactElement {
   const { t } = useTranslation('frp');
   const locale = useLocaleStore((s) => s.formattingLocale);
   const visible = useWindowVisibility();

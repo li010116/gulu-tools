@@ -1,22 +1,13 @@
 import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import {
-  Activity,
-  ChartNoAxesCombined,
-  Download,
-  FileCode2,
-  FolderOpen,
-  Layers,
-  Route,
-  Server,
-  Sparkles,
-  Terminal,
-} from 'lucide-react';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
+import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
 import { useSettingsStore } from '@/stores';
+import { FrpConsoleDrawer } from '../components/FrpConsoleDrawer';
+import { FrpSidebar } from '../components/FrpSidebar';
+import { ImportExportDialog } from '../components/ImportExportDialog';
 import { SetupWizardDialog } from '../components/SetupWizardDialog';
 import {
   ensureFrpModuleSettingsRegistered,
@@ -24,13 +15,9 @@ import {
 } from '../settings/registerFrpSettings';
 import { useFrpStore } from '../stores/useFrpStore';
 import { FRP_TABS, type FrpTabId } from '../types/frpTypes';
-import { ConfigStudioView } from '../views/ConfigStudioView';
-import { DashboardView } from '../views/DashboardView';
-import { LogsDiagnosticsView } from '../views/LogsDiagnosticsView';
-import { OverviewView } from '../views/OverviewView';
-import { ProfilesView } from '../views/ProfilesView';
-import { ProxiesVisitorsView } from '../views/ProxiesVisitorsView';
-import { ServersCredentialsView } from '../views/ServersCredentialsView';
+import { AllTunnelsOverviewView } from '../views/AllTunnelsOverviewView';
+import { InstanceWorkspaceView } from '../views/InstanceWorkspaceView';
+import { ServersAndMonitorView } from '../views/ServersAndMonitorView';
 import { VersionsView } from '../views/VersionsView';
 
 const VALID_TABS = new Set<FrpTabId>(FRP_TABS);
@@ -41,28 +28,37 @@ export function FrpPage(): ReactElement {
   const moduleSettings = useSettingsStore((s) => s.moduleSettings);
 
   const activeTab = useFrpStore((s) => s.activeTab);
+  const workspaceSection = useFrpStore((s) => s.workspaceSection);
+  const selectedProfileId = useFrpStore((s) => s.selectedProfileId);
   const setActiveTab = useFrpStore((s) => s.setActiveTab);
-  const setSelectedProfileId = useFrpStore((s) => s.setSelectedProfileId);
+  const selectInstance = useFrpStore((s) => s.selectInstance);
   const wizardOpen = useFrpStore((s) => s.wizardOpen);
   const setWizardOpen = useFrpStore((s) => s.setWizardOpen);
+  const importExportOpen = useFrpStore((s) => s.importExportOpen);
+  const importExportMode = useFrpStore((s) => s.importExportMode);
+  const setImportExportOpen = useFrpStore((s) => s.setImportExportOpen);
+  const consoleOpen = useFrpStore((s) => s.consoleOpen);
+  const setConsoleOpen = useFrpStore((s) => s.setConsoleOpen);
   const error = useFrpStore((s) => s.error);
   const clearError = useFrpStore((s) => s.clearError);
   const refreshWorkspace = useFrpStore((s) => s.refreshWorkspace);
+  const loadTemplates = useFrpStore((s) => s.loadTemplates);
   const startEventBridge = useFrpStore((s) => s.startEventBridge);
-  const openDataDir = useFrpStore((s) => s.openDataDir);
 
   useEffect(() => {
     ensureFrpModuleSettingsRegistered();
     const cfg = readFrpModuleSettings(moduleSettings);
     const paramTab = searchParams.get('tab') as FrpTabId | null;
-    if (paramTab && VALID_TABS.has(paramTab)) {
+    const profileParam = searchParams.get('profile');
+    if (profileParam) {
+      selectInstance(
+        profileParam,
+        paramTab === 'editor' ? 'source' : paramTab === 'profiles' ? 'settings' : 'tunnels',
+      );
+    } else if (paramTab && VALID_TABS.has(paramTab)) {
       setActiveTab(paramTab);
     } else {
       setActiveTab(cfg.defaultTab);
-    }
-    const profileParam = searchParams.get('profile');
-    if (profileParam) {
-      setSelectedProfileId(profileParam);
     }
     if (searchParams.get('action') === 'wizard') {
       setWizardOpen(true);
@@ -72,6 +68,7 @@ export function FrpPage(): ReactElement {
 
   useEffect(() => {
     void refreshWorkspace();
+    void loadTemplates();
     let dispose: (() => void) | undefined;
     void startEventBridge().then((unlisten) => {
       dispose = unlisten;
@@ -79,98 +76,82 @@ export function FrpPage(): ReactElement {
     return () => {
       dispose?.();
     };
-  }, [refreshWorkspace, startEventBridge]);
+  }, [refreshWorkspace, loadTemplates, startEventBridge]);
 
-  const handleTabChange = (next: string) => {
-    if (!VALID_TABS.has(next as FrpTabId)) return;
-    const tab = next as FrpTabId;
-    setActiveTab(tab);
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev);
-      p.set('tab', tab);
-      return p;
-    });
-  };
+  useEffect(() => {
+    if (searchParams.get('tab') === activeTab) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('tab', activeTab);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [activeTab, searchParams, setSearchParams]);
+
+  // Ctrl+J toggles bottom live logs & diagnostics drawer inside FRP workbench
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'j') {
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setConsoleOpen(!consoleOpen);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [consoleOpen, setConsoleOpen]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--dt-border-subtle)] bg-[var(--dt-bg-surface)] px-(--dt-space-page) py-2">
-        <Tabs
-          className="min-w-0 max-w-full overflow-x-auto"
-          value={activeTab}
-          onValueChange={handleTabChange}
-        >
-          <TabsList size="sm">
-            <TabsTab value="overview">
-              <Activity className="size-3.5" />
-              {t('tabs.overview')}
-            </TabsTab>
-            <TabsTab value="profiles">
-              <Layers className="size-3.5" />
-              {t('tabs.profiles')}
-            </TabsTab>
-            <TabsTab value="proxies">
-              <Route className="size-3.5" />
-              {t('tabs.proxies')}
-            </TabsTab>
-            <TabsTab value="editor">
-              <FileCode2 className="size-3.5" />
-              {t('tabs.editor')}
-            </TabsTab>
-            <TabsTab value="servers">
-              <Server className="size-3.5" />
-              {t('tabs.servers')}
-            </TabsTab>
-            <TabsTab value="dashboard">
-              <ChartNoAxesCombined className="size-3.5" />
-              {t('tabs.dashboard')}
-            </TabsTab>
-            <TabsTab value="versions">
-              <Download className="size-3.5" />
-              {t('tabs.versions')}
-            </TabsTab>
-            <TabsTab value="logs">
-              <Terminal className="size-3.5" />
-              {t('tabs.logs')}
-            </TabsTab>
-          </TabsList>
-        </Tabs>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden" data-testid="frp-page">
+      <SplitPane orientation="horizontal" className="min-h-0 flex-1">
+        <ResizablePanel defaultSize="22%" minSize="16%" maxSize="36%">
+          <FrpSidebar />
+        </ResizablePanel>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button size="xs" variant="outline" onClick={() => void openDataDir()}>
-            <FolderOpen className="size-3.5" />
-            {t('actions.openDataDir')}
-          </Button>
-          <Button size="xs" onClick={() => setWizardOpen(true)}>
-            <Sparkles className="size-3.5" />
-            {t('actions.setupWizard')}
-          </Button>
-        </div>
-      </div>
+        <SplitPaneHandle />
 
-      <div className="min-h-0 flex-1 overflow-auto p-(--dt-space-page)">
-        {error ? (
-          <Alert variant="error" className="mb-(--dt-space-section)">
-            <AlertDescription className="text-xs">{error}</AlertDescription>
-            <AlertAction>
-              <Button size="xs" variant="ghost" onClick={clearError}>
-                {t('actions.dismiss')}
-              </Button>
-            </AlertAction>
-          </Alert>
-        ) : null}
+        <ResizablePanel minSize="50%">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--dt-bg-canvas)]">
+            {error ? (
+              <div className="shrink-0 border-b border-[var(--dt-border-subtle)] px-(--dt-space-page) py-2">
+                <Alert variant="error">
+                  <AlertDescription className="text-xs">{error}</AlertDescription>
+                  <AlertAction>
+                    <Button size="xs" variant="ghost" onClick={clearError}>
+                      {t('actions.dismiss')}
+                    </Button>
+                  </AlertAction>
+                </Alert>
+              </div>
+            ) : null}
 
-        {activeTab === 'overview' ? <OverviewView /> : null}
-        {activeTab === 'profiles' ? <ProfilesView /> : null}
-        {activeTab === 'proxies' ? <ProxiesVisitorsView /> : null}
-        {activeTab === 'editor' ? <ConfigStudioView /> : null}
-        {activeTab === 'servers' ? <ServersCredentialsView /> : null}
-        {activeTab === 'dashboard' ? <DashboardView /> : null}
-        {activeTab === 'versions' ? <VersionsView /> : null}
-        {activeTab === 'logs' ? <LogsDiagnosticsView /> : null}
-      </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {workspaceSection === 'overview' ? <AllTunnelsOverviewView /> : null}
+              {workspaceSection === 'instance' ? <InstanceWorkspaceView /> : null}
+              {workspaceSection === 'servers' ? <ServersAndMonitorView /> : null}
+              {workspaceSection === 'versions' ? <VersionsView /> : null}
+            </div>
+
+            <FrpConsoleDrawer />
+          </div>
+        </ResizablePanel>
+      </SplitPane>
 
       <SetupWizardDialog open={wizardOpen} onOpenChange={setWizardOpen} />
+      <ImportExportDialog
+        open={importExportOpen}
+        onOpenChange={setImportExportOpen}
+        initialMode={importExportMode}
+        activeProfileId={selectedProfileId}
+      />
     </div>
   );
 }

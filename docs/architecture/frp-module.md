@@ -25,9 +25,11 @@
 
 ## 4. 公共编辑器、日志组件与跨模块整合
 
-- **Monaco Editor (`src/components/editors/`)**：采用 Vite `?worker` 本地打包（CSP 放行 `worker-src 'self' blob:`，不依赖 CDN），接入 `registerThemeAdapter`、`registerDensityAdapter`（不强覆用户独立编辑器字号）与 `registerLocaleAdapter`，提供 TOML/YAML/JSON/INI 本地高亮（不伪造未验证的远程 Schema 补全）。
-- **Virtualized LogStream (`src/components/logs/`)**：基于 `@tanstack/react-virtual` 虚拟滚动与有界缓存（最多 2000 条内存行），支持等级筛选、自动滚动锁、安全受限正则搜索、脱敏导出与独立日志窗口 (`/frp-logs`)。
-- **全局体系与跨模块联动**：已完整注册至 `AppRouter`（`/frp`、`/frp-logs`）、`Settings Center`（`registerFrpSettings`）、`Command Registry`（`registerFrpCommands`）、`Task Center`、`Notification Center`、`System Tray`（动态运行摘要与快捷启停子菜单）及 `Component Lab`（`monaco-config-editor`、`virtual-log-stream`），并支持跳转至 `/process` 定位进程/端口及 `/monitor` 网络诊断。
+- **公共编辑器、日志组件与主从工作台布局**：
+  - **Monaco Editor (`src/components/editors/`)**：采用 Vite `?worker` 本地打包（CSP 放行 `worker-src 'self' blob:`，不依赖 CDN），接入 `registerThemeAdapter`、`registerDensityAdapter`（不强覆用户独立编辑器字号）与 `registerLocaleAdapter`，提供 TOML/YAML/JSON/INI 本地高亮（不伪造未验证的远程 Schema 补全）；源码保存经 `frp_apply_profile_source` 双向反解析同步至 `proxies` / `visitors` / 服务端字段并保留注释与 `<SECRET_REF:...>` 凭据引用。
+  - **主从聚焦工作台（`FrpPage`）**：采用左侧实例与基础设施导航栏（`FrpSidebar`，`SplitPane` 可拖拽）+ 右侧上下文工作区（`InstanceWorkspaceView` 聚合隧道规则/源码与历史/实例设置 + 脏状态热重载横幅；`AllTunnelsOverviewView` 跨实例总览；`ServersAndMonitorView` 合并服务端配置与 FRPS Dashboard 实时监控；`VersionsView` 一键安装与镜像测速）+ 底部可折叠实时控制台抽屉（`FrpConsoleDrawer`，`Ctrl+J` 开关，涵盖实时日志、连接诊断、外部进程与审计）；密钥输入采用 `SecretField` 密码优先模式（自动加密入库并支持复用）；向导精简为 3 步快速创建并支持拖拽/粘贴已有配置文件导入；旧版 URL 查询参数 `?tab=...` 全部向后兼容。
+  - **Virtualized LogStream (`src/components/logs/`)**：基于 `@tanstack/react-virtual` 虚拟滚动与有界缓存（最多 2000 条内存行），支持等级筛选、自动滚动锁、安全受限正则搜索、脱敏导出与独立日志窗口 (`/frp-logs`)。
+  - **全局体系与跨模块联动**：已完整注册至 `AppRouter`（`/frp`、`/frp-logs`）、`Settings Center`（`registerFrpSettings`）、`Command Registry`（`registerFrpCommands`）、`Task Center`、`Notification Center`、`System Tray`（动态运行摘要与快捷启停子菜单）及 `Component Lab`（`monaco-config-editor`、`virtual-log-stream`），并支持跳转至 `/process` 定位进程/端口、`/api` 调试 HTTP/HTTPS 隧道及 `/monitor` 网络诊断。
 
 ## 5. FRPS 服务端监控
 

@@ -12,6 +12,11 @@ export const FRP_TABS = [
 ] as const;
 export type FrpTabId = (typeof FRP_TABS)[number];
 
+export type FrpWorkspaceSection = 'instance' | 'overview' | 'servers' | 'versions';
+export type FrpInstanceSubTab = 'tunnels' | 'source' | 'settings';
+export type FrpServerSubTab = 'monitor' | 'config';
+export type FrpConsoleTab = 'logs' | 'diagnostics' | 'activity';
+
 export type FrpMirrorPreset =
   | 'none'
   | 'ghproxy'

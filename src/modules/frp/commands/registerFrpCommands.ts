@@ -36,7 +36,7 @@ export function buildFrpCommands(navigate: NavigateFunction): readonly CommandDe
       implemented: true,
       keywords: ['frp', 'logs', 'diagnostics'],
       execute: () => {
-        useFrpStore.getState().setActiveTab('logs');
+        useFrpStore.getState().openConsole('logs');
         navigate('/frp?tab=logs');
       },
     },
@@ -109,7 +109,7 @@ export function buildFrpCommands(navigate: NavigateFunction): readonly CommandDe
       execute: async () => {
         const s = useFrpStore.getState();
         const pid = s.selectedProfileId ?? s.profiles[0]?.id;
-        s.setActiveTab('logs');
+        s.openConsole('diagnostics');
         navigate('/frp?tab=logs');
         if (pid) {
           await s.runDiagnostics(pid);

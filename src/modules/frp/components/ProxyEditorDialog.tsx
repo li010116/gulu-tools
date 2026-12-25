@@ -1,9 +1,10 @@
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderOpen, Info } from 'lucide-react';
+import { AlertTriangle, ChevronDown, FolderOpen, Info, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { translateDynamicKey } from '@/i18n';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Dialog,
   DialogDescription,
@@ -22,14 +23,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { translateDynamicKey } from '@/i18n';
 import type {
   CredentialKind,
   CredentialMetadataDto,
+  FrpTemplateDto,
   ProxyConfigDto,
   ProxyPluginType,
   ProxyType,
 } from '@/shared/ipc';
-import { CredentialSelector } from './FrpStatusBadges';
+import { useFrpStore } from '../stores/useFrpStore';
+import { SecretField } from './SecretField';
 
 export interface ProxyEditorDialogProps {
   readonly open: boolean;
@@ -110,8 +114,24 @@ function ProxyEditorDialogContent({
   onSave,
 }: Omit<ProxyEditorDialogProps, 'open'>): ReactElement {
   const { t } = useTranslation('frp');
+  const templates = useFrpStore((s) => s.templates);
+
   const [draft, setDraft] = useState<ProxyConfigDto>(() => initial ?? makeDefaultProxy());
   const [domainsText, setDomainsText] = useState(() => (initial?.customDomains ?? []).join(', '));
+  const [pendingSecretKey, setPendingSecretKey] = useState('');
+  const [selectedTemplate, setSelectedTemplate] = useState<FrpTemplateDto | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(() =>
+    Boolean(
+      initial &&
+      ((initial.plugin && initial.plugin.pluginType !== 'none') ||
+        initial.useEncryption ||
+        initial.useCompression ||
+        initial.bandwidthLimit ||
+        initial.group ||
+        initial.httpUser ||
+        initial.hostHeaderRewrite),
+    ),
+  );
   const [saving, setSaving] = useState(false);
 
   const pluginType = draft.plugin?.pluginType ?? 'none';
@@ -121,15 +141,44 @@ function ProxyEditorDialogContent({
     draft.proxyType === 'http' || draft.proxyType === 'https' || draft.proxyType === 'tcpmux';
   const isPortMapped = draft.proxyType === 'tcp' || draft.proxyType === 'udp';
 
+  const applyTemplate = (tpl: FrpTemplateDto) => {
+    setSelectedTemplate(tpl);
+    setDraft((prev) => ({
+      ...prev,
+      name: prev.name.trim() || tpl.id.replace(/_/g, '-'),
+      proxyType: tpl.proxyType as ProxyType,
+      localIp: tpl.defaultLocalIp,
+      localPort: tpl.defaultLocalPort,
+      remotePort: tpl.defaultRemotePort ?? prev.remotePort,
+      useEncryption: tpl.recommendsPrivateMode ? true : prev.useEncryption,
+    }));
+    if (tpl.suggestedDomains.length > 0) {
+      setDomainsText(tpl.suggestedDomains.join(', '));
+    }
+  };
+
   const handleSave = async () => {
     if (!draft.name.trim()) return;
     setSaving(true);
     try {
+      let secretKeyCredId = draft.secretKeyCredId;
+      if (isPrivateType && pendingSecretKey.trim()) {
+        const saved = await onSaveCredential({
+          id:
+            secretKeyCredId ||
+            `cred_sk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          label: `${draft.name.trim()} SecretKey`,
+          kind: 'proxySecretKey',
+          secretValue: pendingSecretKey.trim(),
+        });
+        secretKeyCredId = saved.id;
+      }
+
       const customDomains = domainsText
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-      await onSave({ ...draft, customDomains });
+      await onSave({ ...draft, customDomains, secretKeyCredId });
       onOpenChange(false);
     } finally {
       setSaving(false);
@@ -144,6 +193,47 @@ function ProxyEditorDialogContent({
       </DialogHeader>
 
       <div className="max-h-[65vh] space-y-4 overflow-y-auto px-6 py-4">
+        {/* 新增时前置常用场景模板快捷预设 */}
+        {!initial && templates.length > 0 ? (
+          <div className="space-y-1.5 rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] bg-[var(--dt-bg-subtle)] p-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--dt-text-secondary)]">
+              <Sparkles className="size-3.5 text-[var(--dt-brand-primary)]" />
+              <span>{t('proxies.quickTemplatesLabel')}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {templates.map((tpl) => {
+                const active = selectedTemplate?.id === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => applyTemplate(tpl)}
+                    className={`inline-flex items-center gap-1 rounded-[var(--dt-radius-sm)] border px-2 py-1 text-[11px] transition-colors ${
+                      active
+                        ? 'border-[var(--dt-brand-primary)] bg-[var(--dt-brand-primary-soft)] font-medium text-[var(--dt-brand-primary)]'
+                        : 'border-[var(--dt-border-subtle)] bg-[var(--dt-bg-surface)] text-[var(--dt-text-secondary)] hover:text-[var(--dt-text-primary)]'
+                    }`}
+                  >
+                    <span>{translateDynamicKey(`frp:${tpl.titleKey}`)}</span>
+                    <Badge variant="outline" className="px-1 py-0 font-mono text-[9px] uppercase">
+                      {tpl.proxyType}
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+            {selectedTemplate?.securityWarningKey ? (
+              <Alert variant="warning" className="mt-1.5">
+                <AlertTriangle className="size-3.5" />
+                <AlertDescription className="text-[11px]">
+                  {translateDynamicKey(`frp:${selectedTemplate.securityWarningKey}`)}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* 基础必填区 */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>{t('proxies.fields.name')}</Label>
@@ -253,17 +343,49 @@ function ProxyEditorDialogContent({
                 placeholder="my-app"
               />
             </div>
+          </div>
+        ) : null}
+
+        {isPrivateType ? (
+          <div className="space-y-1.5">
+            <Label>{t('proxies.fields.secretKeyCred')}</Label>
+            <SecretField
+              ariaLabel={t('proxies.fields.secretKeyCred')}
+              value={draft.secretKeyCredId}
+              onChange={(id) => setDraft({ ...draft, secretKeyCredId: id })}
+              credentials={credentials.filter(
+                (c) => c.kind === 'proxySecretKey' || c.kind === 'visitorSecretKey',
+              )}
+              kind="proxySecretKey"
+              defaultLabel={`${draft.name || 'Proxy'} SecretKey`}
+              pendingSecret={pendingSecretKey}
+              onPendingSecretChange={setPendingSecretKey}
+              onSaveCredential={onSaveCredential}
+            />
+          </div>
+        ) : null}
+
+        {/* 可折叠高级选项与插件区 */}
+        <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+          <CollapsibleTrigger className="flex w-full items-center justify-between rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] bg-[var(--dt-bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--dt-text-secondary)] hover:text-[var(--dt-text-primary)]">
+            <span>{t('proxies.advancedSectionTitle')}</span>
+            <ChevronDown
+              className={`size-4 transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+            />
+          </CollapsibleTrigger>
+
+          <CollapsiblePanel className="mt-2 space-y-3 rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] p-3">
             {draft.proxyType === 'http' ? (
-              <>
-                <div className="space-y-1.5">
-                  <Label>{t('proxies.fields.httpUser')}</Label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">{t('proxies.fields.httpUser')}</Label>
                   <Input
                     value={draft.httpUser ?? ''}
                     onChange={(e) => setDraft({ ...draft, httpUser: e.target.value || null })}
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label>{t('proxies.fields.hostHeaderRewrite')}</Label>
+                <div className="space-y-1">
+                  <Label className="text-xs">{t('proxies.fields.hostHeaderRewrite')}</Label>
                   <Input
                     value={draft.hostHeaderRewrite ?? ''}
                     onChange={(e) =>
@@ -271,167 +393,151 @@ function ProxyEditorDialogContent({
                     }
                   />
                 </div>
-              </>
+              </div>
             ) : null}
-          </div>
-        ) : null}
 
-        {isPrivateType ? (
-          <div className="space-y-1.5">
-            <Label>{t('proxies.fields.secretKeyCred')}</Label>
-            <CredentialSelector
-              value={draft.secretKeyCredId}
-              onChange={(id) => setDraft({ ...draft, secretKeyCredId: id })}
-              credentials={credentials}
-              kind="proxySecretKey"
-              defaultLabel={`${draft.name || 'Proxy'} SecretKey`}
-              onSaveCredential={onSaveCredential}
-            />
-          </div>
-        ) : null}
-
-        <div className="space-y-2.5 rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] p-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">{t('proxies.fields.plugin')}</Label>
-            <Select
-              value={pluginType}
-              onValueChange={(v) => {
-                const pt = v as ProxyPluginType;
-                setDraft({
-                  ...draft,
-                  plugin:
-                    pt === 'none'
-                      ? null
-                      : {
-                          pluginType: pt,
-                          extra: {},
-                        },
-                });
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue>{t(`proxies.plugins.${pluginType}`)}</SelectValue>
-              </SelectTrigger>
-              <SelectPopup>
-                <SelectItem value="none">{t('proxies.plugins.none')}</SelectItem>
-                <SelectItem value="httpProxy">HTTP Proxy</SelectItem>
-                <SelectItem value="socks5">SOCKS5</SelectItem>
-                <SelectItem value="staticFile">Static File</SelectItem>
-                <SelectItem value="https2http">HTTPS → HTTP</SelectItem>
-                <SelectItem value="https2https">HTTPS → HTTPS</SelectItem>
-                <SelectItem value="http2https">HTTP → HTTPS</SelectItem>
-                <SelectItem value="http2http">HTTP → HTTP</SelectItem>
-                <SelectItem value="tls2raw">TLS → Raw</SelectItem>
-                <SelectItem value="unixDomainSocket">Unix Domain Socket</SelectItem>
-              </SelectPopup>
-            </Select>
-          </div>
-
-          {pluginType === 'staticFile' ? (
             <div className="space-y-2">
-              <Label className="text-xs">{t('proxies.fields.staticFileDir')}</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  readOnly
-                  value={draft.plugin?.localPath ?? ''}
-                  placeholder={t('proxies.fields.staticFileDirPlaceholder')}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    const picked = await onPickDirectory(t('proxies.fields.staticFileDir'));
-                    if (picked && draft.plugin) {
+              <Label className="text-xs">{t('proxies.fields.plugin')}</Label>
+              <Select
+                value={pluginType}
+                onValueChange={(v) => {
+                  const pt = v as ProxyPluginType;
+                  setDraft({
+                    ...draft,
+                    plugin:
+                      pt === 'none'
+                        ? null
+                        : {
+                            pluginType: pt,
+                            extra: {},
+                          },
+                  });
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue>{t(`proxies.plugins.${pluginType}`)}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="none">{t('proxies.plugins.none')}</SelectItem>
+                  <SelectItem value="httpProxy">HTTP Proxy</SelectItem>
+                  <SelectItem value="socks5">SOCKS5</SelectItem>
+                  <SelectItem value="staticFile">Static File</SelectItem>
+                  <SelectItem value="https2http">HTTPS → HTTP</SelectItem>
+                  <SelectItem value="https2https">HTTPS → HTTPS</SelectItem>
+                  <SelectItem value="http2https">HTTP → HTTPS</SelectItem>
+                  <SelectItem value="http2http">HTTP → HTTP</SelectItem>
+                  <SelectItem value="tls2raw">TLS → Raw</SelectItem>
+                  <SelectItem value="unixDomainSocket">Unix Domain Socket</SelectItem>
+                </SelectPopup>
+              </Select>
+
+              {pluginType === 'staticFile' ? (
+                <div className="space-y-2">
+                  <Label className="text-xs">{t('proxies.fields.staticFileDir')}</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      readOnly
+                      value={draft.plugin?.localPath ?? ''}
+                      placeholder={t('proxies.fields.staticFileDirPlaceholder')}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        const picked = await onPickDirectory(t('proxies.fields.staticFileDir'));
+                        if (picked && draft.plugin) {
+                          setDraft({
+                            ...draft,
+                            plugin: { ...draft.plugin, localPath: picked },
+                          });
+                        }
+                      }}
+                    >
+                      <FolderOpen className="size-3.5" />
+                      {t('proxies.fields.chooseFolder')}
+                    </Button>
+                  </div>
+                  {draft.plugin?.localPath ? (
+                    <Alert variant="warning">
+                      <AlertDescription className="text-xs">
+                        {t('proxies.staticFileExposureNotice', { path: draft.plugin.localPath })}
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {pluginType === 'https2http' || pluginType === 'https2https' ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <Input
+                    value={draft.plugin?.localAddr ?? ''}
+                    onChange={(e) =>
                       setDraft({
                         ...draft,
-                        plugin: { ...draft.plugin, localPath: picked },
-                      });
+                        plugin: { ...draft.plugin!, localAddr: e.target.value || null },
+                      })
                     }
-                  }}
-                >
-                  <FolderOpen className="size-3.5" />
-                  {t('proxies.fields.chooseFolder')}
-                </Button>
-              </div>
-              {draft.plugin?.localPath ? (
-                <Alert variant="warning">
-                  <AlertDescription className="text-xs">
-                    {t('proxies.staticFileExposureNotice', { path: draft.plugin.localPath })}
-                  </AlertDescription>
-                </Alert>
+                    placeholder="127.0.0.1:80"
+                  />
+                  <Input
+                    value={draft.plugin?.crtPath ?? ''}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        plugin: { ...draft.plugin!, crtPath: e.target.value || null },
+                      })
+                    }
+                    placeholder="C:\certs\server.crt"
+                  />
+                  <Input
+                    value={draft.plugin?.keyPath ?? ''}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        plugin: { ...draft.plugin!, keyPath: e.target.value || null },
+                      })
+                    }
+                    placeholder="C:\certs\server.key"
+                  />
+                </div>
               ) : null}
             </div>
-          ) : null}
 
-          {pluginType === 'https2http' || pluginType === 'https2https' ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Input
-                value={draft.plugin?.localAddr ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    plugin: { ...draft.plugin!, localAddr: e.target.value || null },
-                  })
-                }
-                placeholder="127.0.0.1:80"
-              />
-              <Input
-                value={draft.plugin?.crtPath ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    plugin: { ...draft.plugin!, crtPath: e.target.value || null },
-                  })
-                }
-                placeholder="C:\certs\server.crt"
-              />
-              <Input
-                value={draft.plugin?.keyPath ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    plugin: { ...draft.plugin!, keyPath: e.target.value || null },
-                  })
-                }
-                placeholder="C:\certs\server.key"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex items-center justify-between text-xs">
+                <span>{t('proxies.fields.useEncryption')}</span>
+                <Switch
+                  checked={draft.useEncryption}
+                  onCheckedChange={(useEncryption) => setDraft({ ...draft, useEncryption })}
+                />
+              </label>
+              <label className="flex items-center justify-between text-xs">
+                <span>{t('proxies.fields.useCompression')}</span>
+                <Switch
+                  checked={draft.useCompression}
+                  onCheckedChange={(useCompression) => setDraft({ ...draft, useCompression })}
+                />
+              </label>
+              <div className="space-y-1">
+                <Label className="text-xs">{t('proxies.fields.bandwidthLimit')}</Label>
+                <Input
+                  value={draft.bandwidthLimit ?? ''}
+                  onChange={(e) => setDraft({ ...draft, bandwidthLimit: e.target.value || null })}
+                  placeholder="2MB"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">{t('proxies.fields.group')}</Label>
+                <Input
+                  value={draft.group ?? ''}
+                  onChange={(e) => setDraft({ ...draft, group: e.target.value || null })}
+                  placeholder="web-cluster"
+                />
+              </div>
             </div>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 rounded-[var(--dt-radius-md)] border border-[var(--dt-border-subtle)] p-3 sm:grid-cols-2">
-          <label className="flex items-center justify-between text-xs">
-            <span>{t('proxies.fields.useEncryption')}</span>
-            <Switch
-              checked={draft.useEncryption}
-              onCheckedChange={(useEncryption) => setDraft({ ...draft, useEncryption })}
-            />
-          </label>
-          <label className="flex items-center justify-between text-xs">
-            <span>{t('proxies.fields.useCompression')}</span>
-            <Switch
-              checked={draft.useCompression}
-              onCheckedChange={(useCompression) => setDraft({ ...draft, useCompression })}
-            />
-          </label>
-          <div className="space-y-1">
-            <Label className="text-xs">{t('proxies.fields.bandwidthLimit')}</Label>
-            <Input
-              value={draft.bandwidthLimit ?? ''}
-              onChange={(e) => setDraft({ ...draft, bandwidthLimit: e.target.value || null })}
-              placeholder="2MB"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">{t('proxies.fields.group')}</Label>
-            <Input
-              value={draft.group ?? ''}
-              onChange={(e) => setDraft({ ...draft, group: e.target.value || null })}
-              placeholder="web-cluster"
-            />
-          </div>
-        </div>
+          </CollapsiblePanel>
+        </Collapsible>
       </div>
 
       <DialogFooter>

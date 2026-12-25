@@ -833,6 +833,19 @@ export function invokeFrpRenderProfileSource(
   );
 }
 
+export function invokeFrpApplyProfileSource(
+  profileId: string,
+  source: string,
+  format: ConfigFormat,
+  summary?: string,
+  opts?: IpcInvokeOptions,
+): Promise<FrpcProfileDto> {
+  return invokeIpc<
+    FrpcProfileDto,
+    { profileId: string; source: string; format: ConfigFormat; summary?: string }
+  >('frp_apply_profile_source', { profileId, source, format, summary }, opts);
+}
+
 export function invokeFrpValidateProfile(
   profile: FrpcProfileDto,
   sourceOverride?: string | null,

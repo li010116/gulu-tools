@@ -30,8 +30,8 @@ import type {
   ServerProfileDto,
 } from '@/shared/ipc';
 import { invokeFrpTestServerDashboard, type DashboardConnectionConfigDto } from '@/shared/ipc';
-import { formatFrpErrorMessage } from '../utils/frpFormatters';
-import { CredentialSelector } from './FrpStatusBadges';
+import { formatFrpErrorMessage, parseFrpPort } from '../utils/frpFormatters';
+import { SecretField } from './SecretField';
 
 export interface ServerEditorDialogProps {
   readonly open: boolean;
@@ -120,16 +120,22 @@ function ServerEditorDialogContent({
 }: Omit<ServerEditorDialogProps, 'open'>): ReactElement {
   const { t } = useTranslation('frp');
   const [draft, setDraft] = useState<ServerProfileDto>(() => initial ?? makeDefaultServer());
+  const [serverPortInput, setServerPortInput] = useState(() => String(initial?.serverPort ?? 7000));
+  const [pendingTokenSecret, setPendingTokenSecret] = useState('');
+  const [pendingDashboardPassword, setPendingDashboardPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [saveError, setSaveError] = useState<string | null>(null);
+  const parsedServerPort = parseFrpPort(serverPortInput);
   const dashboard = draft.dashboard;
   const passwords = credentials.filter((c) => c.kind === 'dashboardPassword');
+  const hasDashboardSecretInput = Boolean(pendingDashboardPassword.trim());
   const invalidCredential =
     dashboard?.enabled &&
-    Boolean(dashboard.passwordCredId) &&
+    (Boolean(dashboard.passwordCredId) || hasDashboardSecretInput) &&
     (!dashboard.username.trim() ||
-      !passwords.some((c) => c.id === dashboard.passwordCredId && c.hasSecret));
+      (!hasDashboardSecretInput &&
+        !passwords.some((c) => c.id === dashboard.passwordCredId && c.hasSecret)));
   const invalidDashboard =
     dashboard?.enabled &&
     (!dashboard.addr.trim() ||
@@ -137,12 +143,58 @@ function ServerEditorDialogContent({
       dashboard.port < 1 ||
       dashboard.port > 65535 ||
       invalidCredential);
-  const canSave = !saving && !!draft.name.trim() && !!draft.serverAddr.trim() && !invalidDashboard;
+  const canSave =
+    !saving &&
+    !!draft.name.trim() &&
+    !!draft.serverAddr.trim() &&
+    parsedServerPort !== null &&
+    !invalidDashboard;
+
+  const ensureDashboardCredential = async (): Promise<DashboardConnectionConfigDto | null> => {
+    if (!dashboard) return null;
+    if (!pendingDashboardPassword.trim()) return dashboard;
+    const saved = await onSaveCredential({
+      id:
+        dashboard.passwordCredId ||
+        `cred_dash_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      label: t('dashboard.passwordLabel', { name: draft.name || 'FRPS' }),
+      kind: 'dashboardPassword',
+      secretValue: pendingDashboardPassword.trim(),
+    });
+    const nextDash = { ...dashboard, passwordCredId: saved.id };
+    setDraft((prev) => ({ ...prev, dashboard: nextDash }));
+    setPendingDashboardPassword('');
+    return nextDash;
+  };
+
   const handleSave = async (openMonitor = false) => {
-    if (!canSave) return;
+    if (!canSave || parsedServerPort === null) return;
     setSaving(true);
     try {
-      await onSave(draft, openMonitor);
+      let nextTokenCredId = draft.tokenCredId;
+      if (draft.authMethod === 'token' && pendingTokenSecret.trim()) {
+        const saved = await onSaveCredential({
+          id:
+            nextTokenCredId ||
+            `cred_tok_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          label: `${draft.name.trim() || 'Server'} Token`,
+          kind: 'authToken',
+          secretValue: pendingTokenSecret.trim(),
+        });
+        nextTokenCredId = saved.id;
+      }
+      const nextDashboard = dashboard?.enabled
+        ? await ensureDashboardCredential()
+        : draft.dashboard;
+      await onSave(
+        {
+          ...draft,
+          serverPort: parsedServerPort,
+          tokenCredId: nextTokenCredId,
+          dashboard: nextDashboard,
+        },
+        openMonitor,
+      );
       onOpenChange(false);
     } catch (err) {
       setSaveError(formatFrpErrorMessage(err));
@@ -197,8 +249,12 @@ function ServerEditorDialogContent({
             <Label>{t('servers.fields.port')}</Label>
             <Input
               type="number"
-              value={draft.serverPort}
-              onChange={(e) => setDraft({ ...draft, serverPort: Number(e.target.value) || 7000 })}
+              min={1}
+              max={65535}
+              value={serverPortInput}
+              aria-invalid={parsedServerPort === null ? true : undefined}
+              onChange={(e) => setServerPortInput(e.target.value)}
+              placeholder="7000"
             />
           </div>
         </div>
@@ -249,7 +305,8 @@ function ServerEditorDialogContent({
         {draft.authMethod === 'token' ? (
           <div className="space-y-1.5">
             <Label>{t('servers.fields.tokenCred')}</Label>
-            <CredentialSelector
+            <SecretField
+              ariaLabel={t('servers.fields.tokenCred')}
               value={draft.tokenCredId}
               onChange={(id) => setDraft({ ...draft, tokenCredId: id })}
               credentials={credentials.filter(
@@ -257,6 +314,8 @@ function ServerEditorDialogContent({
               )}
               kind="authToken"
               defaultLabel={`${draft.name || 'Server'} Token`}
+              pendingSecret={pendingTokenSecret}
+              onPendingSecretChange={setPendingTokenSecret}
               onSaveCredential={onSaveCredential}
             />
           </div>
@@ -411,7 +470,7 @@ function ServerEditorDialogContent({
                   />
                 </label>
               </div>
-              <CredentialSelector
+              <SecretField
                 value={dashboard.passwordCredId}
                 onChange={(id) =>
                   setDraft({ ...draft, dashboard: { ...dashboard, passwordCredId: id } })
@@ -419,7 +478,10 @@ function ServerEditorDialogContent({
                 ariaLabel={t('dashboard.password')}
                 credentials={passwords}
                 kind="dashboardPassword"
+                allowGenerate={false}
                 defaultLabel={t('dashboard.passwordLabel', { name: draft.name || 'FRPS' })}
+                pendingSecret={pendingDashboardPassword}
+                onPendingSecretChange={setPendingDashboardPassword}
                 onSaveCredential={onSaveCredential}
               />
               {invalidCredential ? (
@@ -427,12 +489,13 @@ function ServerEditorDialogContent({
                   <AlertDescription>{t('dashboard.credentialError')}</AlertDescription>
                 </Alert>
               ) : null}
-              {!dashboard.useTls && dashboard.passwordCredId ? (
+              {!dashboard.useTls && (dashboard.passwordCredId || hasDashboardSecretInput) ? (
                 <p className="text-xs text-muted-foreground">{t('dashboard.httpWarning')}</p>
               ) : null}
               <DashboardTest
-                key={JSON.stringify(dashboard)}
+                key={`${JSON.stringify(dashboard)}:${pendingDashboardPassword.length}`}
                 config={dashboard}
+                prepareConfig={ensureDashboardCredential}
                 disabled={!!invalidDashboard || saving}
                 canSave={canSave}
                 openMonitor={() => void handleSave(true)}
@@ -461,11 +524,13 @@ function ServerEditorDialogContent({
 
 function DashboardTest({
   config,
+  prepareConfig,
   disabled,
   canSave,
   openMonitor,
 }: {
   config: DashboardConnectionConfigDto;
+  prepareConfig: () => Promise<DashboardConnectionConfigDto | null>;
   disabled: boolean;
   canSave: boolean;
   openMonitor: () => void;
@@ -483,7 +548,8 @@ function DashboardTest({
     setError(null);
     setVersion(null);
     try {
-      setVersion(await invokeFrpTestServerDashboard(config, { signal: controller.signal }));
+      const resolved = (await prepareConfig()) ?? config;
+      setVersion(await invokeFrpTestServerDashboard(resolved, { signal: controller.signal }));
     } catch (err) {
       if (!controller.signal.aborted) setError(formatFrpErrorMessage(err));
     } finally {

@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { create } from 'zustand';
 import {
+  invokeFrpApplyProfileSource,
   invokeFrpBatchProfileAction,
   invokeFrpCheckBinaryHealth,
   invokeFrpClearLogs,
@@ -79,7 +80,15 @@ import {
 } from '@/shared/ipc';
 import { useNotificationStore, useSettingsStore } from '@/stores';
 import { readFrpModuleSettings } from '../settings/registerFrpSettings';
-import { resolveEffectiveMirrorUrl, type FrpMetricPoint, type FrpTabId } from '../types/frpTypes';
+import {
+  resolveEffectiveMirrorUrl,
+  type FrpConsoleTab,
+  type FrpInstanceSubTab,
+  type FrpMetricPoint,
+  type FrpServerSubTab,
+  type FrpTabId,
+  type FrpWorkspaceSection,
+} from '../types/frpTypes';
 import { appendSample, type TrafficSample } from '../utils/dashboard';
 import { formatFrpErrorMessage } from '../utils/frpFormatters';
 
@@ -110,6 +119,13 @@ interface FrpNotificationEventPayload {
 
 interface FrpStoreState {
   activeTab: FrpTabId;
+  workspaceSection: FrpWorkspaceSection;
+  instanceSubTab: FrpInstanceSubTab;
+  serverSubTab: FrpServerSubTab;
+  consoleOpen: boolean;
+  consoleTab: FrpConsoleTab;
+  importExportOpen: boolean;
+  importExportMode: 'import' | 'export';
   selectedProfileId: string | null;
   selectedServerId: string | null;
   loading: boolean;
@@ -150,6 +166,15 @@ interface FrpStoreState {
   wizardOpen: boolean;
 
   setActiveTab: (tab: FrpTabId) => void;
+  setWorkspaceSection: (section: FrpWorkspaceSection) => void;
+  setInstanceSubTab: (subTab: FrpInstanceSubTab) => void;
+  setServerSubTab: (subTab: FrpServerSubTab) => void;
+  setConsoleOpen: (open: boolean) => void;
+  setConsoleTab: (tab: FrpConsoleTab) => void;
+  openConsole: (tab?: FrpConsoleTab) => void;
+  openImportExport: (mode: 'import' | 'export') => void;
+  setImportExportOpen: (open: boolean) => void;
+  selectInstance: (profileId: string, subTab?: FrpInstanceSubTab) => void;
   setSelectedProfileId: (id: string | null) => void;
   setSelectedServerId: (id: string | null) => void;
   setWizardOpen: (open: boolean) => void;
@@ -198,6 +223,12 @@ interface FrpStoreState {
     profile: FrpcProfileDto,
     format?: FrpcProfileDto['configFormat'],
   ) => Promise<string>;
+  applyProfileSource: (
+    profileId: string,
+    source: string,
+    format: FrpcProfileDto['configFormat'],
+    summary?: string,
+  ) => Promise<FrpcProfileDto>;
   validateProfile: (
     profile: FrpcProfileDto,
     sourceOverride?: string | null,
@@ -306,6 +337,13 @@ function applySnapshot(
 
 export const useFrpStore = create<FrpStoreState>((set, get) => ({
   activeTab: 'overview',
+  workspaceSection: 'overview',
+  instanceSubTab: 'tunnels',
+  serverSubTab: 'monitor',
+  consoleOpen: false,
+  consoleTab: 'logs',
+  importExportOpen: false,
+  importExportMode: 'import',
   selectedProfileId: null,
   selectedServerId: null,
   loading: false,
@@ -344,7 +382,85 @@ export const useFrpStore = create<FrpStoreState>((set, get) => ({
   lastBatchResults: null,
   wizardOpen: false,
 
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  setActiveTab: (tab) =>
+    set((s) => {
+      switch (tab) {
+        case 'overview':
+          return { activeTab: tab, workspaceSection: 'overview' };
+        case 'profiles':
+        case 'proxies':
+          return { activeTab: tab, workspaceSection: 'instance', instanceSubTab: 'tunnels' };
+        case 'editor':
+          return { activeTab: tab, workspaceSection: 'instance', instanceSubTab: 'source' };
+        case 'servers':
+          return { activeTab: tab, workspaceSection: 'servers', serverSubTab: 'config' };
+        case 'dashboard':
+          return { activeTab: tab, workspaceSection: 'servers', serverSubTab: 'monitor' };
+        case 'versions':
+          return { activeTab: tab, workspaceSection: 'versions' };
+        case 'logs':
+          return {
+            activeTab: tab,
+            consoleOpen: true,
+            consoleTab: 'logs',
+            workspaceSection:
+              s.workspaceSection === 'versions' || s.workspaceSection === 'servers'
+                ? s.profiles.length > 0
+                  ? 'instance'
+                  : 'overview'
+                : s.workspaceSection,
+          };
+      }
+    }),
+  setWorkspaceSection: (workspaceSection) =>
+    set((s) => ({
+      workspaceSection,
+      activeTab:
+        workspaceSection === 'overview'
+          ? 'overview'
+          : workspaceSection === 'servers'
+            ? s.serverSubTab === 'monitor'
+              ? 'dashboard'
+              : 'servers'
+            : workspaceSection === 'versions'
+              ? 'versions'
+              : s.instanceSubTab === 'source'
+                ? 'editor'
+                : 'proxies',
+    })),
+  setInstanceSubTab: (instanceSubTab) =>
+    set({
+      workspaceSection: 'instance',
+      instanceSubTab,
+      activeTab:
+        instanceSubTab === 'source'
+          ? 'editor'
+          : instanceSubTab === 'settings'
+            ? 'profiles'
+            : 'proxies',
+    }),
+  setServerSubTab: (serverSubTab) =>
+    set({
+      workspaceSection: 'servers',
+      serverSubTab,
+      activeTab: serverSubTab === 'monitor' ? 'dashboard' : 'servers',
+    }),
+  setConsoleOpen: (consoleOpen) => set({ consoleOpen }),
+  setConsoleTab: (consoleTab) => set({ consoleTab, consoleOpen: true }),
+  openConsole: (tab) => set((s) => ({ consoleOpen: true, consoleTab: tab ?? s.consoleTab })),
+  openImportExport: (mode) => set({ importExportMode: mode, importExportOpen: true }),
+  setImportExportOpen: (importExportOpen) => set({ importExportOpen }),
+  selectInstance: (profileId, subTab) =>
+    set((s) => {
+      const nextSub = subTab ?? s.instanceSubTab;
+      return {
+        selectedProfileId: profileId,
+        workspaceSection: 'instance',
+        instanceSubTab: nextSub,
+        activeTab:
+          nextSub === 'source' ? 'editor' : nextSub === 'settings' ? 'profiles' : 'proxies',
+      };
+    }),
   setSelectedProfileId: (id) => set({ selectedProfileId: id }),
   setSelectedServerId: (id) => set({ selectedServerId: id }),
   setWizardOpen: (open) => set({ wizardOpen: open }),
@@ -597,6 +713,13 @@ export const useFrpStore = create<FrpStoreState>((set, get) => ({
 
   renderProfileSource: async (profile, format) => {
     return invokeFrpRenderProfileSource(profile, format);
+  },
+
+  applyProfileSource: async (profileId, source, format, summary) => {
+    const updated = await invokeFrpApplyProfileSource(profileId, source, format, summary);
+    await get().refreshWorkspace();
+    set({ selectedProfileId: updated.id });
+    return updated;
   },
 
   validateProfile: async (profile, sourceOverride, runVerify = true) => {

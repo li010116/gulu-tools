@@ -27,7 +27,8 @@ import type {
   VisitorConfigDto,
   VisitorType,
 } from '@/shared/ipc';
-import { CredentialSelector } from './FrpStatusBadges';
+import { parseFrpPort } from '../utils/frpFormatters';
+import { SecretField } from './SecretField';
 
 export interface VisitorEditorDialogProps {
   readonly open: boolean;
@@ -93,15 +94,30 @@ function VisitorEditorDialogContent({
 }: Omit<VisitorEditorDialogProps, 'open'>): ReactElement {
   const { t } = useTranslation('frp');
   const [draft, setDraft] = useState<VisitorConfigDto>(() => initial ?? makeDefaultVisitor());
+  const [bindPortInput, setBindPortInput] = useState(() => String(initial?.bindPort ?? 6000));
+  const [pendingSecretKey, setPendingSecretKey] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const parsedBindPort = parseFrpPort(bindPortInput);
   const nonLoopback = draft.bindAddr !== '127.0.0.1' && draft.bindAddr !== '::1';
 
   const handleSave = async () => {
-    if (!draft.name.trim() || !draft.serverName.trim()) return;
+    if (!draft.name.trim() || !draft.serverName.trim() || parsedBindPort === null) return;
     setSaving(true);
     try {
-      await onSave(draft);
+      let secretKeyCredId = draft.secretKeyCredId;
+      if (pendingSecretKey.trim()) {
+        const saved = await onSaveCredential({
+          id:
+            secretKeyCredId ||
+            `cred_vsk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          label: `${draft.name.trim()} SecretKey`,
+          kind: 'visitorSecretKey',
+          secretValue: pendingSecretKey.trim(),
+        });
+        secretKeyCredId = saved.id;
+      }
+      await onSave({ ...draft, bindPort: parsedBindPort, secretKeyCredId });
       onOpenChange(false);
     } finally {
       setSaving(false);
@@ -177,20 +193,29 @@ function VisitorEditorDialogContent({
             <Label>{t('visitors.fields.bindPort')}</Label>
             <Input
               type="number"
-              value={draft.bindPort}
-              onChange={(e) => setDraft({ ...draft, bindPort: Number(e.target.value) || 6000 })}
+              min={1}
+              max={65535}
+              value={bindPortInput}
+              aria-invalid={parsedBindPort === null ? true : undefined}
+              onChange={(e) => setBindPortInput(e.target.value)}
+              placeholder="6000"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
           <Label>{t('visitors.fields.secretKeyCred')}</Label>
-          <CredentialSelector
+          <SecretField
+            ariaLabel={t('visitors.fields.secretKeyCred')}
             value={draft.secretKeyCredId}
             onChange={(id) => setDraft({ ...draft, secretKeyCredId: id })}
-            credentials={credentials}
+            credentials={credentials.filter(
+              (c) => c.kind === 'visitorSecretKey' || c.kind === 'proxySecretKey',
+            )}
             kind="visitorSecretKey"
             defaultLabel={`${draft.name || 'Visitor'} SecretKey`}
+            pendingSecret={pendingSecretKey}
+            onPendingSecretChange={setPendingSecretKey}
             onSaveCredential={onSaveCredential}
           />
         </div>
@@ -209,7 +234,9 @@ function VisitorEditorDialogContent({
               <Label>{t('visitors.fields.fallbackTimeoutMs')}</Label>
               <Input
                 type="number"
-                value={draft.fallbackTimeoutMs ?? 500}
+                min={0}
+                value={draft.fallbackTimeoutMs ?? ''}
+                placeholder="500"
                 onChange={(e) =>
                   setDraft({
                     ...draft,
@@ -227,7 +254,9 @@ function VisitorEditorDialogContent({
           {translateDynamicKey('common:actions.cancel')}
         </Button>
         <Button
-          disabled={saving || !draft.name.trim() || !draft.serverName.trim()}
+          disabled={
+            saving || !draft.name.trim() || !draft.serverName.trim() || parsedBindPort === null
+          }
           onClick={() => void handleSave()}
         >
           {translateDynamicKey('common:actions.save')}
