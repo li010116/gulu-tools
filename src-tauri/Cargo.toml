@@ -21,6 +21,9 @@ cookie_store = "0.22"
 futures-util = { version = "0.3", features = ["sink"] }
 hyper-util = { version = "0.1.22", features = ["client-legacy", "client-proxy-system"] }
 libloading = "0.8"
+pinyin = "0.10"
+notify = "7"
+image = {version="0.25",default-features=false,features= ["jpeg", "png", "gif", "webp", "bmp"] }
 png = "0.18"
 prost = "0.14"
 prost-reflect = { version = "0.16", features = ["serde"] }
@@ -53,6 +56,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = [
   "Win32_Foundation",
+  "Win32_UI_Shell", "Win32_System_Com", "Win32_UI_Shell_Common", "Win32_System_Com_StructuredStorage", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging",
   "Win32_Graphics_Dxgi",
   "Win32_Graphics_Dxgi_Common",
 ] }

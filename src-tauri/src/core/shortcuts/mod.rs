@@ -199,6 +199,17 @@ fn default_global_specs() -> Vec<GlobalShortcutEntry> {
             parsed: None,
         },
         GlobalShortcutEntry {
+            id: "global.launcher".into(),
+            command_id: "launcher.openOverlay".into(),
+            default_accelerator: Some("Alt+Space".into()),
+            accelerator: Some("Alt+Space".into()),
+            enabled: true,
+            registered: false,
+            implemented: true,
+            error_reason: None,
+            parsed: None,
+        },
+        GlobalShortcutEntry {
             id: "global.clipboard".to_string(),
             command_id: "clipboard.openOverlay".to_string(),
             default_accelerator: Some("Ctrl+Alt+V".to_string()),
@@ -280,7 +291,10 @@ impl ShortcutManagerState {
                 entry.accelerator = pref.accelerator.clone();
             } else {
                 entry.accelerator = entry.default_accelerator.clone();
-                entry.enabled = entry.id == "global.showMainWindow";
+                entry.enabled = matches!(
+                    entry.id.as_str(),
+                    "global.showMainWindow" | "global.launcher"
+                );
             }
         }
 
@@ -496,6 +510,9 @@ pub fn build_global_shortcut_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> 
                         || hit.command_id == "app.openCommandPalette"
                     {
                         wake_main_window(app);
+                    } else if hit.command_id == "launcher.openOverlay" {
+                        crate::core::window::toggle_launcher(app);
+                        return;
                     } else if hit.command_id == "clipboard.openOverlay" {
                         crate::core::window::toggle_or_open_quick_paste(app);
                     }

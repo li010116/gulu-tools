@@ -115,6 +115,27 @@ pub async fn api_runner_control(
         .control(&action)
 }
 
+pub(crate) fn search_names(window: &WebviewWindow) -> AppResult<Vec<(String, String, String)>> {
+    let data = storage::get_workspace(&database(window)?)?;
+    let mut names = Vec::new();
+    for c in data.collections {
+        names.push((c.name, "".into(), format!("/api?collection={}", c.id)))
+    }
+    for s in data.saved {
+        let r = s.request;
+        let origin = reqwest::Url::parse(&r.url)
+            .ok()
+            .filter(|u| matches!(u.scheme(), "http" | "https"))
+            .map(|u| u.origin().ascii_serialization())
+            .unwrap_or_default();
+        names.push((
+            r.name,
+            format!("{} {}", r.method, origin),
+            format!("/api?request={}", s.id),
+        ));
+    }
+    Ok(names)
+}
 fn database(window: &WebviewWindow) -> AppResult<rusqlite::Connection> {
     let path = window
         .path()

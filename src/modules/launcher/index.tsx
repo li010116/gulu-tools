@@ -1,0 +1,783 @@
+import { HotkeyRecorder } from '@/components/shortcuts/HotkeyRecorder';
+import {
+  matchesKeyboardEvent,
+  normalizeAccelerator,
+  validateShortcutBinding,
+} from '@/shared/shortcuts';
+import { loadI18nNamespaces, I18N_NAMESPACES } from '@/i18n';
+import {
+  useLayoutEffect,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  Settings2,
+  Ellipsis,
+  PanelRight,
+  ArrowUpRight,
+  Search,
+  Star,
+  GripHorizontal,
+  ShieldCheck,
+} from 'lucide-react';
+import { SearchInput } from '@/components/ui/input-extras';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DangerDialog } from '@/components/ui/confirm-dialog';
+import { useSettingsStore, useShortcutStore } from '@/stores';
+import { isTauriRuntime } from '@/shared/ipc';
+import {
+  control,
+  openLauncher,
+  type Entry,
+  type Kind,
+  type Hit,
+  type Status,
+} from '@/shared/ipc/launcher';
+import { translateDynamicKey as tr } from '@/i18n';
+import { config, groups, parse, prefix, prefixes, providers, resetProviders } from './providers';
+import { readMarks, saveMarks, record } from './history';
+import { disk, execute, main } from './action';
+import { Details, Results } from './Results';
+import './launcher.css';
+
+let requestId = Date.now() * 1000;
+const focus = () => document.querySelector<HTMLInputElement>('#ls-query')?.focus();
+export default function Launcher({ overlay = false }: { overlay?: boolean }) {
+  const { t: translate, i18n } = useTranslation('launcher');
+  const t = translate as unknown as (key: string, opts?: Record<string, unknown>) => string;
+  const raw = useSettingsStore((s) => s.moduleSettings.launcher);
+  const c = useMemo(() => config(raw), [raw]);
+  const hot = useShortcutStore((s) => s.globalStatuses['global.launcher']);
+  const [value, setValue] = useState(c.scope);
+  const [query, setQuery] = useState(value);
+  const [ready, loaded] = useState(false);
+  useEffect(() => {
+    void loadI18nNamespaces(I18N_NAMESPACES).then(() => loaded(true));
+  }, []);
+  const [visible, setVisible] = useState(true);
+  const [status, setStatus] = useState<Status>();
+  const [marks, setMarks] = useState(() => readMarks(c.days));
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [selected, select] = useState('');
+  const [more, expand] = useState<Kind[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failures, fail] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const [menu, show] = useState(false);
+  const [term, filter] = useState('');
+  const [cursor, move] = useState(0);
+  const [preview, toggle] = useState(true);
+  const shortcutPrefs = useSettingsStore((s) => s.shortcuts.bindings);
+  const binding = (key: string) => {
+    const id = 'context.launcher.' + key;
+    const pref = shortcutPrefs[id];
+    if (pref) return pref.enabled ? pref.accelerator : undefined;
+    return useShortcutStore.getState().getEffectiveBinding(id)?.accelerator;
+  };
+  const [hotkey, assign] = useState<string>();
+  const [alias, edit] = useState<string>();
+  const [admin, confirm] = useState<Entry>();
+  const running = useRef(false);
+  const composing = useRef(false);
+  const change = useCallback((s: string) => {
+    setValue(s);
+    setQuery(s);
+    setHits([]);
+    select('');
+    show(false);
+    assign(undefined);
+    edit(undefined);
+    expand([]);
+    setError('');
+  }, []);
+  const closeMenu = () => {
+    show(false);
+    assign(undefined);
+    edit(undefined);
+    filter('');
+    move(0);
+    requestAnimationFrame(focus);
+  };
+  const hide = () => (overlay ? control('hide') : Promise.resolve());
+  const goto = async (path: string) => {
+    await hide();
+    await main(path);
+  };
+  useEffect(() => {
+    const refresh = () => setMarks(readMarks(c.days));
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener('launcher-history', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('launcher-history', refresh);
+    };
+  }, [c.days]);
+  useEffect(() => {
+    if (!overlay || !isTauriRuntime()) {
+      focus();
+      return;
+    }
+    const unlisten = getCurrentWindow().onFocusChanged(({ payload }) => {
+      setVisible(payload);
+      if (payload) {
+        change(c.scope);
+        setMarks(readMarks(c.days));
+        requestAnimationFrame(focus);
+      } else {
+        change('');
+        setHits([]);
+        confirm(undefined);
+        resetProviders();
+      }
+    });
+    focus();
+    return () => {
+      void unlisten.then((dispose) => dispose());
+    };
+  }, [overlay, c.scope, c.days, change]);
+  useEffect(() => {
+    if (!visible || !isTauriRuntime()) return;
+    let live = true;
+    const sync = () =>
+      void control('status')
+        .then((s) => {
+          if (live) setStatus(s);
+        })
+        .catch(() => {
+          if (live) setError(t('unavailable'));
+        });
+    sync();
+    const timer = setInterval(sync, 2500);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [visible, t]);
+  const parsed = useMemo(
+    () =>
+      parse(
+        query,
+        c,
+        c.incognito
+          ? Object.fromEntries(
+              Object.entries(marks).map(([id, m]) => [id, { ...m, last: 0, count: 0 }]),
+            )
+          : marks,
+        ++requestId,
+      ),
+    [query, c, marks],
+  );
+  useLayoutEffect(() => {
+    if (!visible || !ready) return;
+    const abort = new AbortController();
+    const signal = abort.signal;
+    const context = { ...parsed, c, signal };
+    const active = providers().filter((p) => p.supports(context));
+    const timer = setTimeout(
+      () => {
+        setBusy(true);
+        fail([]);
+
+        const all: Hit[] = [];
+        const publish = () => {
+          if (signal.aborted) return;
+          const best = groups(all, c)[0]?.[1][0]?.entry;
+          if (query.trim() && best && best.kind !== 'web') select((id) => id || best.target);
+          setHits([...all]);
+        };
+        let delay: ReturnType<typeof setTimeout> | undefined;
+        void Promise.all(
+          active.map(async (p) => {
+            try {
+              const batch = await p.run(context);
+              if (signal.aborted) return;
+              all.push(...batch);
+              if (query.trim() && !delay)
+                delay = setTimeout(() => {
+                  delay = undefined;
+                  publish();
+                }, 25);
+            } catch {
+              if (!signal.aborted) fail((prev) => [...prev, p.id]);
+            }
+          }),
+        ).then(() => {
+          clearTimeout(delay);
+          if (!signal.aborted) {
+            publish();
+            setBusy(false);
+          }
+        });
+      },
+      parsed.q.scope || !query ? 0 : 12,
+    );
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [parsed, c, visible, ready, query, status?.revision, i18n.language]);
+  const rows = useMemo((): Entry[] => {
+    const sorted = groups(hits, c);
+    if (!query.trim()) {
+      const entries = sorted.flatMap(([, list]) => list.map((h) => h.entry));
+      const pinned: Entry[] = [],
+        starred: Entry[] = [],
+        latest: Entry[] = [],
+        quick: Entry[] = [];
+      for (const e of entries) {
+        const mark = marks[e.target];
+        if (mark?.pin) pinned.push({ ...e, section: 'pinned' });
+        else if (mark?.fav && c.favorites) starred.push({ ...e, section: 'starred' });
+        else if (mark?.last && c.recent && !c.incognito) latest.push({ ...e, section: 'latest' });
+        else if (
+          e.kind === 'custom' ||
+          [
+            'cmd:module.openMonitor',
+            'cmd:api.open',
+            'cmd:clipboard.open',
+            'cmd:frp.open',
+            'cmd:port.lookup',
+            'cmd:app.openSettings',
+            'cmd:monitor.toggleFloating',
+            'cmd:clipboard.openOverlay',
+          ].includes(e.target)
+        )
+          quick.push({ ...e, section: 'quick' });
+      }
+      starred.sort((a, b) => (marks[b.target]?.order || 0) - (marks[a.target]?.order || 0));
+      latest.sort((a, b) => (marks[b.target]?.last || 0) - (marks[a.target]?.last || 0));
+      return [...pinned, ...starred, ...latest.slice(0, 12), ...quick];
+    }
+    return sorted.flatMap(([kind, list]) => {
+      const limit = c.limits?.[kind] || c.limit;
+      const values = list.map((h) => h.entry);
+      if (values.length <= limit || more.includes(kind)) return values;
+      return [
+        ...values.slice(0, limit),
+        { kind, name: t('more'), target: 'more:' + kind, detail: '' },
+      ];
+    });
+  }, [hits, more, c, t, query, marks]);
+  const picked = rows.find((e) => e.target === selected);
+  const current = selected ? picked : rows[0];
+
+  const mark = current ? marks[current.target] : undefined;
+  const actions = current
+    ? [
+        'open',
+        'copy',
+        ...(disk(current)
+          ? [
+              'reveal',
+              'copyFile',
+              'copyName',
+              'properties',
+              current.kind === 'folder' ? 'terminal' : 'openWith',
+              ...(current.kind === 'app' ? ['admin'] : []),
+            ]
+          : []),
+        ...(current.kind === 'calc' ? ['continue'] : []),
+        ...(!['clip', 'calc', 'web', 'port', 'process'].includes(current.kind)
+          ? [
+              mark?.fav ? 'unfav' : 'fav',
+              mark?.pin ? 'unpin' : 'pin',
+              'alias',
+              ...(disk(current) || current.kind === 'app' ? ['hotkey'] : []),
+              'hide',
+              ...(mark?.fav ? ['raise', 'lower'] : []),
+              ...(mark?.last ? ['forget'] : []),
+            ]
+          : []),
+      ].filter((a) =>
+        t('op.' + a)
+          .toLowerCase()
+          .includes(term.toLowerCase()),
+      )
+    : [];
+  const run = async (e: Entry | undefined, op = 'open') => {
+    if (
+      !e ||
+      running.current ||
+      value !== query ||
+      composing.current ||
+      (busy && e.kind === 'web' && !selected)
+    )
+      return;
+    if (e.target.startsWith('more:')) {
+      expand((old) => [...old, e.kind]);
+      select('');
+      return;
+    }
+    const id = e.target,
+      m = marks[id] || {};
+    if (op === 'admin') {
+      confirm(e);
+      return;
+    }
+    if (op === 'hotkey') {
+      assign(m.hotkey || '');
+      return;
+    }
+    if (op === 'save' && hotkey !== undefined && hotkey) {
+      const normalized = normalizeAccelerator(hotkey);
+      if (
+        !validateShortcutBinding(hotkey, 'context').valid ||
+        Object.entries(marks).some(([x, v]) => x !== id && v.hotkey === normalized) ||
+        c.custom.some((a) => a.hotkey && normalizeAccelerator(a.hotkey) === normalized) ||
+        useShortcutStore
+          .getState()
+          .getAllEffectiveBindings()
+          .some((b) => b.enabled && b.accelerator === normalized)
+      ) {
+        setError(t('invalid'));
+        return;
+      }
+    }
+    if (op === 'alias') {
+      edit(m.alias || '');
+      return;
+    }
+    if (op === 'continue') {
+      change('=' + e.name);
+      requestAnimationFrame(focus);
+      return;
+    }
+    const patches = {
+      fav: { fav: true },
+      unfav: { fav: false },
+      pin: { pin: true },
+      unpin: { pin: false },
+      raise: { order: (m.order || 0) + 1 },
+      lower: { order: (m.order || 0) - 1 },
+      forget: { last: 0, count: 0 },
+      hide: { hidden: true },
+      save: hotkey !== undefined ? { hotkey } : { alias: alias?.trim() },
+    };
+    if (Object.hasOwn(patches, op)) {
+      saveMarks(c.days, id, patches[op as keyof typeof patches]);
+      select('');
+      closeMenu();
+      return;
+    }
+    running.current = true;
+    try {
+      await execute(
+        e,
+        c,
+        op === 'elevate' ? 'admin' : op === 'open' && disk(e) ? c.defaultAction : op,
+      );
+      if (!op.startsWith('copy')) record(c, e);
+      closeMenu();
+      setError('');
+      await hide();
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code !== 'CANCELLED') setError(code ? tr('errors:codes.' + code) : t('failed'));
+    } finally {
+      running.current = false;
+    }
+  };
+  const openMenu = () => {
+    if (!current) return;
+    show(true);
+    filter('');
+    move(0);
+    requestAnimationFrame(() => document.getElementById('ls-action')?.focus());
+  };
+  const key = (ev: KeyboardEvent) => {
+    if (
+      useShortcutStore.getState().isRecording ||
+      ev.nativeEvent.isComposing ||
+      ev.keyCode === 229 ||
+      composing.current ||
+      admin
+    )
+      return;
+    const k = ev.key.toLowerCase();
+    const target = ev.target as HTMLInputElement;
+    if (k === 'escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (menu) closeMenu();
+      else if (overlay) void hide();
+      else change('');
+      return;
+    }
+    if (target.tagName !== 'INPUT') return;
+    if (menu) {
+      if (alias !== undefined) {
+        if (k === 'enter') void run(current, 'save');
+        return;
+      }
+      if (k === 'enter' || k === 'arrowdown' || k === 'arrowup') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (k === 'enter') {
+          if (actions[cursor]) void run(current, actions[cursor]);
+        } else
+          move(
+            (i) =>
+              (i + (k === 'arrowdown' ? 1 : -1) + actions.length) % Math.max(1, actions.length),
+          );
+      }
+      return;
+    }
+    const hit = (id: string) => {
+      const accelerator = binding(id);
+      return !!accelerator && matchesKeyboardEvent(ev.nativeEvent, accelerator);
+    };
+    if (ev.ctrlKey && k === 'c' && target.selectionStart !== target.selectionEnd) return;
+    const mapped = Object.entries(marks).find(
+      ([, v]) => !v.hidden && v.hotkey && matchesKeyboardEvent(ev.nativeEvent, v.hotkey),
+    );
+    const shortcut = c.custom.find(
+      (a) => a.enabled && a.hotkey && matchesKeyboardEvent(ev.nativeEvent, a.hotkey),
+    );
+    if (mapped) {
+      void run({ kind: 'app', target: mapped[0], name: mapped[0], detail: '' });
+    } else if (shortcut && !c.disabled.includes('custom'))
+      void run({
+        name: shortcut.name,
+        kind: 'custom',
+        target: 'user:' + shortcut.id,
+        detail: shortcut.description,
+      });
+    else if (hit('settings')) void goto('/settings?section=launcher');
+    else if (hit('actions')) openMenu();
+    else if (hit('op.copy') && target.selectionStart === target.selectionEnd && current)
+      void run(current, 'copy');
+    else if (
+      k === 'tab' &&
+      !ev.shiftKey &&
+      value &&
+      prefixes.some((p) => p.startsWith(value.toLowerCase()) && p !== value)
+    )
+      change(prefixes.find((p) => p.startsWith(value.toLowerCase())) || value);
+    else if (hit('op.reveal') && current && disk(current)) void run(current, 'reveal');
+    else if (k === 'enter' && !ev.ctrlKey && !ev.altKey && !ev.shiftKey) void run(current);
+    else if (ev.altKey && /^[1-9]$/.test(k)) void run(rows[Number(k) - 1]);
+    else if ((k === 'arrowdown' || k === 'arrowup') && rows.length)
+      select(
+        rows[
+          (rows.findIndex((x) => x === current) + (k === 'arrowdown' ? 1 : -1) + rows.length) %
+            rows.length
+        ]!.target,
+      );
+    else return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  };
+  useEffect(() => {
+    document.querySelector('.ls-menu [aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+  }, [cursor]);
+  const hints = prefixes.filter((p) => value && p.startsWith(value.toLowerCase()) && p !== value);
+  const showError =
+    error ||
+    (!isTauriRuntime()
+      ? t('unavailable')
+      : parsed.q.scope === 'clip' && !c.clipboard
+        ? t('denied')
+        : failures.length
+          ? t('partial') + ' · ' + failures.join(', ')
+          : '');
+  return (
+    <section
+      className={'ls ' + (overlay ? 'ls-overlay' : 'ls-main')}
+      onKeyDownCapture={key}
+      onCompositionStartCapture={() => {
+        composing.current = true;
+      }}
+      onCompositionEndCapture={() => {
+        composing.current = false;
+      }}
+    >
+      {!overlay && (
+        <header>
+          <h1>{t('title')}</h1>
+          <Button variant="outline" onClick={() => void openLauncher()}>
+            <ArrowUpRight />
+            {t('popup')} {hot?.registered && <kbd>{hot.accelerator}</kbd>}
+          </Button>
+        </header>
+      )}
+      <div className="ls-panel">
+        <div className="ls-top">
+          {overlay && (
+            <span data-tauri-drag-region className="ls-grip">
+              <GripHorizontal size={16} className="pointer-events-none" />
+            </span>
+          )}
+          <SearchInput
+            className="ls-input"
+            id="ls-query"
+            autoFocus
+            autoComplete="off"
+            spellCheck={false}
+            aria-label={t('title')}
+            placeholder={t('placeholder')}
+            value={value}
+            maxLength={256}
+            onValueChange={(v) => {
+              setValue(v);
+              if (!composing.current) change(v);
+            }}
+            debounceMs={0}
+            onSearch={(s) => {
+              if (s === value) setQuery(s);
+            }}
+            role="combobox"
+            aria-expanded={!!rows.length}
+            aria-controls="ls-results"
+            aria-activedescendant={current ? 'ls-' + rows.indexOf(current) : undefined}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('preview')}
+            aria-label={t('preview')}
+            aria-pressed={preview && c.preview}
+            disabled={!c.preview}
+            onClick={() => toggle(!preview)}
+          >
+            <PanelRight />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('settings')}
+            aria-label={t('settings')}
+            onClick={() => void goto('/settings?section=launcher')}
+          >
+            <Settings2 />
+          </Button>
+        </div>
+        <div className="ls-scopes">
+          {[
+            ...([''] as const),
+            ...(['app', 'file', 'folder', 'command', 'setting'] as Kind[]).filter(
+              (k) => !c.disabled.includes(k),
+            ),
+          ].map((k) => (
+            <button
+              key={k}
+              aria-pressed={parsed.q.scope === k}
+              onClick={() => {
+                change((k ? prefix(k) : '') + parsed.q.text);
+                focus();
+              }}
+            >
+              {k ? t('kind.' + k) : t('all')}
+            </button>
+          ))}
+          <select
+            aria-label={t('categories')}
+            value={parsed.q.scope}
+            onChange={(ev) => {
+              change((ev.target.value ? prefix(ev.target.value as Kind) : '') + parsed.q.text);
+              focus();
+            }}
+          >
+            <option value="">{t('categories')}</option>
+            {c.priority
+              .filter((k) => !c.disabled.includes(k))
+              .map((k) => (
+                <option key={k} value={k}>
+                  {t('kind.' + k)} · {prefix(k)}
+                </option>
+              ))}
+          </select>
+          {busy && <span role="status">{t('loading')}</span>}
+        </div>
+        {hot?.enabled && !hot.registered && (
+          <button className="ls-alert" onClick={() => void goto('/settings?section=shortcuts')}>
+            {t('conflict')}
+          </button>
+        )}
+        {showError && (
+          <p role="alert" className="ls-alert">
+            {showError}
+          </p>
+        )}
+        {hints.length > 0 && (
+          <div className="ls-hints">
+            <kbd>Tab</kbd>
+            {hints.map((h) => (
+              <button
+                key={h}
+                onClick={() => {
+                  change(h);
+                  focus();
+                }}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ls-body">
+          <Results
+            rows={rows}
+            active={current}
+            query={parsed.q.text}
+            marks={marks}
+            run={(e) => void run(e)}
+            pick={(e) => select(e.target)}
+            more={(k) => {
+              expand((old) => [...old, k]);
+              select('');
+            }}
+          />
+          {!rows.length && (
+            <div className="ls-empty">
+              <Search />
+              <strong>{busy ? t('loading') : t('empty')}</strong>
+              <p>{parsed.q.scope === 'calc' ? t('calcTip') : t('syntax')}</p>
+              <Button variant="outline" onClick={() => void goto('/settings?section=launcher')}>
+                {t('manage')}
+              </Button>
+            </div>
+          )}
+          {menu && current ? (
+            <aside className="ls-menu">
+              {hotkey !== undefined ? (
+                <>
+                  <HotkeyRecorder
+                    scope="context"
+                    value={hotkey}
+                    onCapture={assign}
+                    onClear={() => assign('')}
+                    onRecordingChange={(v) => useShortcutStore.getState().setRecording(v)}
+                  />
+                  <Button onClick={() => void run(current, 'save')}>{t('save')}</Button>
+                </>
+              ) : alias !== undefined ? (
+                <>
+                  <Input
+                    autoFocus
+                    value={alias}
+                    maxLength={64}
+                    placeholder={t('op.alias')}
+                    onChange={(ev) => edit(ev.target.value)}
+                  />
+                  <Button onClick={() => void run(current, 'save')}>{t('save')}</Button>
+                </>
+              ) : (
+                <>
+                  <SearchInput
+                    id="ls-action"
+                    autoFocus
+                    value={term}
+                    onValueChange={(v) => {
+                      filter(v);
+                      move(0);
+                    }}
+                    placeholder={t('actions')}
+                  />
+                  {actions.map((a, i) => (
+                    <button
+                      key={a}
+                      aria-selected={i === cursor}
+                      role="option"
+                      onClick={() => void run(current, a)}
+                    >
+                      {t(
+                        a === 'copy' && disk(current)
+                          ? 'op.copyPath'
+                          : a === 'open' && current.kind === 'web'
+                            ? 'op.searchWeb'
+                            : 'op.' + a,
+                      )}
+                      <kbd>
+                        {a === 'copy'
+                          ? binding('op.copy')
+                          : a === 'open'
+                            ? '↵'
+                            : a === 'reveal'
+                              ? binding('op.reveal')
+                              : ''}
+                      </kbd>
+                    </button>
+                  ))}
+                </>
+              )}
+            </aside>
+          ) : (
+            current &&
+            preview &&
+            c.preview &&
+            !current.target.startsWith('more:') && <Details e={current} />
+          )}
+        </div>
+        <footer>
+          <span className="flex-1 truncate" role="status">
+            {c.incognito ? <ShieldCheck size={14} /> : null}{' '}
+            {status?.busy
+              ? t('indexing')
+              : status?.paused
+                ? t('paused')
+                : c.incognito
+                  ? t('incognito')
+                  : t('keyboard')}
+          </span>
+          {current && !['web', 'clip', 'calc', 'process', 'port'].includes(current.kind) && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t(mark?.fav ? 'op.unfav' : 'op.fav')}
+              onClick={() => void run(current, mark?.fav ? 'unfav' : 'fav')}
+            >
+              <Star fill={mark?.fav ? 'currentColor' : 'none'} />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!current}
+            onClick={() => (menu ? closeMenu() : openMenu())}
+          >
+            <Ellipsis />
+            {t('actions')}
+            {binding('actions') && <kbd>{binding('actions')}</kbd>}
+          </Button>
+          <Button size="sm" disabled={!current} onClick={() => void run(current)}>
+            {t(
+              current?.kind === 'calc'
+                ? 'op.copy'
+                : current?.kind === 'web'
+                  ? 'op.searchWeb'
+                  : 'op.open',
+            )}{' '}
+            ↵
+          </Button>
+        </footer>
+      </div>
+      {!overlay && (
+        <div className="ls-help">
+          <p>{t('syntax')}</p>
+          <p>{t('calcTip')}</p>
+          <p>{t('filters')}</p>
+        </div>
+      )}
+      <DangerDialog
+        open={!!admin}
+        title={t('op.admin')}
+        description={admin?.target}
+        onOpenChange={(v) => {
+          if (!v) confirm(undefined);
+        }}
+        onConfirm={async () => {
+          await run(admin, 'elevate');
+          confirm(undefined);
+        }}
+      />
+    </section>
+  );
+}

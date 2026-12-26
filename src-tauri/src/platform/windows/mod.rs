@@ -5,6 +5,7 @@ pub mod display;
 pub mod frp_credentials;
 pub mod frp_service;
 pub mod icons;
+pub mod launcher;
 pub mod locale;
 pub mod material;
 pub mod monitor_cpu;

@@ -121,6 +121,8 @@ export function ClipboardPage(): ReactElement {
   }, [initialize]);
 
   useEffect(() => {
+    const item = searchParams.get('item');
+    if (initialized && item && !searchParams.has('section')) void selectItem(item);
     const sectionParam = searchParams.get('section');
     if (
       sectionParam === 'all' ||
@@ -134,7 +136,7 @@ export function ClipboardPage(): ReactElement {
     ) {
       setActiveSection(sectionParam);
     }
-  }, [searchParams, setActiveSection]);
+  }, [searchParams, setActiveSection, initialized, selectItem]);
 
   useEffect(() => {
     if (!isTauriRuntime()) {

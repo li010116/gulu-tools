@@ -279,6 +279,7 @@ pub fn run() {
                 frp.initialize(app.handle());
             }
             app.manage(crate::modules::api_debugger::ApiDebuggerState::default());
+            crate::modules::launcher::start(app.handle());
             app.manage(crate::modules::clipboard::ClipboardModuleState::default());
             if let Some(clip) = app.try_state::<crate::modules::clipboard::ClipboardModuleState>() {
                 clip.initialize(app.handle());
@@ -402,6 +403,9 @@ pub fn run() {
                     }
                 }
                 WindowEvent::Focused(focused) => {
+                    if label == "launcher" && !*focused {
+                        let _ = window.hide();
+                    }
                     if *focused {
                         if let Some(live_os) = detect_windows_system_theme() {
                             if let Some(theme_state) = app_handle.try_state::<ThemeManagerState>() {
@@ -456,6 +460,11 @@ pub fn run() {
                     }
                 }
                 WindowEvent::CloseRequested { api, .. } => {
+                    if label == "launcher" {
+                        api.prevent_close();
+                        let _ = window.hide();
+                        return;
+                    }
                     if label == MAIN_WINDOW_LABEL {
                         let already_exiting = app_handle
                             .try_state::<LifecycleState>()
@@ -715,6 +724,10 @@ pub fn run() {
             crate::modules::api_debugger::commands::api_runner_start,
             crate::modules::api_debugger::commands::api_runner_status,
             crate::modules::api_debugger::commands::api_runner_control,
+            crate::modules::launcher::search,
+            crate::modules::launcher::control,
+            crate::modules::launcher::operation,
+            crate::modules::launcher::catalog,
             crate::modules::clipboard::commands::clipboard_get_status,
             crate::modules::clipboard::commands::clipboard_get_settings,
             crate::modules::clipboard::commands::clipboard_update_settings,

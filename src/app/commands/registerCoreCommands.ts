@@ -1,3 +1,4 @@
+import { openLauncher } from '@/shared/ipc/launcher';
 import { useNavigate } from 'react-router';
 import { commandRegistry, type CommandDescriptor } from '@/shared/commands';
 import { invokeWindowFocus, isTauriRuntime } from '@/shared/ipc';
@@ -247,10 +248,9 @@ export function buildCoreCommands(
       descriptionKey: 'desktopIntegration:commands.items.launcherOverlay.description',
       category: 'module',
       moduleId: 'launcher',
-      implemented: false,
-      reservedForTask: 'TASK-020',
+      implemented: true,
       keywords: ['launcher', 'global search'],
-      execute: () => {},
+      execute: () => openLauncher(),
     },
     {
       id: 'capture.region',

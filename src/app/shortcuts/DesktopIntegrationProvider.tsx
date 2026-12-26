@@ -1,3 +1,4 @@
+import { registerModuleSettings } from '@/modules/settings';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
@@ -95,6 +96,28 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     ensureFrpModuleSettingsRegistered();
     ensureClipboardModuleSettingsRegistered();
     registerApiSettings();
+    registerModuleSettings({
+      moduleId: 'launcher',
+      titleKey: 'navigation:routes.launcher',
+      descriptionKey: 'navigation:descriptions.launcher',
+      implemented: true,
+      targetTask: 'TASK-020',
+      settings: ['pinyin', 'fuzzy', 'preview', 'recent', 'favorites', 'incognito', 'clipboard'].map(
+        (field) => ({
+          key: 'launcher.' + field,
+          category: 'launcher',
+          moduleId: 'launcher',
+          titleKey: 'launcher:' + field,
+          descriptionKey: 'navigation:descriptions.launcher',
+          valueType: 'boolean',
+          defaultValue: !['incognito', 'clipboard'].includes(field),
+          applyMode: 'instant',
+          exportable: field !== 'clipboard',
+          resettable: true,
+          keywords: ['launcher', field],
+        }),
+      ),
+    });
     const unregisterApi = registerApiCommands((path) => navigateRef.current(path));
     const unregisterCore = registerCoreCommands((...args) =>
       navigateRef.current(...(args as Parameters<typeof navigate>)),
@@ -164,6 +187,17 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
         listen<ShortcutTriggeredPayload>('app:shortcut-triggered', (event) => {
           if (!disposed && currentLabel === 'main') {
             void commandRegistry.execute(event.payload.commandId, getCtx());
+          }
+        }),
+        listen<string>('app:launcher-route', (event) => {
+          if (
+            !disposed &&
+            currentLabel === 'main' &&
+            /^\/(?:settings|monitor|process|frp|api|clipboard|launcher)(?:\?[a-zA-Z0-9_=&.%-]+)?$/.test(
+              event.payload,
+            )
+          ) {
+            void navigateRef.current(event.payload);
           }
         }),
         listen<string>('app:command-triggered', (event) => {

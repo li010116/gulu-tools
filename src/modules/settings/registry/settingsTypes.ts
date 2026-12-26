@@ -11,6 +11,7 @@ export type SettingsCategoryId =
   | 'performance'
   | 'privacy'
   | 'storage'
+  | 'launcher'
   | 'modules'
   | 'accessibility'
   | 'advanced'

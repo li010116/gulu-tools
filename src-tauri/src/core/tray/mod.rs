@@ -46,6 +46,7 @@ struct TrayCopy {
     floating_monitor: &'static str,
     restore_floating_input: &'static str,
     clipboard_open: &'static str,
+    launcher: &'static str,
     clipboard_quick_paste: &'static str,
     clipboard_privacy: &'static str,
     command_palette: &'static str,
@@ -75,6 +76,7 @@ fn localized_tray_copy(
             floating_monitor: "打开 / 隐藏悬浮监控",
             restore_floating_input: "恢复悬浮窗鼠标交互",
             clipboard_open: "剪贴板管理",
+            launcher: "全局搜索",
             clipboard_quick_paste: "快速粘贴浮窗",
             clipboard_privacy: if clip_privacy {
                 "退出剪贴板隐私暂停"
@@ -105,6 +107,7 @@ fn localized_tray_copy(
             floating_monitor: "開啟 / 隱藏懸浮監控",
             restore_floating_input: "恢復懸浮窗滑鼠互動",
             clipboard_open: "剪貼簿管理",
+            launcher: "全域搜尋",
             clipboard_quick_paste: "快速貼上浮窗",
             clipboard_privacy: if clip_privacy {
                 "結束剪貼簿隱私暫停"
@@ -135,6 +138,7 @@ fn localized_tray_copy(
             floating_monitor: "Toggle Floating Monitor",
             restore_floating_input: "Restore Floating Window Input",
             clipboard_open: "Clipboard Manager",
+            launcher: "Global search",
             clipboard_quick_paste: "Quick Paste Overlay",
             clipboard_privacy: if clip_privacy {
                 "Resume Clipboard Monitoring"
@@ -176,6 +180,7 @@ fn build_tray_menu(
         clip_summary,
     );
     let show_item = MenuItem::with_id(app, "tray.show", copy.show_main, true, None::<&str>)?;
+    let search_item = MenuItem::with_id(app, "tray.launcher", copy.launcher, true, None::<&str>)?;
     let clip_quick_item = MenuItem::with_id(
         app,
         "tray.clipboardQuickPaste",
@@ -263,6 +268,7 @@ fn build_tray_menu(
             &palette_item,
             &settings_item,
             &sep1,
+            &search_item,
             &clip_quick_item,
             &clip_open_item,
             &clip_privacy_item,
@@ -441,6 +447,7 @@ pub fn ensure_system_tray(app: &AppHandle, enabled: bool) -> TrayStatusDto {
             }
             match id {
                 "tray.show" => wake_main_window(app),
+                "tray.launcher" => crate::core::window::toggle_launcher(app),
                 "tray.clipboardQuickPaste" => {
                     crate::core::window::toggle_or_open_quick_paste(app);
                 }

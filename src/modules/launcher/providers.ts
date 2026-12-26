@@ -1,0 +1,412 @@
+import { translateDynamicKey as tr } from '@/i18n';
+import { commandRegistry } from '@/shared/commands';
+import {
+  catalog,
+  match,
+  type Query,
+  type Entry,
+  type Kind,
+  type Marks,
+  type Hit,
+} from '@/shared/ipc/launcher';
+import { SETTINGS_CATEGORIES, getAllRegisteredSettings } from '@/modules/settings';
+import { calculate } from './calculate';
+export const kinds: Kind[] = [
+  'calc',
+  'app',
+  'command',
+  'custom',
+  'folder',
+  'file',
+  'setting',
+  'port',
+  'process',
+  'api',
+  'frp',
+  'web',
+  'clip',
+];
+export const systems =
+  'display sound bluetooth network-wifi network network-proxy powersleep startupapps appsfeatures windowsupdate defaultapps mousetouchpad easeofaccess-keyboard personalization taskmgr control'.split(
+    ' ',
+  );
+export interface Custom {
+  name: string;
+  type: 'path' | 'web' | 'command' | 'system';
+  target: string;
+  alias: string;
+  keywords: string;
+  icon: string;
+  description: string;
+  group: string;
+  hotkey: string;
+  enabled: boolean;
+  id: string;
+}
+export interface Engine {
+  name: string;
+  key: string;
+  url: string;
+}
+export const engines: Engine[] = [
+  ['Bing', 'b', 'https://www.bing.com/search?q='],
+  ['Google', 'g', 'https://www.google.com/search?q='],
+  ['Baidu', 'bd', 'https://www.baidu.com/s?wd='],
+  ['GitHub', 'gh', 'https://github.com/search?q='],
+  ['Gitee', 'ge', 'https://search.gitee.com/?q='],
+  ['Stack Overflow', 'so', 'https://stackoverflow.com/search?q='],
+  ['npm', 'npm', 'https://www.npmjs.com/search?q='],
+  ['MDN', 'mdn', 'https://developer.mozilla.org/search?q='],
+].map(([name = '', key = '', url = '']) => ({ name, key, url: url + '{q}' }));
+export const defaults = {
+  everything: 0,
+  roots: [] as string[],
+  apps: [] as string[],
+  exclude: ['node_modules', '.git', 'target', 'dist', 'build', '.cache', 'tmp', 'temp'],
+  disabled: [] as Kind[],
+  priority: kinds,
+  skip: [] as Kind[],
+  pinyin: true,
+  fuzzy: true,
+  preview: true,
+  position: 'cursor',
+  scope: '',
+  limit: 6,
+  days: 30,
+  recent: true,
+  favorites: true,
+  incognito: false,
+  clipboard: false,
+  custom: [] as Custom[],
+  engines,
+  paused: false,
+  defaultAction: 'open',
+  limits: {} as Record<string, number>,
+};
+export type Config = typeof defaults;
+export function config(x: unknown): Config {
+  const c = { ...defaults, ...(x as Partial<Config>) };
+  if (c.defaultAction !== 'reveal') c.defaultAction = 'open';
+  for (const key of ['roots', 'apps', 'exclude', 'disabled', 'skip'] as const)
+    if (!Array.isArray(c[key]) || c[key].some((s) => typeof s !== 'string')) c[key] = [];
+  c.priority = [...new Set([...(Array.isArray(c.priority) ? c.priority : []), ...kinds])].filter(
+    (k) => kinds.includes(k),
+  );
+  c.custom = Array.isArray(c.custom)
+    ? c.custom.filter(
+        (a) =>
+          a &&
+          typeof a.target === 'string' &&
+          typeof a.name === 'string' &&
+          typeof a.id === 'string' &&
+          ['path', 'web', 'command', 'system'].includes(a.type),
+      )
+    : [];
+  c.engines = Array.isArray(c.engines)
+    ? c.engines.filter(
+        (e) =>
+          e &&
+          typeof e.name === 'string' &&
+          typeof e.key === 'string' &&
+          validUrl(e.url) &&
+          e.url.includes('{q}'),
+      )
+    : engines;
+  if (typeof c.scope !== 'string' || (c.scope && !kinds.some((k) => prefix(k) === c.scope)))
+    c.scope = '';
+  return c;
+}
+export function validUrl(url: string) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+export const prefixes = [
+  'app:',
+  'file:',
+  'folder:',
+  'ext:',
+  'port:',
+  'pid:',
+  'process:',
+  'api:',
+  'frp:',
+  'clip:',
+  'setting:',
+  'web:',
+  'custom:',
+  '>',
+  '=',
+];
+export function prefix(k: Kind) {
+  return k === 'calc' ? '=' : k === 'command' ? '>' : k + ':';
+}
+const size = (s: string) => {
+  const m = /^(\d+(?:\.\d+)?)([kmgt]?)(i?)b?$/i.exec(s);
+  return m
+    ? Math.round(
+        +Number(m[1]) *
+          (m[3] ? 1024 : 1000) ** ('kmgt'.indexOf(m[2]!.toLowerCase()) + Number(Boolean(m[2]!))),
+      )
+    : 0;
+};
+export function parse(raw: string, c: Config, marks: Marks, id: number) {
+  let s = raw.trim();
+  const engine = c.engines.find((e) => s.toLowerCase().startsWith(e.key.toLowerCase() + ':'));
+  const p = engine
+    ? engine.key + ':'
+    : prefixes.find((x) => s.toLowerCase().startsWith(x) && x !== 'ext:') || '';
+  const scope: Kind | '' = engine
+    ? 'web'
+    : p === '>'
+      ? 'command'
+      : p === '='
+        ? 'calc'
+        : p === 'pid:'
+          ? 'process'
+          : (p.slice(0, -1) as Kind | '');
+  s = s.slice(p.length).trim();
+  const q: Query = {
+    text: s,
+    scope,
+    id,
+    ext: '',
+    category: '',
+    directory: '',
+    min: 0,
+    max: 0,
+    after: 0,
+    before: 0,
+    exact: false,
+    limit: 90,
+    marks,
+  };
+  if (scope !== 'web' && scope !== 'calc') {
+    q.text = s
+      .replace(
+        /(?:^|\s)(ext:|in:|type:|size>|size<|after:|before:)("[^"]+"|\S+)/gi,
+        (_, op: string, v: string) => {
+          const value = v.replaceAll('"', '').toLowerCase();
+          switch (op.trim().toLowerCase()) {
+            case 'ext:':
+              q.ext = '.' + value.replace(/^\./, '');
+              break;
+            case 'in:':
+              q.directory = value;
+              break;
+            case 'type:':
+              q.category = value;
+              break;
+            case 'size>':
+              q.min = size(value) + 1;
+              break;
+            case 'size<':
+              q.max = Math.max(1, size(value) - 1);
+              break;
+            case 'after:':
+              q.after = Math.max(0, Date.parse(value) / 1000 || 0);
+              break;
+            case 'before:':
+              q.before = Math.max(0, Date.parse(value) / 1000 || 0);
+          }
+          return ' ';
+        },
+      )
+      .trim();
+    if (/^".*"$/.test(q.text)) {
+      q.text = q.text.slice(1, -1);
+      q.exact = true;
+    }
+  }
+  return { q, engine, p };
+}
+export function commands() {
+  return commandRegistry
+    .listForPalette({ route: '/launcher', isDesktopRuntime: true, developerModeEnabled: false })
+    .filter(
+      ({ command, availability }) =>
+        availability.enabled &&
+        command.id !== 'launcher.openOverlay' &&
+        !command.id.startsWith('api.search') &&
+        command.category !== 'developer',
+    )
+    .map(({ command }) => command);
+}
+const row = (kind: Kind, name: string, target: string, detail = ''): Entry => ({
+  kind,
+  name,
+  target,
+  detail,
+});
+function local(c: Config) {
+  const entries = commands().map((x) =>
+    row(
+      'command',
+      x.id === 'module.openMonitor' ? tr('launcher:monitor') : tr(x.titleKey),
+      'cmd:' + x.id,
+      [x.descriptionKey ? tr(x.descriptionKey) : '', (x.keywords || []).join(' ')]
+        .filter(Boolean)
+        .join(' · '),
+    ),
+  );
+  for (const [section, key] of [
+    ['cpu-gpu', 'cpu'],
+    ['memory-storage', 'memory'],
+    ['network', 'network'],
+    ['diagnostics', 'diagnostics'],
+    ['hardware', 'hardware'],
+    ['history-alerts', 'alerts'],
+  ])
+    entries.push(
+      row(
+        'command',
+        tr('launcher:' + key),
+        '/monitor?focus=' + section,
+        key === 'memory' ? 'RAM storage' : key === 'cpu' ? 'CPU GPU' : key || '',
+      ),
+    );
+  for (const x of SETTINGS_CATEGORIES)
+    entries.push(
+      row('setting', tr(x.labelKey), '/settings?section=' + x.id, tr('launcher:toolbox')),
+    );
+  for (const x of getAllRegisteredSettings())
+    if (!x.reservedForTask)
+      entries.push(
+        row(
+          'setting',
+          tr(x.titleKey),
+          '/settings?section=' +
+            x.category +
+            '&focus=' +
+            encodeURIComponent(x.domTargetId || 'setting-' + x.key.replaceAll('.', '-')),
+          x.keywords.join(' '),
+        ),
+      );
+  for (const id of systems)
+    entries.push(row('setting', tr('launcher:sys.' + id), 'sys:' + id, 'Windows · ' + id));
+  for (const a of c.custom)
+    if (a.enabled)
+      entries.push(
+        row(
+          'custom',
+          [a.icon, a.name].filter(Boolean).join(' '),
+          'user:' + a.id,
+          [a.alias, a.keywords, a.description, a.group, a.hotkey].join(' '),
+        ),
+      );
+  return entries;
+}
+interface Context {
+  q: Query;
+  c: Config;
+  signal: AbortSignal;
+  engine?: Engine;
+}
+export interface SearchProvider {
+  id: string;
+  supports: (ctx: Context) => boolean;
+  run: (ctx: Context) => Promise<Hit[]>;
+}
+const registry = new Map<string, SearchProvider>();
+export function registerProvider(provider: SearchProvider) {
+  registry.set(provider.id, provider);
+  return () => registry.delete(provider.id);
+}
+export function providers() {
+  return [...registry.values()];
+}
+registerProvider({
+  id: 'paths',
+  supports: ({ q }) => !q.scope || ['app', 'folder', 'file'].includes(q.scope),
+  run: ({ q, signal }) => match(q, signal),
+});
+registerProvider({
+  id: 'tools',
+  supports: ({ q }) => !q.scope || ['command', 'custom', 'setting'].includes(q.scope),
+  run: ({ q, c, signal }) => match(q, signal, local(c)),
+});
+registerProvider({
+  id: 'Everything',
+  supports: ({ q, c }) =>
+    c.everything > 0 &&
+    !c.incognito &&
+    (q.scope === 'file' || q.scope === 'folder') &&
+    !c.disabled.includes(q.scope) &&
+    !!q.text,
+  run: async ({ q, signal }) => match(q, signal, await catalog('everything', q.text, signal)),
+});
+const cached = new Map<string, { until: number; items: Entry[] }>();
+export function resetProviders() {
+  cached.clear();
+}
+for (const source of ['process', 'api', 'frp', 'clip'] as const) {
+  registerProvider({
+    id: source,
+    supports: ({ q, c }) =>
+      source === 'clip'
+        ? q.scope === 'clip' && c.clipboard && !c.disabled.includes('clip')
+        : (!q.scope || q.scope === source || (source === 'process' && q.scope === 'port')) &&
+          !!(q.text || q.scope || Object.keys(q.marks).length) &&
+          (!c.disabled.includes(source) || (source === 'process' && !c.disabled.includes('port'))),
+    run: async ({ q, signal }) => {
+      const cache = cached.get(source);
+      const items =
+        cache && cache.until > Date.now()
+          ? cache.items
+          : await catalog(source, source === 'clip' ? q.text : '', signal);
+      if (source !== 'clip' && items !== cache?.items)
+        cached.set(source, { until: Date.now() + (source === 'process' ? 3500 : 20000), items });
+      return match(source === 'clip' ? { ...q, text: '' } : q, signal, items);
+    },
+  });
+}
+registerProvider({
+  id: 'calc',
+  supports: ({ q, c }) =>
+    !c.disabled.includes('calc') &&
+    (q.scope === 'calc' || (!q.scope && /^[\d.(].*[+*/^-]/.test(q.text))),
+  run: async ({ q }) => {
+    const result = calculate(q.text);
+    return result ? [{ entry: row('calc', result, 'calc:' + result, q.text), score: 999 }] : [];
+  },
+});
+registerProvider({
+  id: 'web',
+  supports: ({ q, c }) =>
+    !c.disabled.includes('web') &&
+    !!q.text &&
+    (!q.scope || q.scope === 'web') &&
+    !q.ext &&
+    !q.directory &&
+    !q.category,
+  run: async ({ q, c, engine }) =>
+    (engine ? [engine] : c.engines.slice(0, q.scope ? 20 : 1)).map((e, i) => ({
+      entry: row(
+        'web',
+        e.name + ' · ' + q.text,
+        e.url.replaceAll('{q}', encodeURIComponent(q.text)),
+        new URL(e.url).hostname,
+      ),
+      score: -100 - i,
+    })),
+});
+export function groups(hits: Hit[], c: Config) {
+  const grouped = new Map<Kind, Hit[]>();
+  const seen = new Set<string>();
+  for (const h of [...hits].sort(
+    (a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name),
+  )) {
+    const e = h.entry,
+      key = e.kind === 'app' ? e.name.toLowerCase() : e.target;
+    if (seen.has(key) || c.disabled.includes(e.kind)) continue;
+    seen.add(key);
+    const group = grouped.get(e.kind) || [];
+    group.push(h);
+    grouped.set(e.kind, group);
+  }
+  const rank = ([k, v]: [Kind, Hit[]]) => v[0]!.score - 8 * c.priority.indexOf(k);
+  return [...grouped].sort((a, b) => rank(b) - rank(a));
+}

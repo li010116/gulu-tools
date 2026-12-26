@@ -61,7 +61,8 @@ fn extract_icon_data_url_uncached(exe_path: &str) -> Option<String> {
     use windows_sys::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
 
-    if !Path::new(exe_path).exists() {
+    let packaged = exe_path.starts_with("shell:AppsFolder\\");
+    if !packaged && !Path::new(exe_path).exists() {
         return None;
     }
 
@@ -110,13 +111,42 @@ fn extract_icon_data_url_uncached(exe_path: &str) -> Option<String> {
     let mut shfi: SHFILEINFOW = unsafe { std::mem::zeroed() };
     // SAFETY: NUL-terminated path and valid SHFILEINFOW size.
     let res = unsafe {
-        SHGetFileInfoW(
-            wide.as_ptr(),
+        use windows_sys::Win32::{
+            System::Com::{
+                CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED,
+            },
+            UI::Shell::{SHParseDisplayName, SHGFI_PIDL},
+        };
+        let mut item = ptr::null_mut();
+        let initialized =
+            packaged && CoInitializeEx(ptr::null(), COINIT_APARTMENTTHREADED as u32) >= 0;
+        if packaged {
+            SHParseDisplayName(
+                wide.as_ptr(),
+                ptr::null_mut(),
+                &mut item,
+                0,
+                ptr::null_mut(),
+            );
+        }
+        let result = SHGetFileInfoW(
+            if item.is_null() {
+                wide.as_ptr()
+            } else {
+                item.cast()
+            },
             0,
             &mut shfi,
             std::mem::size_of::<SHFILEINFOW>() as u32,
-            SHGFI_ICON | SHGFI_LARGEICON,
-        )
+            SHGFI_ICON | SHGFI_LARGEICON | if item.is_null() { 0 } else { SHGFI_PIDL },
+        );
+        if !item.is_null() {
+            CoTaskMemFree(item.cast())
+        }
+        if initialized {
+            CoUninitialize()
+        }
+        result
     };
     if res == 0 || shfi.hIcon.is_null() {
         return None;

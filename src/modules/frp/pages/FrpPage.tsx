@@ -25,6 +25,8 @@ const VALID_TABS = new Set<FrpTabId>(FRP_TABS);
 export function FrpPage(): ReactElement {
   const { t } = useTranslation('frp');
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedProfile = searchParams.get('profile');
+  const requestedServer = searchParams.get('server');
   const moduleSettings = useSettingsStore((s) => s.moduleSettings);
 
   const activeTab = useFrpStore((s) => s.activeTab);
@@ -50,6 +52,8 @@ export function FrpPage(): ReactElement {
     const cfg = readFrpModuleSettings(moduleSettings);
     const paramTab = searchParams.get('tab') as FrpTabId | null;
     const profileParam = searchParams.get('profile');
+    const server = searchParams.get('server');
+    if (server) useFrpStore.getState().setSelectedServerId(server);
     if (profileParam) {
       selectInstance(
         profileParam,
@@ -64,7 +68,7 @@ export function FrpPage(): ReactElement {
       setWizardOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [requestedProfile, requestedServer]);
 
   useEffect(() => {
     void refreshWorkspace();

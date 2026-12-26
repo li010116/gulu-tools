@@ -86,7 +86,7 @@
       },
       "launcherOverlay": {
         "title": "打开全局搜索浮窗",
-        "description": "桌面快速启动器浮窗（规划于 TASK-020 交付）。"
+        "description": "呼出或隐藏全局搜索浮窗"
       },
       "clipboardOverlay": {
         "title": "打开剪贴板历史浮窗",
@@ -170,7 +170,7 @@
       },
       "launcher": {
         "title": "全局搜索浮窗",
-        "description": "预留给 TASK-020 全局搜索与启动器模块。"
+        "description": "呼出或隐藏全局搜索浮窗"
       },
       "clipboard": {
         "title": "剪贴板历史浮窗",

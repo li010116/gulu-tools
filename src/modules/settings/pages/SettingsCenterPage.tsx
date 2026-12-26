@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Search, Settings } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,7 @@ import {
 } from '../sections/SystemAndAdvancedPanels';
 import { searchRegisteredSettings } from '../services/settingsSearch';
 
+const SearchSettings = lazy(() => import('@/modules/launcher/Settings'));
 export function SettingsCenterPage(): ReactElement {
   const { t } = useTranslation(['settingsCenter', 'navigation', 'common']);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,6 +88,15 @@ export function SettingsCenterPage(): ReactElement {
     return () => window.clearTimeout(timer);
   }, [highlightedId]);
 
+  useEffect(() => {
+    const id = searchParams.get('focus');
+    if (!id?.startsWith('setting-')) return;
+    const timer = setTimeout(
+      () => document.getElementById(id)?.scrollIntoView({ block: 'center' }),
+      120,
+    );
+    return () => clearTimeout(timer);
+  }, [searchParams]);
   const refreshAllSiblingStores = useCallback(async () => {
     await Promise.all([
       useSettingsStore.getState().initializeSettings(),
@@ -234,6 +245,11 @@ export function SettingsCenterPage(): ReactElement {
             ) : null}
             {activeCategory === 'notifications' ? (
               <NotificationsSettingsPanel highlightedId={highlightedId} />
+            ) : null}
+            {activeCategory === 'launcher' ? (
+              <Suspense>
+                <SearchSettings />
+              </Suspense>
             ) : null}
             {activeCategory === 'modules' ? <ModuleSettingsPanel /> : null}
             {activeCategory === 'advanced' ? (

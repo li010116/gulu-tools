@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   AlertTriangle,
   ArrowRight,
@@ -116,6 +116,7 @@ async function copyTextWithToast(text: string, successTitle: string): Promise<vo
 export function InstanceWorkspaceView(): ReactElement {
   const { t } = useTranslation(['frp', 'api', 'common']);
   const navigate = useNavigate();
+  const [targetRoute] = useSearchParams();
 
   const profiles = useFrpStore((s) => s.profiles);
   const servers = useFrpStore((s) => s.servers);
@@ -487,6 +488,7 @@ export function InstanceWorkspaceView(): ReactElement {
 
         {instanceSubTab === 'tunnels' ? (
           <InstanceTunnelsPanel
+            key={activeProfile.id + (targetRoute.get('proxy') || '')}
             profile={activeProfile}
             serverAddr={serverInfo.serverAddr}
             runtime={runtime}
@@ -564,10 +566,15 @@ function InstanceTunnelsPanel({
   const { t } = useTranslation(['frp', 'api']);
   const navigate = useNavigate();
 
-  const [search, setSearch] = useState('');
+  const [route] = useSearchParams();
+  const proxyId = route.get('proxy');
+  const [search, setSearch] = useState(
+    () => profile.proxies.find((x) => x.id === proxyId)?.name || '',
+  );
   const [typeFilter, setTypeFilter] = useState<TunnelFilterType>('all');
-  const [proxyEditorOpen, setProxyEditorOpen] = useState(false);
-  const [editingProxy, setEditingProxy] = useState<ProxyConfigDto | null>(null);
+  const requestedProxy = profile.proxies.find((x) => x.id === proxyId);
+  const [proxyEditorOpen, setProxyEditorOpen] = useState(!!requestedProxy);
+  const [editingProxy, setEditingProxy] = useState<ProxyConfigDto | null>(requestedProxy || null);
   const [visitorEditorOpen, setVisitorEditorOpen] = useState(false);
   const [editingVisitor, setEditingVisitor] = useState<VisitorConfigDto | null>(null);
   const [deleteProxyTarget, setDeleteProxyTarget] = useState<ProxyConfigDto | null>(null);

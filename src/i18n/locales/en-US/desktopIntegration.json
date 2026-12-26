@@ -86,7 +86,7 @@
       },
       "launcherOverlay": {
         "title": "Quick Search Overlay",
-        "description": "Global quick launcher overlay (scheduled for TASK-020)."
+        "description": "Show or hide the search overlay"
       },
       "clipboardOverlay": {
         "title": "Clipboard History Overlay",
@@ -170,7 +170,7 @@
       },
       "launcher": {
         "title": "Global Search Overlay",
-        "description": "Reserved for TASK-020 quick search window."
+        "description": "Show or hide the search overlay"
       },
       "clipboard": {
         "title": "Clipboard Floating Panel",

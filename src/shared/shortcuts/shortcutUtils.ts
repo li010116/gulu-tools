@@ -1,7 +1,7 @@
 export type ShortcutScope = 'global' | 'application' | 'context';
 
 export type ShortcutContextScope =
-  'global' | 'app' | 'workspace' | 'editor' | 'table' | 'clipboard' | 'capture';
+  'global' | 'app' | 'workspace' | 'editor' | 'table' | 'clipboard' | 'capture' | 'launcher';
 
 export interface ShortcutDescriptor {
   readonly id: string;
@@ -50,11 +50,10 @@ export const DEFAULT_SHORTCUT_CATALOG: readonly ShortcutDescriptor[] = [
     descriptionKey: 'desktopIntegration:shortcuts.items.launcher.description',
     scope: 'global',
     moduleId: 'launcher',
-    defaultAccelerator: 'Ctrl+Alt+Space',
-    defaultEnabled: false,
+    defaultAccelerator: 'Alt+Space',
+    defaultEnabled: true,
     editable: true,
-    implemented: false,
-    reservedForTask: 'TASK-020',
+    implemented: true,
   },
   {
     id: 'global.clipboard',
@@ -297,6 +296,26 @@ export const DEFAULT_SHORTCUT_CATALOG: readonly ShortcutDescriptor[] = [
     scope: 'context',
     contextScope: 'workspace',
     moduleId: 'api',
+    defaultAccelerator,
+    defaultEnabled: true,
+    editable: true,
+    implemented: true,
+  })),
+  ...(
+    [
+      ['actions', 'Ctrl+K'],
+      ['settings', 'Ctrl+Comma'],
+      ['op.copy', 'Ctrl+C'],
+      ['op.reveal', 'Ctrl+Enter'],
+    ] as const
+  ).map(([action, defaultAccelerator]): ShortcutDescriptor => ({
+    id: 'context.launcher.' + action,
+    commandId: 'launcher.' + action,
+    titleKey: 'launcher:' + action,
+    descriptionKey: 'navigation:descriptions.launcher',
+    scope: 'context',
+    contextScope: 'launcher',
+    moduleId: 'launcher',
     defaultAccelerator,
     defaultEnabled: true,
     editable: true,

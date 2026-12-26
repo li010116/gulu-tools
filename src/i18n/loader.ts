@@ -34,6 +34,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     frp: () => import('./locales/zh-CN/frp.json'),
     clipboard: () => import('./locales/zh-CN/clipboard.json'),
     api: () => import('./locales/zh-CN/api.json'),
+    launcher: () => import('./locales/zh-CN/launcher.json'),
   },
   'zh-TW': {
     common: () => import('./locales/zh-TW/common.json'),
@@ -50,6 +51,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     frp: () => import('./locales/zh-TW/frp.json'),
     clipboard: () => import('./locales/zh-TW/clipboard.json'),
     api: () => import('./locales/zh-TW/api.json'),
+    launcher: () => import('./locales/zh-TW/launcher.json'),
   },
   'en-US': {
     common: async () => ({ default: enUSCommon }),
@@ -66,6 +68,7 @@ const DYNAMIC_LOADERS: Record<SupportedLocale, Record<I18nNamespace, BundleLoade
     frp: () => import('./locales/en-US/frp.json'),
     clipboard: () => import('./locales/en-US/clipboard.json'),
     api: () => import('./locales/en-US/api.json'),
+    launcher: () => import('./locales/en-US/launcher.json'),
   },
 };
 

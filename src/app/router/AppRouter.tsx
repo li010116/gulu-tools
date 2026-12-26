@@ -57,6 +57,7 @@ const LazyApiDebuggerPage = lazy(async () => {
   return { default: mod.ApiDebuggerPage };
 });
 
+const Launcher = lazy(() => import('@/modules/launcher'));
 const LazyQuickPasteWindowPage = lazy(async () => {
   const mod = await import('@/modules/clipboard');
   return { default: mod.QuickPasteWindowPage };
@@ -111,6 +112,14 @@ export function AppRouter(): ReactElement {
         }
       />
 
+      <Route
+        path="/search-overlay"
+        element={
+          <Suspense fallback={<LoadingState />}>
+            <Launcher overlay />
+          </Suspense>
+        }
+      />
       {/* Main Desktop App Shell */}
       <Route element={<AppShell />}>
         <Route index element={<InitialStartRouteRedirect />} />
@@ -157,7 +166,14 @@ export function AppRouter(): ReactElement {
             </Suspense>
           }
         />
-        <Route path="launcher" element={<ModulePlaceholderPage moduleId="launcher" />} />
+        <Route
+          path="launcher"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <Launcher />
+            </Suspense>
+          }
+        />
         <Route path="capture" element={<ModulePlaceholderPage moduleId="capture" />} />
 
         {/* Application Management */}

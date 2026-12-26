@@ -73,7 +73,7 @@ impl WindowKind {
         match self {
             Self::Main => (1280, 800),
             Self::Utility => (920, 640),
-            Self::Launcher => (680, 440),
+            Self::Launcher => (820, 514),
             Self::Clipboard => (780, 490),
             Self::CaptureOverlay => (960, 640),
             Self::RecordingControl => (420, 120),
@@ -693,6 +693,9 @@ pub async fn execute_window_open(
         if request.kind == WindowKind::Clipboard {
             reposition_quick_paste_window(&app, &existing, &window_mgr);
         }
+        if request.kind == WindowKind::Launcher {
+            position_launcher(&existing, &window_mgr);
+        }
         let _ = existing.unminimize();
         let _ = existing.show();
         let _ = existing.set_focus();
@@ -771,6 +774,12 @@ pub async fn execute_window_open(
         builder = builder.max_inner_size(f64::from(max_w), f64::from(max_h));
     }
 
+    if request.kind == WindowKind::Launcher {
+        builder = builder
+            .skip_taskbar(true)
+            .always_on_top(true)
+            .visible(false);
+    }
     if request.kind == WindowKind::FloatingMonitor {
         builder = builder.skip_taskbar(true).resizable(true).shadow(false);
     } else if request.kind == WindowKind::Clipboard {
@@ -825,6 +834,10 @@ pub async fn execute_window_open(
 
     if request.kind == WindowKind::Clipboard {
         reposition_quick_paste_window(&app, &created, &window_mgr);
+    } else if request.kind == WindowKind::Launcher {
+        position_launcher(&created, &window_mgr);
+        let _ = created.show();
+        let _ = created.set_focus();
     } else if saved_bounds.is_some() {
         apply_clamped_window_bounds(&created, clamped);
     }
@@ -979,6 +992,84 @@ fn reposition_quick_paste_window(
 
     let clamped = clamp_bounds_to_monitors(raw_bounds, &monitors, min_w, min_h);
     apply_clamped_window_bounds(win, clamped);
+}
+
+fn position_launcher(win: &WebviewWindow, mgr: &WindowManagerState) {
+    let mode = crate::modules::launcher::prefs(win.app_handle());
+    let list = collect_monitor_infos(win);
+    let cursor = crate::platform::windows::clipboard::win32_io::get_cursor_physical_pos();
+    let mon = if mode["position"] == "current" {
+        list.iter().find(|m| m.is_current)
+    } else {
+        cursor.and_then(|(x, y)| {
+            list.iter().find(|m| {
+                x >= m.x && x < m.x + m.width as i32 && y >= m.y && y < m.y + m.height as i32
+            })
+        })
+    };
+    let Some(m) = mon
+        .or_else(|| list.iter().find(|m| m.is_primary))
+        .or_else(|| list.first())
+    else {
+        return;
+    };
+    let saved = mgr
+        .inner
+        .lock()
+        .ok()
+        .and_then(|g| g.placement.utility_bounds.get("launcher").copied());
+    let (w, h) = WindowKind::Launcher.default_size();
+    let mut b = saved.unwrap_or(WindowLogicalBounds {
+        x: 0,
+        y: 0,
+        width: w,
+        height: h,
+    });
+    if mode["position"] != "saved" || saved.is_none() {
+        b.x = m.work_x
+            + ((m.work_width as i32 - (b.width as f64 * m.scale_factor) as i32) / 2).max(0);
+        b.y = m.work_y
+            + ((m.work_height as i32 - (b.height as f64 * m.scale_factor) as i32) / 2).max(0);
+    }
+    let (w, h) = WindowKind::Launcher.min_size();
+    apply_clamped_window_bounds(win, clamp_bounds_to_monitors(b, &list, w, h));
+}
+
+pub fn toggle_launcher(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("launcher") {
+        if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) {
+            let _ = w.hide();
+            return;
+        }
+        if let Some(mgr) = app.try_state::<WindowManagerState>() {
+            position_launcher(&w, &mgr);
+        }
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    if let Some(main) = app.get_webview_window(MAIN_WINDOW_LABEL) {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = execute_window_open(
+                app,
+                main,
+                OpenWindowRequest {
+                    kind: WindowKind::Launcher,
+                    route: "/search-overlay".into(),
+                    label: Some("launcher".into()),
+                    title: Some("Desktop Tools".into()),
+                    width: None,
+                    height: None,
+                    always_on_top: Some(true),
+                    decorations: Some(false),
+                    native_backdrop: None,
+                },
+            )
+            .await;
+        });
+    }
 }
 
 pub fn toggle_or_open_quick_paste(app: &AppHandle) {

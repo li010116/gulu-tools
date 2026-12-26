@@ -1,3 +1,4 @@
+import type enUSLauncher from './locales/en-US/launcher.json';
 import type enUSCommon from './locales/en-US/common.json';
 import type enUSDesignSystem from './locales/en-US/designSystem.json';
 import type enUSErrors from './locales/en-US/errors.json';
@@ -39,6 +40,7 @@ export interface LocaleSnapshot {
 
 export interface I18nResourcesSchema {
   api: typeof enUSApi;
+  launcher: typeof enUSLauncher;
   readonly common: typeof enUSCommon;
   readonly navigation: typeof enUSNavigation;
   readonly settings: typeof enUSSettings;

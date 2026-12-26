@@ -1,0 +1,296 @@
+.ls,
+.ls-settings {
+  color: var(--foreground);
+  font-size: var(--dt-font-size-body);
+  --ls-pad: var(--dt-space-panel);
+  --ls-gap: var(--dt-space-inline);
+}
+.ls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ls-pad);
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+.ls-main {
+  padding: var(--dt-space-page);
+  max-width: 1280px;
+  margin: auto;
+}
+.ls-overlay {
+  height: 100dvh;
+  background: var(--background);
+}
+.ls header,
+.ls-top,
+.ls footer,
+.ls-scopes,
+.ls-hints,
+.ls-preview-top,
+.ls-settings .ls-line {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-gap);
+}
+.ls header {
+  justify-content: space-between;
+}
+.ls h1 {
+  font-size: var(--dt-font-size-heading, 1.25rem);
+  font-weight: 650;
+}
+.ls-panel {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--background);
+  overflow: hidden;
+}
+.ls-main .ls-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  min-height: 370px;
+}
+.ls-top {
+  padding: var(--ls-gap) var(--ls-pad);
+  border-bottom: 1px solid var(--border);
+}
+.ls-grip {
+  cursor: grab;
+  color: var(--muted-foreground);
+  padding-block: var(--ls-gap);
+}
+.ls .ls-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--dt-control-h-xl);
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.ls-input input {
+  font-size: 1.14em;
+}
+.ls-top:focus-within {
+  border-color: var(--primary);
+}
+.ls-input svg {
+  color: var(--primary);
+}
+.ls-scopes,
+.ls-hints {
+  padding: var(--ls-gap) var(--ls-pad);
+  font-size: var(--dt-font-size-secondary);
+  overflow: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+.ls-scopes button,
+.ls-hints button,
+.ls-scopes select {
+  cursor: pointer;
+  min-height: max(24px, var(--dt-control-h-sm));
+  padding-inline: var(--ls-gap);
+  border-radius: var(--radius-sm);
+}
+.ls-scopes button[aria-pressed='true'],
+.ls-menu button[aria-selected='true'],
+.ls-row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--primary) 11%, var(--background));
+  color: var(--primary);
+}
+.ls-scopes select,
+.ls-settings select {
+  background: var(--background);
+  color: var(--foreground);
+}
+.ls-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.ls-list {
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  scrollbar-gutter: stable;
+  padding-inline: var(--ls-gap);
+}
+.ls-group {
+  font-size: var(--dt-font-size-caption);
+  font-weight: 600;
+  padding: var(--ls-gap);
+  color: var(--muted-foreground);
+}
+.ls-row,
+.ls-menu button[role='option'] {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: start;
+  gap: var(--ls-gap);
+  padding: var(--dt-space-1) var(--ls-gap);
+  min-height: calc(var(--dt-control-h-lg) + var(--ls-pad));
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.ls-row[aria-selected='true'] {
+  box-shadow: inset 3px 0 var(--primary);
+}
+.ls-row strong {
+  font-weight: 550;
+}
+.ls-row .text-muted-foreground,
+.ls-preview p,
+.ls-help {
+  font-size: var(--dt-font-size-secondary);
+}
+.ls-symbol {
+  width: var(--dt-control-h-md);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+}
+.ls-symbol img {
+  width: 85%;
+  height: auto;
+}
+.ls kbd,
+.ls-settings kbd {
+  font-size: var(--dt-font-size-caption);
+  font-family: inherit;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+  background: var(--background);
+}
+.ls mark {
+  background: transparent;
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.ls-preview,
+.ls-menu {
+  width: 39%;
+  overflow: auto;
+  border-inline-start: 1px solid var(--border);
+  padding: var(--ls-pad);
+  overflow-wrap: anywhere;
+}
+.ls-preview-top,
+.ls-preview p,
+.ls-help,
+.ls-preview pre {
+  color: var(--muted-foreground);
+  margin-bottom: var(--ls-gap);
+}
+.ls-preview h3 {
+  font-size: 1.16em;
+  font-weight: 620;
+  margin-bottom: var(--ls-gap);
+}
+.ls-preview pre {
+  font-size: var(--dt-font-size-caption);
+  white-space: pre-wrap;
+}
+.ls-preview > img {
+  max-height: 175px;
+  margin: auto;
+  object-fit: contain;
+}
+.ls-menu button[role='option'] {
+  justify-content: space-between;
+  min-height: var(--dt-control-h-md);
+}
+.ls footer {
+  border-top: 1px solid var(--border);
+  padding: var(--ls-gap) var(--ls-pad);
+  font-size: var(--dt-font-size-secondary);
+  color: var(--muted-foreground);
+}
+.ls-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ls-gap);
+  padding: var(--ls-pad);
+  text-align: center;
+  width: 100%;
+  color: var(--muted-foreground);
+}
+.ls-alert {
+  color: var(--destructive);
+  padding-inline: var(--ls-pad);
+  font-size: var(--dt-font-size-secondary);
+}
+.ls-settings {
+  display: grid;
+  gap: var(--ls-pad);
+  min-width: 0;
+}
+.ls-settings section {
+  display: grid;
+  gap: var(--ls-gap);
+  padding-bottom: var(--ls-pad);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.ls-settings h3 {
+  font-weight: 650;
+  font-size: 1.1em;
+}
+.ls-settings .ls-line {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ls-settings label {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-gap);
+  min-height: var(--dt-control-h-md);
+  margin-inline-end: var(--ls-pad);
+}
+.ls-settings input[type='checkbox'] {
+  accent-color: var(--primary);
+}
+.ls-settings select,
+.ls-settings input[type='number'] {
+  border: 1px solid var(--border);
+  min-height: var(--dt-control-h-md);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--ls-gap);
+}
+.ls-settings input[type='number'] {
+  width: 6em;
+}
+.ls-settings small {
+  color: var(--muted-foreground);
+}
+.ls-settings .ls-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: var(--ls-gap);
+}
+.ls-settings .ls-fields input {
+  min-width: 0;
+}
+.ls button:hover:not(:disabled):not([aria-selected='true']):not([data-slot]),
+.ls-settings button:hover:not(:disabled):not([data-slot]) {
+  background: var(--muted);
+}
+@media (forced-colors: active) {
+  .ls [aria-selected='true'],
+  .ls [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
