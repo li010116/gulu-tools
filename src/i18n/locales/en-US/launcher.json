@@ -187,5 +187,16 @@
   "bindings": "Aliases and shortcuts",
   "hiddenItems": "Hidden",
   "removeMark": "Remove all marks",
-  "removeMarkTip": "Remove the favorite, pin, alias, shortcut, hidden status and usage history for {{target}}. The file will remain on disk."
+  "removeMarkTip": "Remove the favorite, pin, alias, shortcut, hidden status and usage history for {{target}}. The file will remain on disk.",
+  "badShortcut": "{{hotkey}} is invalid or reserved. Record another shortcut.",
+  "shortcutUsed": "{{owner}} already uses {{hotkey}}. Choose another shortcut.",
+  "importSummary": "Ready to import {{ready}} · Duplicates {{duplicate}} · Invalid {{invalid}}",
+  "badImport": "Choose a JSON array of 1–200 commands in a file up to 512 KiB.",
+  "importDisabled": "Import as disabled",
+  "findCommand": "Search commands, aliases, groups or targets",
+  "commandStatus": "Command status",
+  "disabled": "Disabled",
+  "enableCommand": "Enable “{{name}}”?",
+  "invalidTarget": "Check the name and target. Use an absolute local path, an HTTP(S) URL or an available built-in command.",
+  "sharedImportKey": "“{{owner}}” in this file also uses {{hotkey}}. Only one can be enabled at a time."
 }

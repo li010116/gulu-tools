@@ -11,6 +11,7 @@ import {
 } from '@/shared/ipc/launcher';
 import { SETTINGS_CATEGORIES, getAllRegisteredSettings } from '@/modules/settings';
 import { calculate } from './calculate';
+import { systems, validUrl, storedCommands, type Custom } from './custom';
 export const kinds: Kind[] = [
   'calc',
   'app',
@@ -26,23 +27,7 @@ export const kinds: Kind[] = [
   'web',
   'clip',
 ];
-export const systems =
-  'display sound bluetooth network-wifi network network-proxy powersleep startupapps appsfeatures windowsupdate defaultapps mousetouchpad easeofaccess-keyboard personalization taskmgr control'.split(
-    ' ',
-  );
-export interface Custom {
-  name: string;
-  type: 'path' | 'web' | 'command' | 'system';
-  target: string;
-  alias: string;
-  keywords: string;
-  icon: string;
-  description: string;
-  group: string;
-  hotkey: string;
-  enabled: boolean;
-  id: string;
-}
+export { systems, validUrl, type Custom } from './custom';
 export interface Engine {
   name: string;
   key: string;
@@ -93,16 +78,7 @@ export function config(x: unknown): Config {
   c.priority = [...new Set([...(Array.isArray(c.priority) ? c.priority : []), ...kinds])].filter(
     (k) => kinds.includes(k),
   );
-  c.custom = Array.isArray(c.custom)
-    ? c.custom.filter(
-        (a) =>
-          a &&
-          typeof a.target === 'string' &&
-          typeof a.name === 'string' &&
-          typeof a.id === 'string' &&
-          ['path', 'web', 'command', 'system'].includes(a.type),
-      )
-    : [];
+  c.custom = storedCommands(c.custom);
   c.engines = Array.isArray(c.engines)
     ? c.engines.filter(
         (e) =>
@@ -116,14 +92,6 @@ export function config(x: unknown): Config {
   if (typeof c.scope !== 'string' || (c.scope && !kinds.some((k) => prefix(k) === c.scope)))
     c.scope = '';
   return c;
-}
-export function validUrl(url: string) {
-  try {
-    const u = new URL(url);
-    return /^https?:$/.test(u.protocol) && !u.username && !u.password;
-  } catch {
-    return false;
-  }
 }
 export const prefixes = [
   'app:',
@@ -352,7 +320,15 @@ registerProvider({
 registerProvider({
   id: 'tools',
   supports: ({ q }) => !q.scope || ['command', 'custom', 'setting'].includes(q.scope),
-  run: ({ q, c, signal }) => match(q, signal, local(c)),
+  run: ({ q, c, signal }) => {
+    const marks = { ...q.marks };
+    for (const a of c.custom) {
+      const key = 'user:' + a.id;
+      if (a.enabled && a.alias && !marks[key]?.alias)
+        marks[key] = { ...marks[key], alias: a.alias };
+    }
+    return match({ ...q, marks }, signal, local(c));
+  },
 });
 for (const [id, kind] of [
   ['Windows Search', 'windows'],

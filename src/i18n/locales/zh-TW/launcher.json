@@ -187,5 +187,16 @@
   "bindings": "別名與快速鍵",
   "hiddenItems": "已隱藏",
   "removeMark": "移除所有標記",
-  "removeMarkTip": "移除 {{target}} 的收藏、置頂、別名、快速鍵、隱藏狀態和使用紀錄。磁碟上的檔案會保留。"
+  "removeMarkTip": "移除 {{target}} 的收藏、置頂、別名、快速鍵、隱藏狀態和使用紀錄。磁碟上的檔案會保留。",
+  "badShortcut": "快速鍵 {{hotkey}} 無效或已保留，請重新錄製。",
+  "shortcutUsed": "快速鍵 {{hotkey}} 已由「{{owner}}」使用，請更換。",
+  "importSummary": "可匯入 {{ready}} 筆 · 重複 {{duplicate}} 筆 · 無效 {{invalid}} 筆",
+  "badImport": "請選擇不超過 512 KiB、含 1 至 200 筆指令的 JSON 陣列檔案。",
+  "importDisabled": "匯入並保持停用",
+  "findCommand": "搜尋指令、別名、群組或目標",
+  "commandStatus": "指令狀態",
+  "disabled": "已停用",
+  "enableCommand": "啟用「{{name}}」？",
+  "invalidTarget": "請檢查名稱與目標。僅支援本機絕對路徑、HTTP(S) 網址及可用的內建指令。",
+  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，兩者無法同時啟用。"
 }

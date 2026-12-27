@@ -1473,6 +1473,25 @@ pub fn parse_and_validate_import_bundle(
             ),
         );
     }
+    // A whole-settings restore must not bypass the launcher's per-command review.
+    // Do this only on import, never on a normal restart or export.
+    if let Some(items) = clean_modules
+        .get_mut("launcher")
+        .and_then(|v| v.get_mut("custom"))
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        let mut changed = false;
+        for item in items
+            .iter_mut()
+            .filter_map(serde_json::Value::as_object_mut)
+        {
+            changed |= item.get("enabled").is_some_and(|v| v != false);
+            item.insert("enabled".into(), serde_json::Value::Bool(false));
+        }
+        if changed {
+            excluded_fields.push("moduleSettings.launcher.custom.enabled".into());
+        }
+    }
     migrated_settings.module_settings = clean_modules;
 
     let mut categories = Vec::new();
@@ -1764,6 +1783,33 @@ mod tests {
         assert_eq!(loaded.appearance.accent_color, "cobalt");
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn imported_launcher_commands_require_review() -> AppResult<()> {
+        let mut settings = AppSettings::default();
+        settings.module_settings.insert("launcher".into(), serde_json::json!({
+            "pinyin": true,
+            "custom":[{"id":"a","type":"web","name":"Docs","target":"https://example.org","enabled":true},
+                      {"id":"b","type":"command","name":"Monitor","target":"module.openMonitor","enabled":"true"}]
+        }));
+        let bundle = build_sanitized_export_bundle(&settings, "0.1.0", 1_700_000_000_000);
+        assert_eq!(
+            bundle.settings.module_settings["launcher"]["custom"][0]["enabled"],
+            true
+        );
+        let (imported, preview) =
+            parse_and_validate_import_bundle(&serde_json::json!(bundle).to_string())?;
+        let launcher = &imported.module_settings["launcher"];
+        assert_eq!(launcher["custom"][0]["enabled"], false);
+        assert_eq!(launcher["custom"][1]["enabled"], false);
+        assert_eq!(launcher["custom"][0]["target"], "https://example.org");
+        assert_eq!(launcher["pinyin"], true);
+        assert!(preview
+            .excluded_fields
+            .iter()
+            .any(|s| s == "moduleSettings.launcher.custom.enabled"));
+        Ok(())
     }
 
     #[test]

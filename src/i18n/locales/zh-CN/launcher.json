@@ -187,5 +187,16 @@
   "bindings": "别名与快捷键",
   "hiddenItems": "已隐藏",
   "removeMark": "移除全部标记",
-  "removeMarkTip": "移除 {{target}} 的收藏、置顶、别名、快捷键、隐藏状态和使用记录。磁盘文件将保留。"
+  "removeMarkTip": "移除 {{target}} 的收藏、置顶、别名、快捷键、隐藏状态和使用记录。磁盘文件将保留。",
+  "badShortcut": "快捷键 {{hotkey}} 无效或已保留，请重新录制。",
+  "shortcutUsed": "快捷键 {{hotkey}} 已被「{{owner}}」使用，请更换。",
+  "importSummary": "可导入 {{ready}} 条 · 重复 {{duplicate}} 条 · 无效 {{invalid}} 条",
+  "badImport": "请选择不超过 512 KiB、包含 1 至 200 条指令的 JSON 数组文件。",
+  "importDisabled": "导入并保持停用",
+  "findCommand": "搜索指令、别名、分组或目标",
+  "commandStatus": "指令状态",
+  "disabled": "已停用",
+  "enableCommand": "启用「{{name}}」？",
+  "invalidTarget": "请检查名称和目标。仅支持本地绝对路径、HTTP(S) 网址及可用的内置指令。",
+  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，两者不能同时启用。"
 }

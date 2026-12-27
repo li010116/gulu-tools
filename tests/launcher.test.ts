@@ -10,8 +10,72 @@ import {
   providers,
   validUrl,
 } from '@/modules/launcher/providers';
+import {
+  blank,
+  prepareImport,
+  checkShortcut,
+  storedCommands,
+  cleanCommand,
+} from '@/modules/launcher/custom';
 import { DEFAULT_SHORTCUT_CATALOG } from '@/shared/shortcuts';
 describe('launcher', () => {
+  it('stages valid commands with new ids and ignores duplicate or unsafe targets', () => {
+    const ids = new Set(['module.openMonitor']);
+    const file = { ...blank, id: 'old', target: 'C:\\Docs\\file.txt', name: 'Doc' };
+    const action = {
+      type: 'command',
+      target: 'module.openMonitor',
+      name: 'Monitor',
+      enabled: true,
+      id: 'reuse',
+      alias: 'mon',
+    };
+    const result = prepareImport(
+      [
+        action,
+        action,
+        { ...file, target: 'c:/docs/file.txt' },
+        null,
+        { ...file, name: 'Other', target: 'C:\\Docs\\..\\item.exe' },
+        { ...action, type: 'web', target: 'file:///C:/test' },
+        { ...action, type: 'web', target: 'https://user:pwd@example.org' },
+        { ...action, target: 'not.available' },
+        { ...action, type: 'system', target: 'display' },
+        { ...action, type: 'system', target: 'invalid' },
+      ],
+      [file],
+      ids,
+    );
+    expect(result.items).toHaveLength(2);
+    expect(result.invalid).toBe(6);
+    expect(result.duplicates).toBe(2);
+    expect(result.items[0]).toMatchObject({ enabled: false, alias: 'mon' });
+    expect(result.items[0]?.id).not.toBe('reuse');
+    expect(result.items[1]?.enabled).toBe(false);
+    expect(() => prepareImport([], [], ids)).toThrow();
+    expect(() => prepareImport(Array(201).fill(action), [], ids)).toThrow();
+    expect(storedCommands([{ ...file, enabled: 'false' }, file])).toEqual([
+      { ...file, enabled: false },
+    ]);
+  });
+  it('reports shortcut owners and allows reuse after disabling or editing the same command', () => {
+    const a = { ...blank, id: 'first', name: 'First', target: 'C:\\Docs', hotkey: 'ctrl+shift+y' };
+    const key = 'Shift+Ctrl+Y';
+    expect(checkShortcut(key, [a], {}, [])).toMatchObject({ owner: 'First' });
+    expect(checkShortcut(key, [{ ...a, enabled: false }], {}, [])).toBeUndefined();
+    expect(checkShortcut(key, [a], {}, [], { command: a.id })).toBeUndefined();
+    expect(
+      checkShortcut(key, [], { item: { alias: 'my file', hotkey: a.hotkey } }, []),
+    ).toMatchObject({ owner: 'my file' });
+    expect(
+      checkShortcut(key, [], {}, [
+        { enabled: true, accelerator: a.hotkey, descriptor: { titleKey: 'app.open' } },
+      ]),
+    ).toMatchObject({ titleKey: 'app.open' });
+    expect(cleanCommand(a, new Set())?.hotkey).toBe('Ctrl+Shift+Y');
+    for (const reserved of ['Alt+1', 'Alt+9', 'Escape', 'A'])
+      expect(checkShortcut(reserved, [], {}, [])?.key).toBe('badShortcut');
+  });
   it('keeps global and clipboard accelerators separate', () => {
     const lookup = (id: string) => DEFAULT_SHORTCUT_CATALOG.find((d) => d.id === id);
     expect(lookup('global.launcher')).toMatchObject({

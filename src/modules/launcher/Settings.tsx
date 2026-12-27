@@ -1,4 +1,4 @@
-import { HotkeyRecorder } from '@/components/shortcuts/HotkeyRecorder';
+import { CustomCommands } from './CustomCommands';
 import { catalog } from '@/shared/ipc/launcher';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,35 +10,10 @@ import { DangerDialog } from '@/components/ui/confirm-dialog';
 import { useSettingsStore, useShortcutStore, useLocaleStore } from '@/stores';
 import { formatFileSize, formatNumber } from '@/i18n/formatters';
 import { control, operation, type Status, type Kind } from '@/shared/ipc/launcher';
-import { normalizeAccelerator, validateShortcutBinding } from '@/shared/shortcuts';
-import {
-  config,
-  commands,
-  kinds,
-  systems,
-  prefix,
-  prefixes,
-  validUrl,
-  type Config,
-  type Engine,
-  type Custom,
-} from './providers';
+import { config, kinds, prefix, prefixes, validUrl, type Config, type Engine } from './providers';
 import { readMarks, saveMarks } from './history';
 import { ActivityList } from './ActivityList';
 import './launcher.css';
-const blank = {
-  name: '',
-  type: 'path' as const,
-  target: '',
-  alias: '',
-  description: '',
-  group: '',
-  keywords: '',
-  icon: '',
-  hotkey: '',
-  enabled: true,
-  id: '',
-};
 const toggle = (list: Kind[], kind: Kind) =>
   list.includes(kind) ? list.filter((k) => k !== kind) : [...list, kind];
 function ConnectionStatus({ kind }: { kind: 'windows' | 'everything' }) {
@@ -70,7 +45,6 @@ export default function SearchSettings() {
   const [remove, ask] = useState<{ title: string; run: () => void }>();
   const [engine, web] = useState<Engine>();
   const [at, setAt] = useState(-1);
-  const [action, form] = useState<Custom>();
   const [pathType, choosePath] = useState<'exclude' | 'apps' | 'roots'>('roots');
   const [excluded, setExcluded] = useState('');
   const [marks, refresh] = useState(() => readMarks(c.days));
@@ -101,8 +75,10 @@ export default function SearchSettings() {
         sync();
       }
       if (patch.days) refresh(saveMarks(patch.days));
+      return true;
     } catch {
       error('failed');
+      return false;
     }
   };
   const pick = async (key: 'roots' | 'apps' | 'exclude') => {
@@ -126,41 +102,6 @@ export default function SearchSettings() {
       {t(k)}
     </label>
   );
-  const valid = (a: Custom) => {
-    if (!a.name.trim() || !a.target || a.target.includes('\0')) return false;
-    if (
-      a.hotkey &&
-      (!validateShortcutBinding(a.hotkey, 'context').valid ||
-        Object.values(marks).some((m) => m.hotkey && m.hotkey === normalizeAccelerator(a.hotkey)) ||
-        useShortcutStore
-          .getState()
-          .getAllEffectiveBindings()
-          .some((b) => b.enabled && b.accelerator === normalizeAccelerator(a.hotkey)) ||
-        c.custom.some(
-          (x) =>
-            x.id !== a.id &&
-            x.hotkey &&
-            normalizeAccelerator(x.hotkey) === normalizeAccelerator(a.hotkey),
-        ))
-    )
-      return false;
-    return a.type === 'path'
-      ? /^[a-z]:[\\/]/i.test(a.target)
-      : a.type === 'web'
-        ? validUrl(a.target)
-        : a.type === 'command'
-          ? commands().some((x) => x.id === a.target)
-          : systems.includes(a.target);
-  };
-  const submit = (a: Custom) => {
-    if (!valid(a)) {
-      error('invalid');
-      return;
-    }
-    const x = { ...a, id: a.id || crypto.randomUUID() };
-    void save({ custom: [...c.custom.filter((o) => o.id !== x.id), x] });
-    form(undefined);
-  };
   const down = (msg: string, run: () => void) => (
     <Button size="sm" variant="ghost" onClick={() => ask({ title: msg, run })}>
       {t('remove')}
@@ -505,169 +446,7 @@ export default function SearchSettings() {
           </Button>
         )}
       </section>
-      <section>
-        <h3>{t('kind.custom')}</h3>
-        <small>
-          {t('review')} {t('shortcutTip')}
-        </small>
-        {c.custom.map((o) => (
-          <div key={o.id} className="ls-line">
-            <span className="min-w-0 flex-1 truncate" title={o.target}>
-              {o.icon} {o.name} · {o.target}
-            </span>
-            <label>
-              <input
-                type="checkbox"
-                checked={o.enabled}
-                onChange={() =>
-                  o.enabled
-                    ? void save({
-                        custom: c.custom.map((x) => (x === o ? { ...o, enabled: false } : x)),
-                      })
-                    : submit({ ...o, enabled: true })
-                }
-              />
-              {t('enabled')}
-            </label>
-            <Button size="sm" variant="outline" onClick={() => form(o)}>
-              {t('edit')}
-            </Button>
-            {down(o.name, () => void save({ custom: c.custom.filter((x) => x !== o) }))}
-          </div>
-        ))}
-        {action && (
-          <>
-            <div className="ls-fields">
-              <select
-                aria-label={t('kind.custom')}
-                value={action.type}
-                onChange={(e) =>
-                  form({ ...action, type: e.target.value as Custom['type'], target: '' })
-                }
-              >
-                {['path', 'web', 'command', 'system'].map((k) => (
-                  <option key={k} value={k}>
-                    {t(k === 'path' ? k : k === 'system' ? 'kind.setting' : 'kind.' + k)}
-                  </option>
-                ))}
-              </select>
-              {(['name', 'alias', 'description', 'keywords', 'group', 'icon'] as const).map((k) => (
-                <Input
-                  key={k}
-                  maxLength={k === 'icon' ? 4 : 150}
-                  value={action[k]}
-                  aria-label={t(k)}
-                  placeholder={t(k)}
-                  onChange={(e) => form({ ...action, [k]: e.target.value })}
-                />
-              ))}
-              <HotkeyRecorder
-                scope="context"
-                value={action.hotkey}
-                onCapture={(hotkey) => form({ ...action, hotkey })}
-                onClear={() => form({ ...action, hotkey: '' })}
-                onRecordingChange={(v) => useShortcutStore.getState().setRecording(v)}
-              />
-              {action.type === 'command' || action.type === 'system' ? (
-                <select
-                  aria-label={t('target')}
-                  value={action.target}
-                  onChange={(e) => form({ ...action, target: e.target.value })}
-                >
-                  <option value="">{t('target')}</option>
-                  {action.type === 'command'
-                    ? commands().map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {t(x.titleKey)}
-                        </option>
-                      ))
-                    : systems.map((x) => (
-                        <option key={x} value={x}>
-                          {t('sys.' + x)}
-                        </option>
-                      ))}
-                </select>
-              ) : (
-                <Input
-                  value={action.target}
-                  placeholder={t('target')}
-                  onChange={(e) => form({ ...action, target: e.target.value })}
-                />
-              )}
-            </div>
-            <div className="ls-line">
-              {action.type === 'path' &&
-                (['file', 'folder'] as const).map((k) => (
-                  <Button
-                    variant="outline"
-                    key={k}
-                    onClick={async () => {
-                      const target = await operation<string | null>(k + 'Pick', t('target'));
-                      if (target) form({ ...action, target });
-                    }}
-                  >
-                    {t('kind.' + k)}
-                  </Button>
-                ))}
-              <Button onClick={() => submit(action)}>{t('save')}</Button>
-              <Button variant="ghost" onClick={() => form(undefined)}>
-                {t('cancel')}
-              </Button>
-            </div>
-          </>
-        )}
-        <div className="ls-line">
-          <Button variant="outline" onClick={() => form(blank)}>
-            {t('add')}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(
-                new Blob([JSON.stringify(c.custom, null, 2)], { type: 'application/json' }),
-              );
-              a.download = 'launcher.json';
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-            }}
-          >
-            {t('export')}
-          </Button>
-          <label>
-            {t('import')}
-            <input
-              type="file"
-              accept=".json"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                e.target.value = '';
-                try {
-                  if (file.size > 524288) throw Error();
-                  const data = JSON.parse(await file.text());
-                  if (!Array.isArray(data) || !data.length || data.length > 200) throw Error();
-                  const items = data.map((x) => {
-                    const a = { ...blank };
-                    for (const k of Object.keys(blank))
-                      if (typeof x[k] === 'string') Object.assign(a, { [k]: x[k] });
-                    if (
-                      !['web', 'path', 'system', 'command'].includes(a.type) ||
-                      !a.name ||
-                      !a.target
-                    )
-                      throw Error();
-                    return { ...a, id: crypto.randomUUID(), enabled: false };
-                  });
-                  void save({ custom: [...c.custom, ...items] });
-                } catch {
-                  error('invalid');
-                }
-              }}
-            />
-          </label>
-        </div>
-      </section>
+      <CustomCommands items={c.custom} marks={marks} onSave={(custom) => save({ custom })} />
       <DangerDialog
         open={!!remove}
         title={t('remove')}

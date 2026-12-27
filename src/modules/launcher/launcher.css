@@ -279,6 +279,30 @@
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
+.ls-command-review {
+  display: grid;
+  gap: var(--ls-gap);
+  padding: var(--ls-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.ls-import-list {
+  max-height: calc(7 * var(--dt-control-h-lg));
+  overflow: auto;
+}
+.ls-command-row {
+  border-top: 1px solid var(--border);
+  padding-block: var(--ls-gap);
+}
+.ls-custom kbd {
+  font-size: var(--dt-font-size-caption);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding-inline: var(--ls-gap);
+}
+.ls-custom strong {
+  font-weight: 550;
+}
 .ls-activity summary {
   cursor: pointer;
   font-weight: 550;

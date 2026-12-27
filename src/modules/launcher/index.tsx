@@ -1,9 +1,6 @@
+import { checkShortcut } from './custom';
 import { HotkeyRecorder } from '@/components/shortcuts/HotkeyRecorder';
-import {
-  matchesKeyboardEvent,
-  normalizeAccelerator,
-  validateShortcutBinding,
-} from '@/shared/shortcuts';
+import { matchesKeyboardEvent } from '@/shared/shortcuts';
 import { loadI18nNamespaces, I18N_NAMESPACES } from '@/i18n';
 import {
   useLayoutEffect,
@@ -373,17 +370,20 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       return;
     }
     if (op === 'save' && hotkey !== undefined && hotkey) {
-      const normalized = normalizeAccelerator(hotkey);
-      if (
-        !validateShortcutBinding(hotkey, 'context').valid ||
-        Object.entries(marks).some(([x, v]) => x !== id && v.hotkey === normalized) ||
-        c.custom.some((a) => a.hotkey && normalizeAccelerator(a.hotkey) === normalized) ||
-        useShortcutStore
-          .getState()
-          .getAllEffectiveBindings()
-          .some((b) => b.enabled && b.accelerator === normalized)
-      ) {
-        setError(t('invalid'));
+      const conflict = checkShortcut(
+        hotkey,
+        c.custom,
+        marks,
+        useShortcutStore.getState().getAllEffectiveBindings(),
+        { mark: id },
+      );
+      if (conflict) {
+        setError(
+          t(conflict.key, {
+            owner: conflict.titleKey ? tr(conflict.titleKey) : conflict.owner,
+            hotkey,
+          }),
+        );
         return;
       }
     }
