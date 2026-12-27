@@ -58,6 +58,10 @@
   border-bottom: 1px solid var(--border);
 }
 .ls-grip {
+  display: grid;
+  place-items: center;
+  width: max(24px, var(--dt-control-h-sm));
+  min-height: max(24px, var(--dt-control-h-sm));
   cursor: grab;
   color: var(--muted-foreground);
   padding-block: var(--ls-gap);
@@ -266,6 +270,40 @@
   color: var(--destructive);
   padding-inline: var(--ls-pad);
   font-size: var(--dt-font-size-secondary);
+}
+@media (max-height: 420px) {
+  .ls-overlay .ls-top,
+  .ls-overlay .ls-scopes,
+  .ls-overlay footer {
+    padding-block: var(--dt-space-1);
+  }
+  .ls-overlay .ls-input {
+    min-height: var(--dt-control-h-md);
+  }
+  .ls-overlay .ls-empty {
+    overflow: auto;
+    align-content: safe center;
+    padding: var(--ls-gap);
+  }
+}
+@media (max-width: 680px) {
+  .ls-overlay .ls-row small,
+  .ls-overlay footer kbd {
+    display: none;
+  }
+  .ls-overlay .ls-menu {
+    width: 50%;
+  }
+  .ls-overlay .ls-preview,
+  .ls-overlay .ls-menu {
+    padding: var(--ls-gap);
+  }
+  .ls-overlay .ls-preview-top {
+    flex-wrap: wrap;
+  }
+  .ls-overlay .ls-scopes {
+    padding-inline: var(--ls-gap);
+  }
 }
 .ls-settings {
   display: grid;

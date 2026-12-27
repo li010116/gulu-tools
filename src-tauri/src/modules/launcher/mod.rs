@@ -73,6 +73,9 @@ pub async fn control(window: WebviewWindow, action: String) -> AppResult<Value> 
             window.hide().map_err(|_| AppError::internal())?
         }
         "main" => crate::core::shortcuts::wake_main_window(window.app_handle()),
+        "resetPlacement" if window.label() == "main" => window
+            .state::<crate::core::window::WindowManagerState>()
+            .reset_launcher_placement()?,
         "status" => {
             return Ok(json!(idx
                 .status

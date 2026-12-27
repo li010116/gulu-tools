@@ -19,6 +19,11 @@ import {
 } from '@/modules/launcher/custom';
 import { DEFAULT_SHORTCUT_CATALOG } from '@/shared/shortcuts';
 describe('launcher', () => {
+  it('keeps valid display choices and falls back to the cursor for unknown values', () => {
+    expect(config({ position: 'current' }).position).toBe('current');
+    expect(config({ position: 'saved' }).position).toBe('saved');
+    expect(config({ position: 'unknown' }).position).toBe('cursor');
+  });
   it('stages valid commands with new ids and ignores duplicate or unsafe targets', () => {
     const ids = new Set(['module.openMonitor']);
     const file = { ...blank, id: 'old', target: 'C:\\Docs\\file.txt', name: 'Doc' };

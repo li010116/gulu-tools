@@ -198,5 +198,9 @@
   "disabled": "Disabled",
   "enableCommand": "Enable “{{name}}”?",
   "invalidTarget": "Check the name and target. Use an absolute local path, an HTTP(S) URL or an available built-in command.",
-  "sharedImportKey": "“{{owner}}” in this file also uses {{hotkey}}. Only one can be enabled at a time."
+  "sharedImportKey": "“{{owner}}” in this file also uses {{hotkey}}. Only one can be enabled at a time.",
+  "resetPlacement": "Reset position and size",
+  "placementReset": "The launcher will open centered at its default size next time",
+  "dragWindow": "Drag the search window",
+  "placementTip": "The current display follows the foreground window. Remember position restores where you last dragged the launcher. Drag its edges to resize."
 }

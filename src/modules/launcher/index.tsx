@@ -568,7 +568,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       <div className="ls-panel">
         <div className="ls-top">
           {overlay && (
-            <span data-tauri-drag-region className="ls-grip">
+            <span data-tauri-drag-region className="ls-grip" title={t('dragWindow')}>
               <GripHorizontal size={16} className="pointer-events-none" />
             </span>
           )}

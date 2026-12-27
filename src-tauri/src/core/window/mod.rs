@@ -31,6 +31,8 @@ use crate::storage::settings::{
     load_settings, update_settings, AppLayoutPreferences, AppSettings, WindowPlacementSettings,
 };
 
+mod launcher;
+use launcher::position_launcher;
 pub const MAIN_WINDOW_LABEL: &str = "main";
 pub const CLIPBOARD_WINDOW_LABEL: &str = "clipboard";
 
@@ -65,7 +67,12 @@ impl WindowKind {
     pub const fn persists_bounds(self) -> bool {
         matches!(
             self,
-            Self::Main | Self::Utility | Self::Preview | Self::Developer | Self::FloatingMonitor
+            Self::Main
+                | Self::Utility
+                | Self::Preview
+                | Self::Developer
+                | Self::FloatingMonitor
+                | Self::Launcher
         )
     }
 
@@ -828,6 +835,20 @@ pub async fn execute_window_open(
                 emit_window_state(overlay.app_handle(), &state);
             }
         });
+    } else if request.kind == WindowKind::Launcher {
+        let overlay = created.clone();
+        install_floating_frame(&created, move |moving| {
+            if moving {
+                return;
+            }
+            let manager = overlay.state::<WindowManagerState>();
+            if let Some(dto) = manager.build_state_dto(&overlay) {
+                if !dto.minimized && !dto.maximized {
+                    manager.record_window_bounds(overlay.label(), dto.bounds, false);
+                    emit_window_state(overlay.app_handle(), &dto);
+                }
+            }
+        });
     } else if request.kind == WindowKind::Clipboard {
         install_floating_frame(&created, |_| {});
     }
@@ -992,47 +1013,6 @@ fn reposition_quick_paste_window(
 
     let clamped = clamp_bounds_to_monitors(raw_bounds, &monitors, min_w, min_h);
     apply_clamped_window_bounds(win, clamped);
-}
-
-fn position_launcher(win: &WebviewWindow, mgr: &WindowManagerState) {
-    let mode = crate::modules::launcher::prefs(win.app_handle());
-    let list = collect_monitor_infos(win);
-    let cursor = crate::platform::windows::clipboard::win32_io::get_cursor_physical_pos();
-    let mon = if mode["position"] == "current" {
-        list.iter().find(|m| m.is_current)
-    } else {
-        cursor.and_then(|(x, y)| {
-            list.iter().find(|m| {
-                x >= m.x && x < m.x + m.width as i32 && y >= m.y && y < m.y + m.height as i32
-            })
-        })
-    };
-    let Some(m) = mon
-        .or_else(|| list.iter().find(|m| m.is_primary))
-        .or_else(|| list.first())
-    else {
-        return;
-    };
-    let saved = mgr
-        .inner
-        .lock()
-        .ok()
-        .and_then(|g| g.placement.utility_bounds.get("launcher").copied());
-    let (w, h) = WindowKind::Launcher.default_size();
-    let mut b = saved.unwrap_or(WindowLogicalBounds {
-        x: 0,
-        y: 0,
-        width: w,
-        height: h,
-    });
-    if mode["position"] != "saved" || saved.is_none() {
-        b.x = m.work_x
-            + ((m.work_width as i32 - (b.width as f64 * m.scale_factor) as i32) / 2).max(0);
-        b.y = m.work_y
-            + ((m.work_height as i32 - (b.height as f64 * m.scale_factor) as i32) / 2).max(0);
-    }
-    let (w, h) = WindowKind::Launcher.min_size();
-    apply_clamped_window_bounds(win, clamp_bounds_to_monitors(b, &list, w, h));
 }
 
 pub fn toggle_launcher(app: &AppHandle) {

@@ -198,5 +198,9 @@
   "disabled": "已停用",
   "enableCommand": "启用「{{name}}」？",
   "invalidTarget": "请检查名称和目标。仅支持本地绝对路径、HTTP(S) 网址及可用的内置指令。",
-  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，两者不能同时启用。"
+  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，两者不能同时启用。",
+  "resetPlacement": "重置位置和大小",
+  "placementReset": "下次呼出时将使用默认大小并居中显示",
+  "dragWindow": "拖动搜索浮窗",
+  "placementTip": "“当前屏幕”跟随前台窗口。“记忆位置”恢复最后一次手动拖动的位置。拖动浮窗边缘可调整大小。"
 }

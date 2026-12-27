@@ -72,6 +72,7 @@ export const defaults = {
 export type Config = typeof defaults;
 export function config(x: unknown): Config {
   const c = { ...defaults, ...(x as Partial<Config>) };
+  if (c.position !== 'saved' && c.position !== 'current') c.position = 'cursor';
   if (c.defaultAction !== 'reveal') c.defaultAction = 'open';
   for (const key of ['roots', 'apps', 'exclude', 'disabled', 'skip'] as const)
     if (!Array.isArray(c[key]) || c[key].some((s) => typeof s !== 'string')) c[key] = [];

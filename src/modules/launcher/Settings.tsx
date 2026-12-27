@@ -2,7 +2,8 @@ import { CustomCommands } from './CustomCommands';
 import { catalog } from '@/shared/ipc/launcher';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUp, ArrowDown, Plus } from 'lucide-react';
+import { toastManager } from '@/components/ui/toast';
+import { ArrowUp, ArrowDown, Plus, RotateCcw, PanelTopOpen } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -121,7 +122,7 @@ export default function SearchSettings() {
             {t('hotkey')} <kbd>{hot?.accelerator || '—'}</kbd>
           </Button>
           {hot?.enabled && !hot.registered && <span className="ls-alert">{t('conflict')}</span>}
-          {(['position', 'scope', 'defaultAction'] as const).map((k) => (
+          {(['scope', 'defaultAction'] as const).map((k) => (
             <label key={k}>
               {t(k)}
               <select value={c[k]} onChange={(e) => void save({ [k]: e.target.value })}>
@@ -135,13 +136,11 @@ export default function SearchSettings() {
                     ))}
                   </>
                 ) : (
-                  (k === 'position' ? ['cursor', 'saved', 'current'] : ['open', 'reveal']).map(
-                    (x) => (
-                      <option key={x} value={x}>
-                        {t(k === 'position' ? x : 'op.' + x)}
-                      </option>
-                    ),
-                  )
+                  ['open', 'reveal'].map((x) => (
+                    <option key={x} value={x}>
+                      {t('op.' + x)}
+                    </option>
+                  ))
                 )}
               </select>
             </label>
@@ -152,6 +151,39 @@ export default function SearchSettings() {
           {flag('recent')}
           {flag('favorites')}
         </div>
+        <div className="ls-line ls-placement">
+          <label>
+            {t('position')}
+            <select value={c.position} onChange={(e) => void save({ position: e.target.value })}>
+              {['cursor', 'current', 'saved'].map((key) => (
+                <option key={key} value={key}>
+                  {t(key)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void control('toggle').catch(() => error('failed'))}
+          >
+            <PanelTopOpen />
+            {t('popup')}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              void control('resetPlacement')
+                .then(() => toastManager.add({ title: t('placementReset'), type: 'success' }))
+                .catch(() => error('failed'))
+            }
+          >
+            <RotateCcw />
+            {t('resetPlacement')}
+          </Button>
+        </div>
+        <small>{t('placementTip')}</small>
       </section>
       <section>
         <h3>{t('index')}</h3>

@@ -198,5 +198,9 @@
   "disabled": "已停用",
   "enableCommand": "啟用「{{name}}」？",
   "invalidTarget": "請檢查名稱與目標。僅支援本機絕對路徑、HTTP(S) 網址及可用的內建指令。",
-  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，兩者無法同時啟用。"
+  "sharedImportKey": "同批指令「{{owner}}」也使用 {{hotkey}}，兩者無法同時啟用。",
+  "resetPlacement": "重設位置和大小",
+  "placementReset": "下次開啟時將以預設大小置中顯示",
+  "dragWindow": "拖曳搜尋浮窗",
+  "placementTip": "「目前螢幕」會跟隨前景視窗。「記住位置」會還原上次手動拖曳的位置。拖曳浮窗邊緣可調整大小。"
 }

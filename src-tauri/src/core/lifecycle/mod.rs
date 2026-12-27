@@ -382,6 +382,11 @@ pub fn run() {
                     }
                 }
                 WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                    // The launcher commits only completed user moves/resizes via
+                    // WM_EXITSIZEMOVE. Automatic centering must not replace the saved position.
+                    if label == "launcher" {
+                        return;
+                    }
                     if let Some(web_win) = app_handle.get_webview_window(&label) {
                         let is_minimized = web_win.is_minimized().unwrap_or(false);
                         let is_maximized = web_win.is_maximized().unwrap_or(false);

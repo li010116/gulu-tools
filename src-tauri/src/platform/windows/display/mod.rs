@@ -28,6 +28,32 @@ pub struct WindowLogicalBounds {
     pub height: u32,
 }
 
+/// The launcher may be hidden on a different screen. Use the display of the
+/// window the user was working in, without inspecting its title or contents.
+pub fn foreground_monitor_origin() -> Option<(i32, i32)> {
+    use windows_sys::Win32::{
+        Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONULL},
+        UI::WindowsAndMessaging::GetForegroundWindow,
+    };
+    // SAFETY: only borrowed Win32 handles are queried. The active window may
+    // disappear between calls, in which case the OS reports no monitor.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let display = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if display.is_null() || GetMonitorInfoW(display, &mut info) == 0 {
+            return None;
+        }
+        Some((info.rcMonitor.left, info.rcMonitor.top))
+    }
+}
+
 pub fn collect_monitor_infos(window: &WebviewWindow) -> Vec<MonitorInfoDto> {
     let primary_pos = window
         .primary_monitor()
@@ -97,7 +123,10 @@ pub fn clamp_bounds_to_monitors(
     let safe_min_w = min_logical_width.max(1);
     let safe_min_h = min_logical_height.max(1);
 
-    let Some(target_monitor) = select_target_monitor(requested, monitors) else {
+    let Some(target_monitor) = intersecting_monitor(requested, monitors)
+        .or_else(|| monitors.iter().find(|m| m.is_primary))
+        .or_else(|| monitors.first())
+    else {
         return WindowLogicalBounds {
             x: requested.x.max(0),
             y: requested.y.max(0),
@@ -144,7 +173,7 @@ pub fn clamp_bounds_to_monitors(
     }
 }
 
-fn select_target_monitor(
+pub(crate) fn intersecting_monitor(
     requested: WindowLogicalBounds,
     monitors: &[MonitorInfoDto],
 ) -> Option<&MonitorInfoDto> {
@@ -174,8 +203,8 @@ fn select_target_monitor(
             .saturating_add(req_h)
             .min(monitor.work_y.saturating_add(monitor.work_height as i32));
 
-        let iw = i64::from((ix2 - ix1).max(0));
-        let ih = i64::from((iy2 - iy1).max(0));
+        let iw = i64::from(ix2.saturating_sub(ix1).max(0));
+        let ih = i64::from(iy2.saturating_sub(iy1).max(0));
         let area = iw * ih;
 
         if area > 0 {
@@ -190,8 +219,6 @@ fn select_target_monitor(
     }
 
     best.map(|(m, _)| m)
-        .or_else(|| monitors.iter().find(|m| m.is_primary))
-        .or_else(|| monitors.first())
 }
 
 #[cfg(test)]

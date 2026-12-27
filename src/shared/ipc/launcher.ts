@@ -72,8 +72,9 @@ export interface Query {
   marks: Marks;
   limit: number;
 }
-export const control = (action: 'main' | 'hide' | 'toggle' | 'clear' | 'refresh' | 'status') =>
-  invokeIpc<Status, { action: string }>('control', { action });
+export const control = (
+  action: 'main' | 'hide' | 'toggle' | 'clear' | 'refresh' | 'status' | 'resetPlacement',
+) => invokeIpc<Status, { action: string }>('control', { action });
 export const openLauncher = async () => {
   await control('toggle');
 };
