@@ -40,6 +40,22 @@ const blank = {
 };
 const toggle = (list: Kind[], kind: Kind) =>
   list.includes(kind) ? list.filter((k) => k !== kind) : [...list, kind];
+function ConnectionStatus({ kind }: { kind: 'windows' | 'everything' }) {
+  const { t } = useTranslation('launcher');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  useEffect(() => {
+    const controller = new AbortController();
+    void catalog(kind, '', controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) setStatus('ready');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus('unavailable');
+      });
+    return () => controller.abort();
+  }, [kind]);
+  return t(status);
+}
 export default function SearchSettings() {
   const { t: translate } = useTranslation('launcher');
   const t = translate as unknown as (key: string, opts?: Record<string, unknown>) => string;
@@ -49,17 +65,6 @@ export default function SearchSettings() {
   const hot = useShortcutStore((s) => s.globalStatuses['global.launcher']);
   const navigate = useNavigate();
   const [problem, error] = useState('');
-  const [connected, setConnected] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    if (c.everything)
-      void catalog('everything', '', controller.signal)
-        .then(() => setConnected(true))
-        .catch(() => {
-          if (!controller.signal.aborted) setConnected(false);
-        });
-    return () => controller.abort();
-  }, [c.everything]);
   const [status, setStatus] = useState<Status>();
   const [remove, ask] = useState<{ title: string; run: () => void }>();
   const [engine, web] = useState<Engine>();
@@ -96,7 +101,15 @@ export default function SearchSettings() {
       void save({ [key]: [...c[key], path] }, 'refresh');
   };
   const flag = (
-    k: 'pinyin' | 'fuzzy' | 'preview' | 'clipboard' | 'recent' | 'favorites' | 'incognito',
+    k:
+      | 'windowsSearch'
+      | 'pinyin'
+      | 'fuzzy'
+      | 'preview'
+      | 'clipboard'
+      | 'recent'
+      | 'favorites'
+      | 'incognito',
   ) => (
     <label key={k} id={'setting-launcher-' + k}>
       <input type="checkbox" checked={c[k]} onChange={() => void save({ [k]: !c[k] })} />
@@ -193,6 +206,15 @@ export default function SearchSettings() {
         <h3>{t('index')}</h3>
         <small>{t('indexTip')}</small>
         <div className="ls-line">
+          {flag('windowsSearch')}
+          {c.windowsSearch && (
+            <small role="status">
+              {c.incognito ? t('privatePaused') : <ConnectionStatus kind="windows" />}
+            </small>
+          )}
+        </div>
+        <small>{t('windowsTip')}</small>
+        <div className="ls-line">
           <label>
             Everything HTTP · 127.0.0.1
             <input
@@ -205,7 +227,15 @@ export default function SearchSettings() {
               }
             />
           </label>
-          {c.everything > 0 && <small>{t(connected ? 'ready' : 'unavailable')}</small>}
+          {c.everything > 0 && (
+            <small role="status">
+              {c.incognito ? (
+                t('privatePaused')
+              ) : (
+                <ConnectionStatus key={c.everything} kind="everything" />
+              )}
+            </small>
+          )}
         </div>
         <small>{t('everythingTip')}</small>
         <div className="ls-line">

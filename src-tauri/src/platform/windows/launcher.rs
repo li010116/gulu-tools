@@ -2,6 +2,12 @@ use crate::core::error::{AppError, AppResult, ErrorCode};
 use std::path::{Path, PathBuf};
 use windows::Win32::{System::Com::*, UI::Shell::*};
 
+pub fn local_drive(letter: u8) -> bool {
+    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+    let root = [letter as u16, b':' as u16, b'\\' as u16, 0];
+    // Removable, fixed, optical and RAM disks only.
+    matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3 | 5 | 6)
+}
 pub fn roots() -> Vec<(PathBuf, bool)> {
     let mut paths = Vec::new();
     // Known folders follow redirected profiles, including OneDrive Desktop.
@@ -22,6 +28,8 @@ pub fn roots() -> Vec<(PathBuf, bool)> {
     }
     paths
 }
+mod search;
+pub use search::search_files;
 struct Apartment;
 impl Drop for Apartment {
     fn drop(&mut self) {

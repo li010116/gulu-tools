@@ -18,7 +18,7 @@ pub struct Status {
 }
 #[derive(Default)]
 pub struct Index {
-    pub external: Mutex<std::collections::VecDeque<String>>,
+    pub external: Mutex<std::collections::VecDeque<(String, external::Source)>>,
     pub entries: RwLock<BTreeMap<String, Node>>,
     pub status: Mutex<Status>,
     pub latest: [AtomicU64; 2],
@@ -101,6 +101,25 @@ pub fn local(s: &str) -> bool {
         && !Path::new(s)
             .components()
             .any(|c| c == std::path::Component::ParentDir)
+}
+pub fn exclusions(cfg: &Value) -> Vec<String> {
+    if cfg["exclude"].is_array() {
+        strings(cfg, "exclude").map(str::to_lowercase).collect()
+    } else {
+        [
+            "node_modules",
+            ".git",
+            "target",
+            "dist",
+            "build",
+            ".cache",
+            "temp",
+            "tmp",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect()
+    }
 }
 pub fn excluded(p: &Path, ex: &[String]) -> bool {
     ex.iter().any(|s| {
@@ -288,25 +307,7 @@ pub fn worker(
     while let Ok(mut job) = rx.recv() {
         let cfg = prefs(&app);
         let roots = roots(&cfg);
-        let exclude = if cfg["exclude"].is_array() {
-            strings(&cfg, "exclude")
-                .map(str::to_lowercase)
-                .collect::<Vec<_>>()
-        } else {
-            vec![
-                "node_modules",
-                ".git",
-                "target",
-                "dist",
-                "build",
-                ".cache",
-                "temp",
-                "tmp",
-            ]
-            .into_iter()
-            .map(String::from)
-            .collect()
-        };
+        let exclude = exclusions(&cfg);
         let key = serde_json::to_string(&(&roots, &exclude)).unwrap_or_default();
         if first {
             first = false;

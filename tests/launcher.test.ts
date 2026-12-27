@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from '@/modules/launcher/calculate';
 import { clean } from '@/modules/launcher/history';
-import { parse, config, groups, providers, validUrl } from '@/modules/launcher/providers';
+import {
+  changeFileFilter,
+  changeScope,
+  parse,
+  config,
+  groups,
+  providers,
+  validUrl,
+} from '@/modules/launcher/providers';
 import { DEFAULT_SHORTCUT_CATALOG } from '@/shared/shortcuts';
 describe('launcher', () => {
   it('keeps global and clipboard accelerators separate', () => {
@@ -46,6 +54,52 @@ describe('launcher', () => {
     expect(allowed('file:note', {})).not.toContain('Everything');
     expect(allowed('file:note', { everything: 8080, incognito: true })).not.toContain('Everything');
     expect(allowed('file:note', { everything: 8080 })).toContain('Everything');
+    const win = { windowsSearch: true };
+    expect(allowed('note', win)).not.toContain('Windows Search');
+    expect(allowed('file:note', {})).not.toContain('Windows Search');
+    expect(allowed('folder:note', win)).toContain('Windows Search');
+    expect(allowed('file:note', { ...win, incognito: true })).not.toContain('Windows Search');
+    expect(allowed('ext:pdf', win)).toContain('Windows Search');
+    expect(allowed('ext:pdf', { ...win, disabled: ['file'] })).not.toContain('Windows Search');
+    expect(allowed('file:note', win)).toContain('Windows Search');
+    expect(allowed('file:', win)).not.toContain('Windows Search');
+    expect(allowed('note size>1MiB', win)).not.toContain('web');
+  });
+  it('keeps quoted names and paths while editing file filters and changing category', () => {
+    const raw = 'file:"report 1.pdf" in:"C:\\My Files" type:image ext:pdf';
+    const doc = changeFileFilter(raw, 'type:', 'doc');
+    expect(doc).not.toContain('type:image');
+    const all = changeScope(doc, 'file:', '');
+    expect(parse(all, config({}), {}, 1).q).toMatchObject({
+      text: 'report 1.pdf',
+      category: 'doc',
+      ext: '.pdf',
+      directory: 'c:\\my files',
+      exact: true,
+    });
+    expect(changeScope(all, '', 'file')).toEqual(doc);
+    expect(changeFileFilter(doc, 'clear')).toBe('file:"report 1.pdf"');
+    expect(changeFileFilter('file:size>1MiB type:doc', 'size>', '10MiB')).toEqual(
+      'file:type:doc size>10MiB',
+    );
+  });
+  it('merges Windows file paths case-insensitively, preferring local matches on ties', () => {
+    const entry = {
+      kind: 'file' as const,
+      target: 'C:\\Work\\Notes.txt',
+      name: 'Notes.txt',
+      detail: '',
+    };
+    const external = { ...entry, detail: 'Windows Search', target: entry.target.toLowerCase() };
+    expect(
+      groups(
+        [
+          { entry: external, score: 50 },
+          { entry, score: 50 },
+        ],
+        config({}),
+      ),
+    ).toEqual([['file', [{ entry, score: 50 }]]]);
   });
   it('builds encoded web targets locally without opening them', async () => {
     const c = config({});

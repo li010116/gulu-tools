@@ -19,9 +19,10 @@ import {
   Pin,
   CornerDownLeft,
 } from 'lucide-react';
-import { operation, type Entry, type Kind, type Marks, type Preview } from '@/shared/ipc/launcher';
+import { operation, type Entry, type Marks, type Preview } from '@/shared/ipc/launcher';
 import { formatFileSize, formatDateTime, formatNumber } from '@/i18n/formatters';
 import { useLocaleStore } from '@/stores';
+import { fileSource } from './providers';
 import { disk } from './action';
 import type { CodeEditorLanguage } from '@/components/editors';
 const Editor = lazy(() => import('@/components/editors').then((m) => ({ default: m.CodeEditor })));
@@ -89,7 +90,6 @@ export function Results({
   pick,
   run,
   marks,
-  more,
   query,
 }: {
   rows: Entry[];
@@ -97,7 +97,6 @@ export function Results({
   pick: (e: Entry) => void;
   run: (e: Entry) => void;
   marks: Marks;
-  more: (kind: Kind) => void;
   query: string;
 }) {
   const { t: translate } = useTranslation('launcher');
@@ -132,8 +131,7 @@ export function Results({
           (v) => {
             const e = rows[v.index]!,
               is = e === active,
-              mark = marks[e.target],
-              extra = e.target.startsWith('more:');
+              mark = marks[e.target];
             return (
               <div
                 key={e.target}
@@ -155,7 +153,7 @@ export function Results({
                   onMouseMove={() => {
                     if (!is) pick(e);
                   }}
-                  onClick={() => (extra ? more(e.kind) : run(e))}
+                  onClick={() => run(e)}
                 >
                   <SymbolIcon entry={e} />
                   <span className="min-w-0 flex-1">
@@ -171,6 +169,9 @@ export function Results({
                             t('kind.' + e.kind)}
                     </span>
                   </span>
+                  {fileSource(e) && (
+                    <small className="text-muted-foreground">{fileSource(e)}</small>
+                  )}
                   {mark?.hotkey && <kbd>{mark.hotkey}</kbd>}
                   {mark?.pin && <Pin size={14} />}
                   {mark?.fav && <Star size={14} fill="currentColor" />}
@@ -230,9 +231,10 @@ export function Details({ e }: { e: Entry }) {
       <div className="ls-preview-top">
         <SymbolIcon entry={e} />
         <span>{t('kind.' + e.kind)}</span>
+        {fileSource(e) && <small>{fileSource(e)}</small>}
       </div>
       <h3>{e.name}</h3>
-      <p>
+      <p className={disk(e) ? 'ls-preview-path' : undefined} title={disk(e) ? e.target : undefined}>
         {disk(e)
           ? e.target
           : e.kind === 'app'
@@ -245,25 +247,17 @@ export function Details({ e }: { e: Entry }) {
       {data && (
         <>
           {data.image && <img alt={e.name} src={data.image} />}
-          <p>
-            {e.kind !== 'folder' &&
-              [ext.toUpperCase(), data.dimensions, formatFileSize(data.size, locale)]
+          {e.kind !== 'folder' && (
+            <p>
+              {[
+                ext.toUpperCase(),
+                data.dimensions,
+                formatFileSize(data.size, locale),
+                data.text && 'UTF-8',
+                data.text && t('lines', { n: formatNumber(data.text.split('\n').length, locale) }),
+              ]
                 .filter(Boolean)
                 .join(' · ')}
-          </p>
-          {data.modified && (
-            <p>
-              {t('modified')} {formatDateTime(data.modified, locale)}
-            </p>
-          )}
-          {data.created && (
-            <p>
-              {t('created')} {formatDateTime(data.created, locale)}
-            </p>
-          )}
-          {data.text && e.kind !== 'folder' && (
-            <p>
-              UTF-8 · {t('lines', { n: formatNumber(data.text.split('\n').length, locale) })}
               {data.truncated ? ' …' : ''}
             </p>
           )}
@@ -275,6 +269,18 @@ export function Details({ e }: { e: Entry }) {
             ) : (
               <pre>{data.text}</pre>
             ))}
+          <div className="ls-timestamps">
+            {data.modified && (
+              <div>
+                {t('modified')} {formatDateTime(data.modified, locale)}
+              </div>
+            )}
+            {data.created && (
+              <div>
+                {t('created')} {formatDateTime(data.created, locale)}
+              </div>
+            )}
+          </div>
         </>
       )}
     </aside>

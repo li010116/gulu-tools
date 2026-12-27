@@ -140,13 +140,7 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
         .map_err(|_| AppError::internal())?
         .get(&target.to_lowercase())
         .is_some_and(|n| n.entry.target == target);
-    let external = cfg["everything"].as_u64().is_some_and(|v| v > 0)
-        && w.state::<Index>()
-            .external
-            .lock()
-            .map_err(|_| AppError::internal())?
-            .iter()
-            .any(|p| p == target);
+    let external = external::allowed(w, &cfg, target)?;
     if !known
         && !external
         && !cfg["custom"]

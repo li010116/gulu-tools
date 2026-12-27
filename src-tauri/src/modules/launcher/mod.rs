@@ -1,5 +1,6 @@
 mod actions;
 mod everything;
+mod external;
 mod index;
 mod rank;
 use crate::core::{
@@ -236,8 +237,8 @@ pub async fn catalog(window: WebviewWindow, kind: String, q: String) -> AppResul
     if q.len() > 1024 {
         return Err(invalid());
     }
-    if kind == "everything" {
-        return everything::query(&window, &q).await;
+    if matches!(kind.as_str(), "everything" | "windows") {
+        return external::query(window, &kind, q).await;
     }
     tauri::async_runtime::spawn_blocking(move || records(&window, &kind, &q))
         .await

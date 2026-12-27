@@ -30,7 +30,8 @@ import { SearchInput } from '@/components/ui/input-extras';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DangerDialog } from '@/components/ui/confirm-dialog';
-import { useSettingsStore, useShortcutStore } from '@/stores';
+import { formatFileSize } from '@/i18n/formatters';
+import { useLocaleStore, useSettingsStore, useShortcutStore } from '@/stores';
 import { isTauriRuntime } from '@/shared/ipc';
 import {
   control,
@@ -41,17 +42,32 @@ import {
   type Status,
 } from '@/shared/ipc/launcher';
 import { translateDynamicKey as tr } from '@/i18n';
-import { config, groups, parse, prefix, prefixes, providers, resetProviders } from './providers';
+import {
+  changeScope,
+  changeFileFilter,
+  config,
+  groups,
+  parse,
+  prefix,
+  prefixes,
+  providers,
+  resetProviders,
+} from './providers';
 import { readMarks, saveMarks, record } from './history';
 import { disk, execute, main } from './action';
 import { Details, Results } from './Results';
 import './launcher.css';
 
+const presets = [1, 10, 100, 1024].map((n) => ({
+  bytes: n * 1048576,
+  term: n === 1024 ? '1GiB' : n + 'MiB',
+}));
 let requestId = Date.now() * 1000;
 const focus = () => document.querySelector<HTMLInputElement>('#ls-query')?.focus();
 export default function Launcher({ overlay = false }: { overlay?: boolean }) {
   const { t: translate, i18n } = useTranslation('launcher');
   const t = translate as unknown as (key: string, opts?: Record<string, unknown>) => string;
+  const locale = useLocaleStore((s) => s.formattingLocale);
   const raw = useSettingsStore((s) => s.moduleSettings.launcher);
   const c = useMemo(() => config(raw), [raw]);
   const hot = useShortcutStore((s) => s.globalStatuses['global.launcher']);
@@ -224,8 +240,8 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       abort.abort();
     };
   }, [parsed, c, visible, ready, query, status?.revision, i18n.language]);
+  const sorted = useMemo(() => groups(hits, c), [hits, c]);
   const rows = useMemo((): Entry[] => {
-    const sorted = groups(hits, c);
     if (!query.trim()) {
       const entries = sorted.flatMap(([, list]) => list.map((h) => h.entry));
       const pinned: Entry[] = [],
@@ -259,16 +275,23 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
     return sorted.flatMap(([kind, list]) => {
       const limit = c.limits?.[kind] || c.limit;
       const values = list.map((h) => h.entry);
-      if (values.length <= limit || more.includes(kind)) return values;
+      // A late provider can move the active result below the collapsed group.
+      if (
+        values.length <= limit ||
+        more.includes(kind) ||
+        values.findIndex((e) => e.target === selected) >= limit
+      )
+        return values;
       return [
         ...values.slice(0, limit),
         { kind, name: t('more'), target: 'more:' + kind, detail: '' },
       ];
     });
-  }, [hits, more, c, t, query, marks]);
+  }, [sorted, more, c, t, query, marks, selected]);
   const picked = rows.find((e) => e.target === selected);
   const current = selected ? picked : rows[0];
 
+  const isMore = current?.target.startsWith('more:');
   const mark = current ? marks[current.target] : undefined;
   const actions = current
     ? [
@@ -312,8 +335,11 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
     )
       return;
     if (e.target.startsWith('more:')) {
+      const batch = sorted.find(([k]) => k === e.kind)?.[1];
+      const next = batch?.[c.limits?.[e.kind] || c.limit];
       expand((old) => [...old, e.kind]);
-      select('');
+      select(next?.entry.target || '');
+      focus();
       return;
     }
     const id = e.target,
@@ -386,7 +412,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
     }
   };
   const openMenu = () => {
-    if (!current) return;
+    if (!current || isMore) return;
     show(true);
     filter('');
     move(0);
@@ -464,20 +490,23 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
     else if (hit('op.reveal') && current && disk(current)) void run(current, 'reveal');
     else if (k === 'enter' && !ev.ctrlKey && !ev.altKey && !ev.shiftKey) void run(current);
     else if (ev.altKey && /^[1-9]$/.test(k)) void run(rows[Number(k) - 1]);
-    else if ((k === 'arrowdown' || k === 'arrowup') && rows.length)
-      select(
-        rows[
-          (rows.findIndex((x) => x === current) + (k === 'arrowdown' ? 1 : -1) + rows.length) %
-            rows.length
-        ]!.target,
-      );
-    else return;
+    else if ((k === 'arrowdown' || k === 'arrowup') && rows.length) {
+      const down = k === 'arrowdown';
+      const start = current ? rows.indexOf(current) : down ? -1 : 0;
+      select(rows[(start + (down ? 1 : -1) + rows.length) % rows.length]!.target);
+    } else return;
     ev.preventDefault();
     ev.stopPropagation();
   };
   useEffect(() => {
     document.querySelector('.ls-menu [aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
+  const fileQuery = parsed.q;
+  const minSize = presets.find((x) => x.bytes + 1 === fileQuery.min);
+  const setFilter = (op: Parameters<typeof changeFileFilter>[1], arg?: string) => {
+    change(changeFileFilter(value, op, arg));
+    if (op !== 'after:') focus();
+  };
   const hints = prefixes.filter((p) => value && p.startsWith(value.toLowerCase()) && p !== value);
   const showError =
     error ||
@@ -570,7 +599,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
               key={k}
               aria-pressed={parsed.q.scope === k}
               onClick={() => {
-                change((k ? prefix(k) : '') + parsed.q.text);
+                change(changeScope(value, parsed.p, k));
                 focus();
               }}
             >
@@ -581,7 +610,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             aria-label={t('categories')}
             value={parsed.q.scope}
             onChange={(ev) => {
-              change((ev.target.value ? prefix(ev.target.value as Kind) : '') + parsed.q.text);
+              change(changeScope(value, parsed.p, ev.target.value as Kind));
               focus();
             }}
           >
@@ -596,6 +625,68 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
           </select>
           {busy && <span role="status">{t('loading')}</span>}
         </div>
+        {(fileQuery.scope === 'file' ||
+          (!fileQuery.scope &&
+            !!(
+              fileQuery.ext ||
+              fileQuery.category ||
+              fileQuery.min ||
+              fileQuery.max ||
+              fileQuery.after ||
+              fileQuery.before ||
+              fileQuery.directory
+            ))) && (
+          <div className="ls-scopes ls-filters" role="group" aria-label={t('filterLabel')}>
+            <select
+              aria-label={t('anyType')}
+              value={fileQuery.category}
+              onChange={(e) => setFilter('type:', e.target.value)}
+            >
+              <option value="">{t('anyType')}</option>
+              {['doc', 'image', 'video', 'audio', 'archive', 'exe', 'code', 'config', 'other'].map(
+                (x) => (
+                  <option value={x} key={x}>
+                    {t('types.' + x)}
+                  </option>
+                ),
+              )}
+            </select>
+            <select
+              aria-label={t('anySize')}
+              value={minSize?.term ?? (fileQuery.min ? 'custom' : '')}
+              onChange={(e) => setFilter('size>', e.target.value)}
+            >
+              <option value="">{t('anySize')}</option>
+              {presets.map(({ bytes, term }) => (
+                <option key={term} value={term}>
+                  {t('larger', { size: formatFileSize(bytes, locale) })}
+                </option>
+              ))}
+              {fileQuery.min > 0 && !minSize && (
+                <option value="custom">
+                  {t('larger', { size: formatFileSize(fileQuery.min - 1, locale) })}
+                </option>
+              )}
+            </select>
+            <label>
+              {t('since')}{' '}
+              <input
+                type="date"
+                value={
+                  fileQuery.after ? new Date(fileQuery.after * 1000).toISOString().slice(0, 10) : ''
+                }
+                onChange={(e) => setFilter('after:', e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={changeFileFilter(value, 'clear') === value.trim()}
+              onClick={() => setFilter('clear')}
+            >
+              {t('clearFilters')}
+            </button>
+          </div>
+        )}
         {hot?.enabled && !hot.registered && (
           <button className="ls-alert" onClick={() => void goto('/settings?section=shortcuts')}>
             {t('conflict')}
@@ -604,6 +695,11 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         {showError && (
           <p role="alert" className="ls-alert">
             {showError}
+          </p>
+        )}
+        {selected && !picked && !busy && rows.length > 0 && (
+          <p role="status" className="ls-hints">
+            {t('selectionLost')}
           </p>
         )}
         {hints.length > 0 && (
@@ -630,10 +726,6 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             marks={marks}
             run={(e) => void run(e)}
             pick={(e) => select(e.target)}
-            more={(k) => {
-              expand((old) => [...old, k]);
-              select('');
-            }}
           />
           {!rows.length && (
             <div className="ls-empty">
@@ -727,20 +819,22 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
                   ? t('incognito')
                   : t('keyboard')}
           </span>
-          {current && !['web', 'clip', 'calc', 'process', 'port'].includes(current.kind) && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t(mark?.fav ? 'op.unfav' : 'op.fav')}
-              onClick={() => void run(current, mark?.fav ? 'unfav' : 'fav')}
-            >
-              <Star fill={mark?.fav ? 'currentColor' : 'none'} />
-            </Button>
-          )}
+          {current &&
+            !isMore &&
+            !['web', 'clip', 'calc', 'process', 'port'].includes(current.kind) && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t(mark?.fav ? 'op.unfav' : 'op.fav')}
+                onClick={() => void run(current, mark?.fav ? 'unfav' : 'fav')}
+              >
+                <Star fill={mark?.fav ? 'currentColor' : 'none'} />
+              </Button>
+            )}
           <Button
             variant="ghost"
             size="sm"
-            disabled={!current}
+            disabled={!current || isMore}
             onClick={() => (menu ? closeMenu() : openMenu())}
           >
             <Ellipsis />
@@ -749,11 +843,13 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
           </Button>
           <Button size="sm" disabled={!current} onClick={() => void run(current)}>
             {t(
-              current?.kind === 'calc'
-                ? 'op.copy'
-                : current?.kind === 'web'
-                  ? 'op.searchWeb'
-                  : 'op.open',
+              isMore
+                ? 'more'
+                : current?.kind === 'calc'
+                  ? 'op.copy'
+                  : current?.kind === 'web'
+                    ? 'op.searchWeb'
+                    : 'op.open',
             )}{' '}
             ↵
           </Button>

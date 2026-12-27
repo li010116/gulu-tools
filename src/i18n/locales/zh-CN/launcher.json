@@ -157,5 +157,26 @@
   "starred": "收藏",
   "latest": "最近使用",
   "storeApp": "Microsoft Store 应用",
-  "quick": "常用入口"
+  "quick": "常用入口",
+  "windowsSearch": "Windows Search 系统索引",
+  "windowsTip": "使用 file:、folder: 或 ext: 搜索系统索引中的本机文件名，范围可能超出已添加目录。无痕模式下暂停。",
+  "privatePaused": "无痕模式下已暂停",
+  "anyType": "所有类型",
+  "anySize": "不限大小",
+  "larger": "大于 {{size}}",
+  "since": "修改时间 ≥",
+  "clearFilters": "清除筛选",
+  "types": {
+    "doc": "文档",
+    "image": "图片",
+    "video": "视频",
+    "audio": "音频",
+    "archive": "压缩包",
+    "exe": "可执行文件",
+    "code": "代码",
+    "config": "配置",
+    "other": "其他"
+  },
+  "selectionLost": "原选中项已不在结果中，请用 ↑ ↓ 重新选择。",
+  "filterLabel": "文件筛选"
 }

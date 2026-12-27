@@ -157,5 +157,26 @@
   "starred": "Favorites",
   "latest": "Recent",
   "storeApp": "Microsoft Store app",
-  "quick": "Quick access"
+  "quick": "Quick access",
+  "windowsSearch": "Windows Search index",
+  "windowsTip": "Use file:, folder: or ext: to match local names in the system index, including outside your folders. Paused in private mode.",
+  "privatePaused": "Paused in private mode",
+  "anyType": "All types",
+  "anySize": "Any size",
+  "larger": "Over {{size}}",
+  "since": "Modified since",
+  "clearFilters": "Clear filters",
+  "types": {
+    "doc": "Documents",
+    "image": "Images",
+    "video": "Videos",
+    "audio": "Audio",
+    "archive": "Archives",
+    "exe": "Executables",
+    "code": "Code",
+    "config": "Configuration",
+    "other": "Other"
+  },
+  "selectionLost": "The selected item is no longer in the results. Use ↑ or ↓ to choose another.",
+  "filterLabel": "File filters"
 }

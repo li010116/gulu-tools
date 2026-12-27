@@ -108,6 +108,25 @@
   background: var(--background);
   color: var(--foreground);
 }
+.ls-filters select,
+.ls-filters input {
+  border: 1px solid var(--border);
+  background: var(--background);
+  border-radius: var(--radius-sm);
+  color: var(--foreground);
+  padding-inline: var(--ls-gap);
+  min-height: max(24px, var(--dt-control-h-sm));
+}
+.ls-filters button {
+  color: var(--primary);
+}
+.ls-filters button:disabled {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+.ls-filters :focus-visible {
+  outline: 2px solid var(--ring);
+}
 .ls-body {
   flex: 1;
   display: flex;
@@ -198,9 +217,25 @@
   font-weight: 620;
   margin-bottom: var(--ls-gap);
 }
+.ls-preview-path {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .ls-preview pre {
   font-size: var(--dt-font-size-caption);
   white-space: pre-wrap;
+  color: var(--foreground);
+  background: var(--muted);
+  padding: var(--ls-gap);
+  border-radius: var(--radius-sm);
+}
+.ls-timestamps {
+  margin-top: var(--ls-gap);
+  color: var(--muted-foreground);
+  font-size: var(--dt-font-size-caption);
+  font-variant-numeric: tabular-nums;
 }
 .ls-preview > img {
   max-height: 175px;

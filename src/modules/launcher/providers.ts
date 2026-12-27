@@ -60,6 +60,7 @@ export const engines: Engine[] = [
 ].map(([name = '', key = '', url = '']) => ({ name, key, url: url + '{q}' }));
 export const defaults = {
   everything: 0,
+  windowsSearch: false,
   roots: [] as string[],
   apps: [] as string[],
   exclude: ['node_modules', '.git', 'target', 'dist', 'build', '.cache', 'tmp', 'temp'],
@@ -153,6 +154,26 @@ const size = (s: string) => {
       )
     : 0;
 };
+const filterPattern = /(?:^|\s)(ext:|in:|type:|size>|size<|after:|before:)("[^"]+"|\S+)/gi;
+export function changeScope(raw: string, current: string, next: Kind | '') {
+  const term = raw.trim().slice(current.length).trim();
+  return (next ? prefix(next) : '') + term;
+}
+export function changeFileFilter(
+  raw: string,
+  op: 'type:' | 'size>' | 'after:' | 'clear',
+  value = '',
+) {
+  const scope = raw.trim().match(/^(file:|folder:)/i)?.[0] ?? '';
+  const body = raw
+    .trim()
+    .slice(scope.length)
+    .replace(filterPattern, (match, key: string) =>
+      op === 'clear' || key.toLowerCase() === op ? '' : match,
+    )
+    .trim();
+  return scope + [body, value ? op + value : ''].filter(Boolean).join(' ');
+}
 export function parse(raw: string, c: Config, marks: Marks, id: number) {
   let s = raw.trim();
   const engine = c.engines.find((e) => s.toLowerCase().startsWith(e.key.toLowerCase() + ':'));
@@ -181,40 +202,38 @@ export function parse(raw: string, c: Config, marks: Marks, id: number) {
     after: 0,
     before: 0,
     exact: false,
+    pidOnly: p === 'pid:',
     limit: 90,
     marks,
   };
   if (scope !== 'web' && scope !== 'calc') {
     q.text = s
-      .replace(
-        /(?:^|\s)(ext:|in:|type:|size>|size<|after:|before:)("[^"]+"|\S+)/gi,
-        (_, op: string, v: string) => {
-          const value = v.replaceAll('"', '').toLowerCase();
-          switch (op.trim().toLowerCase()) {
-            case 'ext:':
-              q.ext = '.' + value.replace(/^\./, '');
-              break;
-            case 'in:':
-              q.directory = value;
-              break;
-            case 'type:':
-              q.category = value;
-              break;
-            case 'size>':
-              q.min = size(value) + 1;
-              break;
-            case 'size<':
-              q.max = Math.max(1, size(value) - 1);
-              break;
-            case 'after:':
-              q.after = Math.max(0, Date.parse(value) / 1000 || 0);
-              break;
-            case 'before:':
-              q.before = Math.max(0, Date.parse(value) / 1000 || 0);
-          }
-          return ' ';
-        },
-      )
+      .replace(filterPattern, (_, op: string, v: string) => {
+        const value = v.replaceAll('"', '').toLowerCase();
+        switch (op.trim().toLowerCase()) {
+          case 'ext:':
+            q.ext = '.' + value.replace(/^\./, '');
+            break;
+          case 'in:':
+            q.directory = value;
+            break;
+          case 'type:':
+            q.category = value;
+            break;
+          case 'size>':
+            q.min = size(value) + 1;
+            break;
+          case 'size<':
+            q.max = Math.max(1, size(value) - 1);
+            break;
+          case 'after:':
+            q.after = Math.max(0, Date.parse(value) / 1000 || 0);
+            break;
+          case 'before:':
+            q.before = Math.max(0, Date.parse(value) / 1000 || 0);
+        }
+        return ' ';
+      })
       .trim();
     if (/^".*"$/.test(q.text)) {
       q.text = q.text.slice(1, -1);
@@ -328,16 +347,39 @@ registerProvider({
   supports: ({ q }) => !q.scope || ['command', 'custom', 'setting'].includes(q.scope),
   run: ({ q, c, signal }) => match(q, signal, local(c)),
 });
-registerProvider({
-  id: 'Everything',
-  supports: ({ q, c }) =>
-    c.everything > 0 &&
-    !c.incognito &&
-    (q.scope === 'file' || q.scope === 'folder') &&
-    !c.disabled.includes(q.scope) &&
-    !!q.text,
-  run: async ({ q, signal }) => match(q, signal, await catalog('everything', q.text, signal)),
-});
+for (const [id, kind] of [
+  ['Windows Search', 'windows'],
+  ['Everything', 'everything'],
+] as const) {
+  registerProvider({
+    id,
+    supports: ({ q, c }) => {
+      if (c.incognito || (kind === 'windows' ? !c.windowsSearch : !(c.everything > 0)))
+        return false;
+      if (kind === 'windows' && !q.scope && q.ext) return !c.disabled.includes('file');
+      return (
+        (q.scope === 'file' || q.scope === 'folder') &&
+        !c.disabled.includes(q.scope) &&
+        !!(q.text || (kind === 'windows' && q.ext))
+      );
+    },
+    run: async ({ q, signal }) => {
+      // Coalesce typing before invoking either optional service.
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      if (signal.aborted) return [];
+      const term = kind === 'windows' ? [q.text, q.ext].filter(Boolean).join(' ') : q.text;
+      const entries = await catalog(kind, term, signal);
+      if (signal.aborted) return [];
+      return match(q, signal, entries);
+    },
+  });
+}
+export function fileSource(e: Entry) {
+  return (e.kind === 'file' || e.kind === 'folder') &&
+    (e.detail === 'Windows Search' || e.detail === 'Everything')
+    ? e.detail
+    : undefined;
+}
 const cached = new Map<string, { until: number; items: Entry[] }>();
 export function resetProviders() {
   cached.clear();
@@ -381,7 +423,11 @@ registerProvider({
     (!q.scope || q.scope === 'web') &&
     !q.ext &&
     !q.directory &&
-    !q.category,
+    !q.category &&
+    !q.min &&
+    !q.max &&
+    !q.before &&
+    !q.after,
   run: async ({ q, c, engine }) =>
     (engine ? [engine] : c.engines.slice(0, q.scope ? 20 : 1)).map((e, i) => ({
       entry: row(
@@ -397,12 +443,17 @@ export function groups(hits: Hit[], c: Config) {
   const grouped = new Map<Kind, Hit[]>();
   const seen = new Set<string>();
   for (const h of [...hits].sort(
-    (a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name),
+    (a, b) =>
+      b.score - a.score ||
+      Number(!!fileSource(a.entry)) - Number(!!fileSource(b.entry)) ||
+      a.entry.name.localeCompare(b.entry.name),
   )) {
-    const e = h.entry,
-      key = e.kind === 'app' ? e.name.toLowerCase() : e.target;
-    if (seen.has(key) || c.disabled.includes(e.kind)) continue;
+    const e = h.entry;
+    const key = ['app', 'file', 'folder'].includes(e.kind) ? e.target.toLowerCase() : e.target;
+    const appKey = e.kind === 'app' ? 'app:' + e.name.toLowerCase() : '';
+    if (seen.has(key) || (appKey && seen.has(appKey)) || c.disabled.includes(e.kind)) continue;
     seen.add(key);
+    if (appKey) seen.add(appKey);
     const group = grouped.get(e.kind) || [];
     group.push(h);
     grouped.set(e.kind, group);

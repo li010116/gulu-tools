@@ -66,6 +66,7 @@ export interface Query {
   after: number;
   before: number;
   exact: boolean;
+  pidOnly: boolean;
   id: number;
   marks: Marks;
   limit: number;

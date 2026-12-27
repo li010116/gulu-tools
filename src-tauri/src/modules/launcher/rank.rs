@@ -7,6 +7,8 @@ pub struct Query {
 
     pub rows: Option<Vec<Entry>>,
     pub scope: String,
+    #[serde(rename = "pidOnly")]
+    pub pid_only: bool,
     pub ext: String,
     pub directory: String,
     pub category: String,
@@ -51,6 +53,19 @@ fn score(
         && !(q.scope == "file" && e.kind == "app" && index::local(&e.target))
     {
         return None;
+    }
+    if (q.pid_only || q.scope == "port")
+        && !q.text.is_empty()
+        && q.text.bytes().all(|c| c.is_ascii_digit())
+    {
+        let expected = if q.pid_only {
+            e.detail.strip_prefix("PID ")
+        } else {
+            Some(e.name.as_str())
+        };
+        if expected != Some(&q.text) {
+            return None;
+        }
     }
     if (!q.ext.is_empty() && (!file || !path.ends_with(&q.ext)))
         || (!q.directory.is_empty() && (!file || !Path::new(path).starts_with(&q.directory)))
@@ -195,6 +210,24 @@ pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn numeric_filters_avoid_partial_matches() {
+        for (kind, name, detail) in [("port", "8080", "TCP"), ("process", "editor", "PID 8080")] {
+            let n = Node::new(row(kind, name.into(), detail.into(), String::new()));
+            for term in ["80", "8080"] {
+                let q = Query {
+                    scope: kind.into(),
+                    pid_only: kind == "process",
+                    text: term.into(),
+                    ..Default::default()
+                };
+                assert_eq!(
+                    score(&n, "", &q, &[term], "", true, true).is_some(),
+                    term == "8080"
+                );
+            }
+        }
+    }
     #[test]
     fn matches_chinese_mixed_spelling_and_filters() {
         let n = Node::new(row(
