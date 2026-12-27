@@ -1,8 +1,10 @@
 use super::*;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use sha2::{Digest, Sha256};
 use std::{os::windows::fs::MetadataExt, time::Duration};
 use tokio::{sync::Semaphore, time::timeout};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Source {
     Windows,
     Everything(u16),
@@ -20,21 +22,106 @@ impl Source {
     }
 }
 
-pub fn allowed(w: &WebviewWindow, cfg: &Value, target: &str) -> AppResult<bool> {
-    let idx = w.state::<Index>();
-    let cache = idx.external.lock().map_err(|_| AppError::internal())?;
-    Ok(cache
-        .iter()
-        .any(|(path, source)| path == target && source.enabled(cfg))
-        && !index::excluded(Path::new(&target.to_lowercase()), &index::exclusions(cfg)))
+fn slot(w: &WebviewWindow) -> usize {
+    usize::from(w.label() != "main")
 }
 
-fn collect(w: &WebviewWindow, source: Source, paths: Vec<PathBuf>) -> AppResult<Vec<Entry>> {
-    let cfg = prefs(w.app_handle());
-    if !source.enabled(&cfg) {
-        return Err(denied());
+// Only the backend can issue a reference for an actual result. Bind it to the
+// exact path and source without duplicating paths in a second history database.
+pub fn reference(target: &str, source: Source) -> AppResult<String> {
+    let data = serde_json::to_vec(&(source, Sha256::digest(target.as_bytes()).as_slice()))
+        .map_err(|_| AppError::internal())?;
+    native::protect_reference(data)
+        .map(|bytes| STANDARD.encode(bytes))
+        .ok_or_else(|| AppError::new(ErrorCode::StorageError))
+}
+
+fn verify(target: &str, proof: &str) -> Option<Source> {
+    if proof.len() > 2048 || !index::local(target) {
+        return None;
     }
-    let exclude = index::exclusions(&cfg);
+    let data = native::read_reference(STANDARD.decode(proof).ok()?)?;
+    let (source, digest): (Source, Vec<u8>) = serde_json::from_slice(&data).ok()?;
+    (digest == Sha256::digest(target.as_bytes()).as_slice()).then_some(source)
+}
+
+pub fn allowed(w: &WebviewWindow, cfg: &Value, target: &str) -> AppResult<Option<Source>> {
+    let idx = w.state::<Index>();
+    let recent = idx
+        .external
+        .lock()
+        .map_err(|_| AppError::internal())?
+        .iter()
+        .rev()
+        .find(|(path, source)| path == target && source.enabled(cfg))
+        .map(|(_, source)| *source);
+    let saved = idx.saved[slot(w)]
+        .lock()
+        .map_err(|_| AppError::internal())?
+        .get(target)
+        .copied();
+    Ok(recent.or(saved).filter(|source| {
+        source.enabled(cfg)
+            && index::local(target)
+            && !index::excluded(Path::new(&target.to_lowercase()), &index::exclusions(cfg))
+            && native::local_drive(target.as_bytes()[0])
+    }))
+}
+
+pub fn restore(w: &WebviewWindow, payload: &str) -> AppResult<Vec<Entry>> {
+    if payload.len() > 4 * 1024 * 1024 {
+        return Err(invalid());
+    }
+    let requests: Vec<(String, String)> = serde_json::from_str(payload).map_err(|_| invalid())?;
+    if requests.len() > 2048 {
+        return Err(invalid());
+    }
+    let cfg = prefs(w.app_handle());
+    let mut approved = std::collections::HashMap::new();
+    let mut rows = vec![];
+    if cfg["incognito"] != true
+        && !requests.is_empty()
+        && (cfg["windowsSearch"] == true || cfg["everything"].as_u64().is_some_and(|v| v > 0))
+    {
+        for (target, proof) in requests {
+            if let Some(source) = verify(&target, &proof).filter(|s| s.enabled(&cfg)) {
+                approved.insert(target, source);
+            }
+        }
+        for source in [
+            Source::Windows,
+            Source::Everything(
+                cfg["everything"]
+                    .as_u64()
+                    .and_then(|v| v.try_into().ok())
+                    .unwrap_or(0),
+            ),
+        ] {
+            if !source.enabled(&cfg) {
+                continue;
+            }
+            let paths = approved
+                .iter()
+                .filter(|(_, s)| **s == source)
+                .map(|(target, _)| PathBuf::from(target))
+                .collect();
+            rows.extend(entries(&cfg, source, paths));
+        }
+    }
+    let retained = rows
+        .iter()
+        .map(|e| e.target.as_str())
+        .collect::<std::collections::HashSet<_>>();
+    approved.retain(|path, _| retained.contains(path.as_str()));
+    let idx = w.state::<Index>();
+    *idx.saved[slot(w)]
+        .lock()
+        .map_err(|_| AppError::internal())? = approved;
+    Ok(rows)
+}
+
+fn entries(cfg: &Value, source: Source, paths: Vec<PathBuf>) -> Vec<Entry> {
+    let exclude = index::exclusions(cfg);
     let mut rows = vec![];
     let mut drives = std::collections::HashMap::new();
     for path in paths {
@@ -74,6 +161,15 @@ fn collect(w: &WebviewWindow, source: Source, paths: Vec<PathBuf>) -> AppResult<
         e.modified = index::now_secs(m.modified());
         rows.push(e)
     }
+    rows
+}
+
+fn collect(w: &WebviewWindow, source: Source, paths: Vec<PathBuf>) -> AppResult<Vec<Entry>> {
+    let cfg = prefs(w.app_handle());
+    if !source.enabled(&cfg) {
+        return Err(denied());
+    }
+    let rows = entries(&cfg, source, paths);
     let idx = w.state::<Index>();
     let mut recent = idx.external.lock().map_err(|_| AppError::internal())?;
     for e in &rows {
@@ -126,6 +222,18 @@ pub async fn query(w: WebviewWindow, kind: &str, q: String) -> AppResult<Vec<Ent
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn references_bind_to_native_path_and_source() -> AppResult<()> {
+        let target = r"C:\work\文档.txt";
+        for source in [Source::Windows, Source::Everything(9123)] {
+            let proof = reference(target, source)?;
+            assert_eq!(verify(target, &proof), Some(source));
+            assert_eq!(verify(r"C:\work\other.txt", &proof), None);
+            assert_eq!(verify(target, "invalid"), None);
+        }
+        Ok(())
+    }
 
     #[test]
     fn explicit_sources_respect_privacy_and_port_changes() {

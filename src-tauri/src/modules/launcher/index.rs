@@ -18,6 +18,7 @@ pub struct Status {
 }
 #[derive(Default)]
 pub struct Index {
+    pub saved: [Mutex<std::collections::HashMap<String, external::Source>>; 2],
     pub external: Mutex<std::collections::VecDeque<(String, external::Source)>>,
     pub entries: RwLock<BTreeMap<String, Node>>,
     pub status: Mutex<Status>,

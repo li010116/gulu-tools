@@ -178,5 +178,14 @@
     "other": "其他"
   },
   "selectionLost": "原先選取的項目已不在結果中，請按 ↑ ↓ 重新選取。",
-  "filterLabel": "篩選檔案"
+  "filterLabel": "篩選檔案",
+  "restoreFailed": "無法還原此檔案，請檢查搜尋來源、路徑和存取權限。",
+  "historyFailed": "操作已完成，但無法儲存使用紀錄。",
+  "frequent": "常用應用程式與資料夾",
+  "activity": "收藏與使用紀錄",
+  "findActivity": "搜尋路徑、別名或快速鍵",
+  "bindings": "別名與快速鍵",
+  "hiddenItems": "已隱藏",
+  "removeMark": "移除所有標記",
+  "removeMarkTip": "移除 {{target}} 的收藏、置頂、別名、快速鍵、隱藏狀態和使用紀錄。磁碟上的檔案會保留。"
 }

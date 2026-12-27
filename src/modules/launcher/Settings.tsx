@@ -24,6 +24,7 @@ import {
   type Custom,
 } from './providers';
 import { readMarks, saveMarks } from './history';
+import { ActivityList } from './ActivityList';
 import './launcher.css';
 const blank = {
   name: '',
@@ -73,6 +74,15 @@ export default function SearchSettings() {
   const [pathType, choosePath] = useState<'exclude' | 'apps' | 'roots'>('roots');
   const [excluded, setExcluded] = useState('');
   const [marks, refresh] = useState(() => readMarks(c.days));
+  useEffect(() => {
+    const update = () => refresh(readMarks(c.days));
+    window.addEventListener('launcher-history', update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener('launcher-history', update);
+      window.removeEventListener('storage', update);
+    };
+  }, [c.days]);
   const sync = () =>
     void control('status')
       .then(setStatus)
@@ -412,21 +422,7 @@ export default function SearchSettings() {
             {t('clearHistory')}
           </Button>
         </div>
-        {Object.entries(marks)
-          .filter(([, m]) => m.hidden || m.alias)
-          .map(([id, m]) => (
-            <div key={id} className="ls-line">
-              <span className="flex-1 truncate">
-                {m.alias} {id}
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => refresh(saveMarks(c.days, id, { hidden: false, alias: '' }))}
-              >
-                {t('restore')}
-              </Button>
-            </div>
-          ))}
+        <ActivityList marks={marks} days={c.days} ask={ask} />
       </section>
       <section>
         <h3>{t('kind.web')}</h3>

@@ -27,6 +27,7 @@ export interface Hit {
   score: number;
 }
 export interface Mark {
+  reference?: string;
   last?: number;
   count?: number;
   fav?: boolean;

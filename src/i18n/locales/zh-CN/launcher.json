@@ -178,5 +178,14 @@
     "other": "其他"
   },
   "selectionLost": "原选中项已不在结果中，请用 ↑ ↓ 重新选择。",
-  "filterLabel": "文件筛选"
+  "filterLabel": "文件筛选",
+  "restoreFailed": "无法恢复此文件，请检查搜索来源、路径和访问权限。",
+  "historyFailed": "操作已完成，但使用记录保存失败。",
+  "frequent": "常用应用与文件夹",
+  "activity": "收藏与使用记录",
+  "findActivity": "搜索路径、别名或快捷键",
+  "bindings": "别名与快捷键",
+  "hiddenItems": "已隐藏",
+  "removeMark": "移除全部标记",
+  "removeMarkTip": "移除 {{target}} 的收藏、置顶、别名、快捷键、隐藏状态和使用记录。磁盘文件将保留。"
 }

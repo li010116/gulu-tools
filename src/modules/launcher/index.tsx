@@ -34,6 +34,7 @@ import { formatFileSize } from '@/i18n/formatters';
 import { useLocaleStore, useSettingsStore, useShortcutStore } from '@/stores';
 import { isTauriRuntime } from '@/shared/ipc';
 import {
+  catalog,
   control,
   openLauncher,
   type Entry,
@@ -53,7 +54,7 @@ import {
   providers,
   resetProviders,
 } from './providers';
-import { readMarks, saveMarks, record } from './history';
+import { readMarks, updateMark, splitMarks, record, frequent, moveFavorite } from './history';
 import { disk, execute, main } from './action';
 import { Details, Results } from './Results';
 import './launcher.css';
@@ -177,25 +178,33 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       clearInterval(timer);
     };
   }, [visible, t]);
-  const parsed = useMemo(
-    () =>
-      parse(
-        query,
-        c,
-        c.incognito
-          ? Object.fromEntries(
-              Object.entries(marks).map(([id, m]) => [id, { ...m, last: 0, count: 0 }]),
-            )
-          : marks,
-        ++requestId,
-      ),
-    [query, c, marks],
+  const { ranking, saved: references } = useMemo(
+    () => splitMarks(marks, c.incognito),
+    [marks, c.incognito],
   );
+  const [restored, setRestored] = useState<{ key: string; rows: Entry[]; config: typeof c }>();
+  const saved =
+    restored?.key === references && restored.config === c && restored.rows.length
+      ? restored.rows
+      : undefined;
+  useEffect(() => {
+    if (!visible || !ready || !isTauriRuntime()) return;
+    const controller = new AbortController();
+    void catalog('saved', references, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) setRestored({ key: references, rows, config: c });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(t('restoreFailed'));
+      });
+    return () => controller.abort();
+  }, [c, references, ready, visible, t]);
+  const parsed = useMemo(() => parse(query, c, ranking, ++requestId), [query, c, ranking]);
   useLayoutEffect(() => {
     if (!visible || !ready) return;
     const abort = new AbortController();
     const signal = abort.signal;
-    const context = { ...parsed, c, signal };
+    const context = { ...parsed, c, signal, saved };
     const active = providers().filter((p) => p.supports(context));
     const timer = setTimeout(
       () => {
@@ -239,7 +248,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [parsed, c, visible, ready, query, status?.revision, i18n.language]);
+  }, [parsed, c, visible, ready, query, status?.revision, i18n.language, saved]);
   const sorted = useMemo(() => groups(hits, c), [hits, c]);
   const rows = useMemo((): Entry[] => {
     if (!query.trim()) {
@@ -268,9 +277,20 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         )
           quick.push({ ...e, section: 'quick' });
       }
-      starred.sort((a, b) => (marks[b.target]?.order || 0) - (marks[a.target]?.order || 0));
+      starred.sort(
+        (a, b) =>
+          (marks[b.target]?.order || 0) - (marks[a.target]?.order || 0) ||
+          a.target.localeCompare(b.target),
+      );
       latest.sort((a, b) => (marks[b.target]?.last || 0) - (marks[a.target]?.last || 0));
-      return [...pinned, ...starred, ...latest.slice(0, 12), ...quick];
+      const common = frequent(latest, marks);
+      return [
+        ...pinned,
+        ...starred,
+        ...common.map((e) => ({ ...e, section: 'frequent' })),
+        ...latest.filter((e) => !common.includes(e)).slice(0, 12),
+        ...quick,
+      ];
     }
     return sorted.flatMap(([kind, list]) => {
       const limit = c.limits?.[kind] || c.limit;
@@ -381,28 +401,32 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       unfav: { fav: false },
       pin: { pin: true },
       unpin: { pin: false },
-      raise: { order: (m.order || 0) + 1 },
-      lower: { order: (m.order || 0) - 1 },
       forget: { last: 0, count: 0 },
       hide: { hidden: true },
       save: hotkey !== undefined ? { hotkey } : { alias: alias?.trim() },
     };
-    if (Object.hasOwn(patches, op)) {
-      saveMarks(c.days, id, patches[op as keyof typeof patches]);
-      select('');
-      closeMenu();
-      return;
-    }
     running.current = true;
     try {
+      if (op === 'raise' || op === 'lower') {
+        moveFavorite(c.days, id, op === 'raise' ? -1 : 1);
+        closeMenu();
+        return;
+      }
+      if (Object.hasOwn(patches, op)) {
+        await updateMark(c, e, patches[op as keyof typeof patches]);
+        select('');
+        closeMenu();
+        setError('');
+        return;
+      }
+      setError('');
       await execute(
         e,
         c,
         op === 'elevate' ? 'admin' : op === 'open' && disk(e) ? c.defaultAction : op,
       );
-      if (!op.startsWith('copy')) record(c, e);
+      if (!op.startsWith('copy')) await record(c, e).catch(() => setError(t('historyFailed')));
       closeMenu();
-      setError('');
       await hide();
     } catch (err) {
       const code = (err as { code?: string }).code;
@@ -468,7 +492,11 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       (a) => a.enabled && a.hotkey && matchesKeyboardEvent(ev.nativeEvent, a.hotkey),
     );
     if (mapped) {
-      void run({ kind: 'app', target: mapped[0], name: mapped[0], detail: '' });
+      const restoredEntry = saved?.find((e) => e.target === mapped[0]);
+      if (mapped[1].reference && (!restoredEntry || c.disabled.includes(restoredEntry.kind))) {
+        setError(t('restoreFailed'));
+      } else
+        void run(restoredEntry ?? { kind: 'app', target: mapped[0], name: mapped[0], detail: '' });
     } else if (shortcut && !c.disabled.includes('custom'))
       void run({
         name: shortcut.name,

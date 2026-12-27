@@ -322,6 +322,7 @@ interface Context {
   q: Query;
   c: Config;
   signal: AbortSignal;
+  saved?: Entry[];
   engine?: Engine;
 }
 export interface SearchProvider {
@@ -341,6 +342,12 @@ registerProvider({
   id: 'paths',
   supports: ({ q }) => !q.scope || ['app', 'folder', 'file'].includes(q.scope),
   run: ({ q, signal }) => match(q, signal),
+});
+registerProvider({
+  id: 'saved',
+  supports: ({ q, c, saved }) =>
+    !c.incognito && !!saved?.length && (!q.scope || q.scope === 'folder' || q.scope === 'file'),
+  run: ({ q, signal, saved }) => match(q, signal, saved),
 });
 registerProvider({
   id: 'tools',

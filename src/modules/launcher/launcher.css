@@ -279,6 +279,23 @@
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
+.ls-activity summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding-block: var(--ls-gap);
+}
+.ls-activity .ls-line {
+  padding-block: var(--ls-gap);
+}
+.ls-activity-item {
+  border-top: 1px solid var(--border);
+}
+.ls-activity-item strong {
+  font-weight: 550;
+}
+.ls-activity-item small {
+  font-variant-numeric: tabular-nums;
+}
 .ls-settings h3 {
   font-weight: 650;
   font-size: 1.1em;

@@ -234,6 +234,11 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
 #[tauri::command]
 pub async fn catalog(window: WebviewWindow, kind: String, q: String) -> AppResult<Vec<Entry>> {
     guard(&window)?;
+    if kind == "saved" {
+        return tauri::async_runtime::spawn_blocking(move || external::restore(&window, &q))
+            .await
+            .map_err(|_| AppError::internal())?;
+    }
     if q.len() > 1024 {
         return Err(invalid());
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from '@/modules/launcher/calculate';
-import { clean } from '@/modules/launcher/history';
+import { clean, splitMarks, frequent, reorder, favoritesInOrder } from '@/modules/launcher/history';
 import {
   changeFileFilter,
   changeScope,
@@ -126,6 +126,45 @@ describe('launcher', () => {
       ['folder', 1],
       ['file', 1],
     ]);
+  });
+  it('keeps external references out of ranking and suppresses restoration in private mode', () => {
+    const marks = {
+      a: { fav: true, reference: 'a-ref', count: 2, last: 11 },
+      b: { hidden: true, reference: 'b-ref' },
+    };
+    const normal = splitMarks(marks, false);
+    expect(JSON.parse(normal.saved)).toEqual([['a', 'a-ref']]);
+    expect(normal.ranking.a).toEqual({ fav: true, count: 2, last: 11 });
+    const hidden = splitMarks(marks, true);
+    expect(hidden.saved).toBe('[]');
+    expect(hidden.ranking.a).toEqual({ fav: true, count: 0, last: 0 });
+    expect(clean(marks, 0, 12).a).toEqual({ fav: true, reference: 'a-ref', count: 0 });
+    expect(clean({ a: { reference: 'ref', last: 11 } }, 0, 12)).toEqual({});
+  });
+  it('moves a favorite by one position even when the existing ranks are tied', () => {
+    const marks = {
+      z: { fav: true },
+      b: { fav: true },
+      c: { fav: true },
+      a: { fav: true, hidden: true },
+      other: { pin: true },
+    };
+    const next = reorder(marks, 'z', -1);
+    expect(favoritesInOrder(next).map(([key]) => key)).toEqual(['b', 'z', 'c']);
+    expect(reorder(next, 'b', -1)).toBe(next);
+    expect(favoritesInOrder(reorder(next, 'z', 1)).map(([key]) => key)).toEqual(['b', 'c', 'z']);
+    expect(next.a).toEqual(marks.a);
+    expect(next.other).toEqual(marks.other);
+  });
+  it('surfaces frequently used applications and folders only', () => {
+    const entries = (['file', 'folder', 'app', 'app'] as const).map((kind, i) => ({
+      kind,
+      name: kind,
+      detail: '',
+      target: String(i),
+    }));
+    const marks = { '0': { count: 9 }, '1': { count: 3 }, '2': { count: 8 }, '3': { count: 2 } };
+    expect(frequent(entries, marks).map((e) => e.target)).toEqual(['2', '1']);
   });
   it('expires usage without removing explicit choices', () => {
     expect(

@@ -140,9 +140,9 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
         .map_err(|_| AppError::internal())?
         .get(&target.to_lowercase())
         .is_some_and(|n| n.entry.target == target);
-    let external = external::allowed(w, &cfg, target)?;
+    let source = external::allowed(w, &cfg, target)?;
     if !known
-        && !external
+        && source.is_none()
         && !cfg["custom"]
             .as_array()
             .into_iter()
@@ -184,6 +184,12 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
         return Err(denied());
     }
     match op {
+        "remember" => {
+            return Ok(json!(external::reference(
+                target,
+                source.ok_or_else(denied)?
+            )?))
+        }
         "preview" if cfg["preview"] != false => return preview(p, &m),
         "icon" => {
             return Ok(json!(w

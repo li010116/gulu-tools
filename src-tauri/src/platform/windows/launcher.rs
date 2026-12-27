@@ -28,6 +28,8 @@ pub fn roots() -> Vec<(PathBuf, bool)> {
     }
     paths
 }
+mod receipt;
+pub use receipt::{protect_reference, read_reference};
 mod search;
 pub use search::search_files;
 struct Apartment;

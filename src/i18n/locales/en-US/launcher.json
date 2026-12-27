@@ -178,5 +178,14 @@
     "other": "Other"
   },
   "selectionLost": "The selected item is no longer in the results. Use ↑ or ↓ to choose another.",
-  "filterLabel": "File filters"
+  "filterLabel": "File filters",
+  "restoreFailed": "Could not restore this item. Check the source, path and access permissions.",
+  "historyFailed": "Action completed, but usage history could not be saved.",
+  "frequent": "Frequent apps and folders",
+  "activity": "Favorites and activity",
+  "findActivity": "Search paths, aliases or shortcuts",
+  "bindings": "Aliases and shortcuts",
+  "hiddenItems": "Hidden",
+  "removeMark": "Remove all marks",
+  "removeMarkTip": "Remove the favorite, pin, alias, shortcut, hidden status and usage history for {{target}}. The file will remain on disk."
 }
