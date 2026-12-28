@@ -94,7 +94,7 @@ export function Results({
 }: {
   rows: Entry[];
   active?: Entry;
-  pick: (e: Entry) => void;
+  pick?: (e: Entry) => void;
   run: (e: Entry) => void;
   marks: Marks;
   query: string;
@@ -102,6 +102,7 @@ export function Results({
   const { t: translate } = useTranslation('launcher');
   const t = translate as unknown as (key: string, opts?: Record<string, unknown>) => string;
   const ref = useRef<HTMLDivElement>(null);
+  const hovered = useRef<string | null>(null);
   const selected = rows.findIndex((x) => x === active);
   const long = rows.length > 20;
   const virtual = useVirtualizer({
@@ -113,10 +114,14 @@ export function Results({
     overscan: 5,
   });
   useEffect(() => {
-    if (selected < 0) return;
+    // The pointer can reach a partially visible row. Only keyboard navigation
+    // should scroll it into view and move other results under the pointer.
+    const fromPointer = hovered.current === active?.target;
+    hovered.current = null;
+    if (selected < 0 || fromPointer) return;
     if (long) virtual.scrollToIndex(selected, { align: 'auto' });
     else document.getElementById('ls-' + selected)?.scrollIntoView({ block: 'nearest' });
-  }, [selected, virtual, long]);
+  }, [selected, virtual, long, active?.target]);
   return (
     <div
       ref={ref}
@@ -151,7 +156,10 @@ export function Results({
                   className="ls-row"
                   onMouseDown={(ev) => ev.preventDefault()}
                   onMouseMove={(event) => {
-                    if (!is && (event.movementX || event.movementY)) pick(e);
+                    if (!is && pick && (event.movementX || event.movementY)) {
+                      hovered.current = e.target;
+                      pick(e);
+                    }
                   }}
                   onClick={() => run(e)}
                 >

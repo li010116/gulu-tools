@@ -760,9 +760,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             query={parsed.q.text}
             marks={marks}
             run={(e) => void run(e)}
-            pick={(e) => {
-              if (!menu) select(e.target);
-            }}
+            pick={menu ? undefined : (e) => select(e.target)}
           />
           {!rows.length && (
             <div className="ls-empty">
@@ -842,7 +840,17 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             current &&
             preview &&
             c.preview &&
-            !current.target.startsWith('more:') && <Details e={current} />
+            (isMore ? (
+              <aside className="ls-preview">
+                <h3>{t('kind.' + current.kind)}</h3>
+                <Button variant="outline" size="sm" onClick={() => void run(current)}>
+                  {t('more')}
+                  <kbd>↵</kbd>
+                </Button>
+              </aside>
+            ) : (
+              <Details e={current} />
+            ))
           )}
         </div>
         <footer>
