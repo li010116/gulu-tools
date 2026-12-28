@@ -123,17 +123,38 @@ const size = (s: string) => {
       )
     : 0;
 };
+export type SearchArea = { path: string; shallow: boolean; scan: boolean };
+export function localFolder(input: string) {
+  let path = input
+    .trim()
+    .replace(/^"([^"]+)"$/, '$1')
+    .replaceAll('/', '\\');
+  if (/^[a-z]:$/i.test(path)) path += '\\';
+  if (
+    !/^[a-z]:\\/i.test(path) ||
+    /[:<>"|?*]/.test(path.slice(2)) ||
+    /[\p{Cc}]/u.test(path) ||
+    path.split('\\').some((p) => /[. ]$/.test(p))
+  )
+    return '';
+  return path[0]!.toUpperCase() + ':\\' + path.slice(3).split('\\').filter(Boolean).join('\\');
+}
+export const pathScope = (scope: string) => !scope || ['app', 'file', 'folder'].includes(scope);
 const filterPattern = /(?:^|\s)(ext:|in:|type:|size>|size<|after:|before:)("[^"]+"|\S+)/gi;
 export function changeScope(raw: string, current: string, next: Kind | '') {
-  const term = raw.trim().slice(current.length).trim();
+  const text = raw.trim().slice(current.length).trim();
+  const term =
+    !pathScope(next) && (!current || ['file:', 'folder:', 'app:'].includes(current))
+      ? text.replace(filterPattern, '').trim()
+      : text;
   return (next ? prefix(next) : '') + term;
 }
 export function changeFileFilter(
   raw: string,
-  op: 'type:' | 'size>' | 'after:' | 'clear',
+  op: 'type:' | 'size>' | 'after:' | 'in:' | 'ext:' | 'clear',
   value = '',
 ) {
-  const scope = raw.trim().match(/^(file:|folder:)/i)?.[0] ?? '';
+  const scope = raw.trim().match(/^(file:|folder:|app:)/i)?.[0] ?? '';
   const body = raw
     .trim()
     .slice(scope.length)
@@ -143,7 +164,14 @@ export function changeFileFilter(
     .trim();
   return scope + [body, value ? op + value : ''].filter(Boolean).join(' ');
 }
-export function parse(raw: string, c: Config, marks: Marks, id: number) {
+export function parse(
+  raw: string,
+  c: Config,
+  marks: Marks,
+  id: number,
+  area?: SearchArea,
+  filters = '',
+) {
   let s = raw.trim();
   const engine = c.engines.find((e) => s.toLowerCase().startsWith(e.key.toLowerCase() + ':'));
   const p = engine
@@ -175,6 +203,7 @@ export function parse(raw: string, c: Config, marks: Marks, id: number) {
     limit: 90,
     marks,
   };
+  if (pathScope(scope) && filters) s = filters + ' ' + s;
   if (scope !== 'web' && scope !== 'calc') {
     q.text = s
       .replace(filterPattern, (_, op: string, v: string) => {
@@ -184,7 +213,7 @@ export function parse(raw: string, c: Config, marks: Marks, id: number) {
             q.ext = '.' + value.replace(/^\./, '');
             break;
           case 'in:':
-            q.directory = value;
+            q.directory = localFolder(value).toLowerCase() || value;
             break;
           case 'type:':
             q.category = value;
@@ -208,6 +237,10 @@ export function parse(raw: string, c: Config, marks: Marks, id: number) {
       q.text = q.text.slice(1, -1);
       q.exact = true;
     }
+  }
+  if (area && pathScope(scope) && !q.directory) {
+    q.directory = area.path.toLowerCase();
+    q.shallow = area.shallow;
   }
   return { q, engine, p };
 }
@@ -309,7 +342,7 @@ export function providers() {
 }
 registerProvider({
   id: 'paths',
-  supports: ({ q }) => !q.scope || ['app', 'folder', 'file'].includes(q.scope),
+  supports: ({ q }) => pathScope(q.scope),
   run: ({ q, signal }) => match(q, signal),
 });
 registerProvider({
@@ -320,7 +353,8 @@ registerProvider({
 });
 registerProvider({
   id: 'tools',
-  supports: ({ q }) => !q.scope || ['command', 'custom', 'setting'].includes(q.scope),
+  supports: ({ q }) =>
+    !q.directory && (!q.scope || ['command', 'custom', 'setting'].includes(q.scope)),
   run: ({ q, c, signal }) => {
     const marks = { ...q.marks };
     for (const a of c.custom) {
@@ -372,11 +406,12 @@ for (const source of ['process', 'api', 'frp', 'clip'] as const) {
   registerProvider({
     id: source,
     supports: ({ q, c }) =>
-      source === 'clip'
+      !q.directory &&
+      (source === 'clip'
         ? q.scope === 'clip' && c.clipboard && !c.disabled.includes('clip')
         : (!q.scope || q.scope === source || (source === 'process' && q.scope === 'port')) &&
           !!(q.text || q.scope || Object.keys(q.marks).length) &&
-          (!c.disabled.includes(source) || (source === 'process' && !c.disabled.includes('port'))),
+          (!c.disabled.includes(source) || (source === 'process' && !c.disabled.includes('port')))),
     run: async ({ q, signal }) => {
       const cache = cached.get(source);
       const items =
@@ -392,6 +427,7 @@ for (const source of ['process', 'api', 'frp', 'clip'] as const) {
 registerProvider({
   id: 'calc',
   supports: ({ q, c }) =>
+    !q.directory &&
     !c.disabled.includes('calc') &&
     (q.scope === 'calc' || (!q.scope && /^[\d.(].*[+*/^-]/.test(q.text))),
   run: async ({ q }) => {

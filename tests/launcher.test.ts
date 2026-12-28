@@ -3,6 +3,7 @@ import { calculate } from '@/modules/launcher/calculate';
 import { clean, splitMarks, frequent, reorder, favoritesInOrder } from '@/modules/launcher/history';
 import {
   bestMatches,
+  localFolder,
   changeFileFilter,
   changeScope,
   parse,
@@ -109,6 +110,54 @@ describe('launcher', () => {
       before: Date.parse('2026-03-01') / 1000,
     });
     expect(parse('pid:1234', config({}), {}, 2).q.scope).toBe('process');
+  });
+  it('normalizes local drive roots and quoted paths without accepting traversal or network paths', () => {
+    expect(localFolder('g:')).toBe('G:\\');
+    expect(localFolder('"d:/My Files/资料/"')).toBe('D:\\My Files\\资料');
+    for (const bad of [
+      'C:relative',
+      '../x',
+      '\\\\server\\share',
+      'D:\\..\\private',
+      'D:\\a:stream',
+      'G:\\.. \\test',
+      'C:\\*',
+    ])
+      expect(localFolder(bad)).toBe('');
+  });
+  it('combines an applied area with independent filter controls and an editable query', () => {
+    const area = { path: 'G:\\Work Space', shallow: true, scan: true };
+    const c = config({});
+    const filters = changeFileFilter(changeFileFilter('', 'ext:', 'TSX'), 'type:', 'code');
+    for (const term of ['index', 'hello world', '']) {
+      expect(parse(term, c, {}, 1, area, filters).q).toMatchObject({
+        text: term,
+        directory: 'g:\\work space',
+        shallow: true,
+        category: 'code',
+        ext: '.tsx',
+      });
+    }
+    expect(parse('file:report in:d:', c, {}, 2, area).q).toMatchObject({
+      text: 'report',
+      directory: 'd:\\',
+    });
+    expect(parse('>test', c, {}, 3, area, filters).q).toMatchObject({
+      text: 'test',
+      directory: '',
+      ext: '',
+    });
+    expect(changeFileFilter('folder:book in:"D:\\My Folder"', 'in:')).toBe('folder:book');
+    expect(changeScope('file:book in:"D:\\My Folder" ext:pdf', 'file:', 'command')).toBe('>book');
+  });
+  it('restricts location filters to filesystem providers', () => {
+    const c = config({});
+    const ctx = { ...parse('123+456 in:C:', c, {}, 1), c, signal: new AbortController().signal };
+    expect(
+      providers()
+        .filter((p) => p.supports(ctx))
+        .map((p) => p.id),
+    ).toEqual(['paths']);
   });
   it('never includes clipboard in general queries and keeps Everything opt-in', () => {
     const allowed = (text: string, raw: unknown) => {

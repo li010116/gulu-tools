@@ -18,6 +18,7 @@ pub struct Status {
 }
 #[derive(Default)]
 pub struct Index {
+    pub(super) areas: [super::area::Area; 2],
     pub saved: [Mutex<std::collections::HashMap<String, external::Source>>; 2],
     pub external: Mutex<std::collections::VecDeque<(String, external::Source)>>,
     pub entries: RwLock<BTreeMap<String, Node>>,
@@ -150,14 +151,8 @@ fn scan(
             return;
         }
         let Some(s) = p.to_str() else { continue };
-        let key = s.to_lowercase();
-        if key.ends_with("launcher.sqlite")
-            || key.ends_with("launcher.sqlite-wal")
-            || key.ends_with("launcher.sqlite-shm")
-        {
-            continue;
-        }
-        if excluded(Path::new(&key), exclude) {
+        let key = s.replace('/', "\\").to_lowercase();
+        if skip_path(&key, exclude) {
             continue;
         }
         let Ok(m) = p.symlink_metadata() else {
@@ -176,37 +171,54 @@ fn scan(
                 Err(_) => info.errors += 1,
             };
         }
-        let app = !dir && (key.ends_with(".lnk") || key.ends_with(".exe"));
-        if apps && !app {
-            continue;
+        if let Some(node) = file_node(&p, &m, apps) {
+            out.insert(key, node);
         }
-        let name = if app { p.file_stem() } else { p.file_name() };
-        let Some(name) = name.and_then(|x| x.to_str()) else {
-            continue;
-        };
-        if name.eq_ignore_ascii_case("desktop.ini") {
-            continue;
-        }
-        out.insert(
-            key,
-            Node::new(Entry {
-                kind: if app {
-                    "app"
-                } else if dir {
-                    "folder"
-                } else {
-                    "file"
-                }
-                .into(),
-                target: s.into(),
-                name: name.into(),
-                size: m.len(),
-                modified: now_secs(m.modified()),
-                ..Default::default()
-            }),
-        );
     }
 }
+
+pub(super) fn skip_path(key: &str, exclude: &[String]) -> bool {
+    key.ends_with("launcher.sqlite")
+        || key.ends_with("launcher.sqlite-wal")
+        || key.ends_with("launcher.sqlite-shm")
+        || excluded(Path::new(key), exclude)
+}
+
+pub(super) fn file_node(path: &Path, m: &fs::Metadata, apps: bool) -> Option<Node> {
+    let target = path.to_str()?;
+    let app = !m.is_dir()
+        && path
+            .extension()
+            .is_some_and(|v| v.eq_ignore_ascii_case("lnk") || v.eq_ignore_ascii_case("exe"));
+    if apps && !app {
+        return None;
+    }
+    let name = if app {
+        path.file_stem()
+    } else {
+        path.file_name()
+    }?
+    .to_str()?;
+    if name.eq_ignore_ascii_case("desktop.ini") {
+        return None;
+    }
+    Some(Node::new(Entry {
+        kind: if app {
+            "app"
+        } else if m.is_dir() {
+            "folder"
+        } else {
+            "file"
+        }
+        .into(),
+        target: target.into(),
+        name: name.into(),
+        size: m.len(),
+        modified: now_secs(m.modified()),
+        ..Default::default()
+    }))
+}
+
 fn db_open(path: &Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
     db.execute_batch("PRAGMA journal_mode=WAL;PRAGMA secure_delete=ON;CREATE TABLE IF NOT EXISTS paths(k TEXT PRIMARY KEY,v TEXT NOT NULL);CREATE TABLE IF NOT EXISTS metadata(cfg TEXT);")?;

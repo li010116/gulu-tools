@@ -8,6 +8,15 @@ pub fn local_drive(letter: u8) -> bool {
     // Removable, fixed, optical and RAM disks only.
     matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3 | 5 | 6)
 }
+pub fn local_drives() -> Vec<String> {
+    // SAFETY: no input buffer or handles. Only expose mounted local volumes.
+    let mask = unsafe { windows_sys::Win32::Storage::FileSystem::GetLogicalDrives() };
+    (b'A'..=b'Z')
+        .filter(|&c| mask & (1 << (c - b'A')) != 0 && local_drive(c))
+        .map(|c| format!("{}:\\", char::from(c)))
+        .collect()
+}
+
 pub fn roots() -> Vec<(PathBuf, bool)> {
     let mut paths = Vec::new();
     // Known folders follow redirected profiles, including OneDrive Desktop.

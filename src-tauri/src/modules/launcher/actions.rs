@@ -115,6 +115,23 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
     }
     let cfg = prefs(w.app_handle());
     match op {
+        "locations" => {
+            let mut folders: Vec<String> = native::roots()
+                .into_iter()
+                .filter_map(|(p, app)| (!app).then(|| p.to_string_lossy().into_owned()))
+                .collect();
+            folders.extend(
+                strings(&cfg, "roots")
+                    .chain(strings(&cfg, "apps"))
+                    .map(String::from),
+            );
+            return Ok(json!({"drives":native::local_drives(),"folders":folders}));
+        }
+        "validateArea" => {
+            area::validate(target, &index::exclusions(&cfg))?;
+            return Ok(Value::Null);
+        }
+        "areaStatus" => return w.state::<Index>().areas[area::slot(w)].status(),
         "filePick" | "folderPick" if w.label() == "main" => {
             return Ok(json!(if op == "folderPick" {
                 dialog::pick_folder_dialog(target)

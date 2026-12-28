@@ -13,6 +13,58 @@
   height: 100%;
   overflow: auto;
 }
+.ls-area-form {
+  display: grid;
+  gap: var(--dt-space-inline);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: var(--dt-font-size-body);
+}
+.ls-area-line,
+.ls-area-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-inline);
+}
+.ls-area-line {
+  flex-wrap: wrap;
+  min-height: max(24px, var(--dt-control-h-sm));
+}
+.ls-area-form select {
+  width: 100%;
+  min-width: 0;
+  height: var(--dt-control-h-md);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding-inline: var(--dt-control-px-md);
+  text-overflow: ellipsis;
+}
+.ls-area-bar {
+  padding: var(--dt-space-1) var(--ls-gap);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--dt-font-size-secondary);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ls-area-bar > button:first-child {
+  max-width: 45%;
+  flex-shrink: 1;
+  color: var(--primary);
+}
+.ls-area-bar > [role='status'] {
+  color: var(--muted-foreground);
+}
+.ls-area-bar > button:focus-visible,
+.ls-area-form select:focus-visible {
+  outline: 2px solid var(--ring);
+}
+@media (max-width: 680px) {
+  .ls-area-trigger span,
+  .ls-area-bar > span:not([role]) {
+    display: none;
+  }
+}
 .ls-main {
   /* Center the workspace independently of the selected result's preview. */
   width: 100%;

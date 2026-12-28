@@ -1,4 +1,5 @@
 mod actions;
+mod area;
 mod everything;
 mod external;
 mod index;
@@ -76,6 +77,8 @@ pub async fn control(window: WebviewWindow, action: String) -> AppResult<Value> 
         "resetPlacement" if window.label() == "main" => window
             .state::<crate::core::window::WindowManagerState>()
             .reset_launcher_placement()?,
+        "stopArea" => idx.areas[area::slot(&window)].stop(false)?,
+        "clearArea" => idx.areas[area::slot(&window)].stop(true)?,
         "status" => {
             return Ok(json!(idx
                 .status
@@ -262,6 +265,9 @@ pub async fn search(window: WebviewWindow, query: rank::Query) -> AppResult<Valu
 #[tauri::command]
 pub async fn operation(window: WebviewWindow, action: String, target: String) -> AppResult<Value> {
     guard(&window)?;
+    if matches!(action.as_str(), "scanTree" | "scanFolder") {
+        return area::start(window, target, action == "scanTree");
+    }
     tauri::async_runtime::spawn_blocking(move || actions::perform(&window, &action, &target))
         .await
         .map_err(|_| AppError::internal())?

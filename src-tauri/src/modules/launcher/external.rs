@@ -8,12 +8,14 @@ use tokio::{sync::Semaphore, time::timeout};
 pub enum Source {
     Windows,
     Everything(u16),
+    Area,
 }
 
 impl Source {
     fn enabled(self, cfg: &Value) -> bool {
         cfg["incognito"] != true
             && match self {
+                Self::Area => true,
                 Self::Windows => cfg["windowsSearch"] == true,
                 Self::Everything(port) => {
                     port != 0 && cfg["everything"].as_u64() == Some(port.into())
@@ -60,6 +62,20 @@ pub fn allowed(w: &WebviewWindow, cfg: &Value, target: &str) -> AppResult<Option
         .map_err(|_| AppError::internal())?
         .get(target)
         .copied();
+    let scoped = idx.areas[slot(w)]
+        .data
+        .read()
+        .map_err(|_| AppError::internal())?
+        .rows
+        .get(&target.to_lowercase())
+        .is_some_and(|n| n.entry.target == target);
+    if scoped
+        && index::local(target)
+        && native::local_drive(target.as_bytes()[0])
+        && !index::excluded(Path::new(&target.to_lowercase()), &index::exclusions(cfg))
+    {
+        return Ok(Some(Source::Area));
+    }
     Ok(recent.or(saved).filter(|source| {
         source.enabled(cfg)
             && index::local(target)
@@ -79,16 +95,14 @@ pub fn restore(w: &WebviewWindow, payload: &str) -> AppResult<Vec<Entry>> {
     let cfg = prefs(w.app_handle());
     let mut approved = std::collections::HashMap::new();
     let mut rows = vec![];
-    if cfg["incognito"] != true
-        && !requests.is_empty()
-        && (cfg["windowsSearch"] == true || cfg["everything"].as_u64().is_some_and(|v| v > 0))
-    {
+    if cfg["incognito"] != true && !requests.is_empty() {
         for (target, proof) in requests {
             if let Some(source) = verify(&target, &proof).filter(|s| s.enabled(&cfg)) {
                 approved.insert(target, source);
             }
         }
         for source in [
+            Source::Area,
             Source::Windows,
             Source::Everything(
                 cfg["everything"]
@@ -147,14 +161,21 @@ fn entries(cfg: &Value, source: Source, paths: Vec<PathBuf>) -> Vec<Entry> {
         if m.file_attributes() & 0x400 != 0 {
             continue;
         }
+        let detail = match source {
+            Source::Area => {
+                if let Some(mut node) = index::file_node(&path, &m, false) {
+                    node.entry.detail = "area".into();
+                    rows.push(node.entry)
+                }
+                continue;
+            }
+            Source::Windows => "Windows Search",
+            Source::Everything(_) => "Everything",
+        };
         let mut e = row(
             if m.is_dir() { "folder" } else { "file" },
             name.into(),
-            match source {
-                Source::Windows => "Windows Search",
-                Source::Everything(_) => "Everything",
-            }
-            .into(),
+            detail.into(),
             target.into(),
         );
         e.size = m.len();
@@ -200,6 +221,7 @@ pub async fn query(w: WebviewWindow, kind: &str, q: String) -> AppResult<Vec<Ent
     // Keep the permit on the blocking thread even when the caller times out.
     timeout(Duration::from_secs(3), async move {
         let job = match source {
+            Source::Area => return Err(invalid()),
             Source::Windows => {
                 let permit = WINDOWS.acquire().await.map_err(|_| AppError::internal())?;
                 tauri::async_runtime::spawn_blocking(move || {
@@ -226,7 +248,7 @@ mod tests {
     #[test]
     fn references_bind_to_native_path_and_source() -> AppResult<()> {
         let target = r"C:\work\文档.txt";
-        for source in [Source::Windows, Source::Everything(9123)] {
+        for source in [Source::Area, Source::Windows, Source::Everything(9123)] {
             let proof = reference(target, source)?;
             assert_eq!(verify(target, &proof), Some(source));
             assert_eq!(verify(r"C:\work\other.txt", &proof), None);

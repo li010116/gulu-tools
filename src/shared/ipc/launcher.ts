@@ -62,6 +62,7 @@ export interface Query {
   ext: string;
   category: string;
   directory: string;
+  shallow?: boolean;
   min: number;
   max: number;
   after: number;
@@ -73,7 +74,16 @@ export interface Query {
   limit: number;
 }
 export const control = (
-  action: 'main' | 'hide' | 'toggle' | 'clear' | 'refresh' | 'status' | 'resetPlacement',
+  action:
+    | 'main'
+    | 'hide'
+    | 'toggle'
+    | 'clear'
+    | 'refresh'
+    | 'status'
+    | 'resetPlacement'
+    | 'stopArea'
+    | 'clearArea',
 ) => invokeIpc<Status, { action: string }>('control', { action });
 export const openLauncher = async () => {
   await control('toggle');

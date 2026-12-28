@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   Settings2,
+  ListFilter,
   Ellipsis,
   PanelRight,
   ArrowUpRight,
@@ -42,6 +43,9 @@ import {
 import { translateDynamicKey as tr } from '@/i18n';
 import {
   bestMatches,
+  localFolder,
+  pathScope,
+  type SearchArea,
   changeScope,
   changeFileFilter,
   config,
@@ -54,6 +58,8 @@ import {
 } from './providers';
 import { readMarks, updateMark, splitMarks, record, frequent, moveFavorite } from './history';
 import { disk, execute, main } from './action';
+import { useAreaScan } from './useAreaScan';
+import { AreaBar, AreaDialog } from './SearchArea';
 import { Details, Results } from './Results';
 import './launcher.css';
 
@@ -71,12 +77,17 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
   const c = useMemo(() => config(raw), [raw]);
   const hot = useShortcutStore((s) => s.globalStatuses['global.launcher']);
   const [value, setValue] = useState(c.scope);
-  const [query, setQuery] = useState(value);
+  const [request, setQuery] = useState({ text: value });
+  const query = request.text;
   const [ready, loaded] = useState(false);
   useEffect(() => {
     void loadI18nNamespaces(I18N_NAMESPACES).then(() => loaded(true));
   }, []);
   const [visible, setVisible] = useState(true);
+  const [area, setArea] = useState<SearchArea>();
+  const [filters, setFilters] = useState('');
+  const [areaOpen, showArea] = useState(false);
+
   const [status, setStatus] = useState<Status>();
   const [marks, setMarks] = useState(() => readMarks(c.days));
   const [hits, setHits] = useState<Hit[]>([]);
@@ -103,7 +114,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
   const composing = useRef(false);
   const change = useCallback((s: string) => {
     setValue(s);
-    setQuery(s);
+    setQuery({ text: s });
     setHits([]);
     select('');
     show(false);
@@ -148,6 +159,9 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         requestAnimationFrame(focus);
       } else {
         change('');
+        setArea(undefined);
+        setFilters('');
+        showArea(false);
         setHits([]);
         confirm(undefined);
         resetProviders();
@@ -197,13 +211,40 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       });
     return () => controller.abort();
   }, [c, references, ready, visible, t]);
-  const parsed = useMemo(() => parse(query, c, ranking, ++requestId), [query, c, ranking]);
+  const parsed = useMemo(
+    () => parse(request.text, c, ranking, ++requestId, area, filters),
+    [request, c, ranking, area, filters],
+  );
+  const scan = useAreaScan(area);
+  const typeQuery = (text: string) => {
+    if (area || filters) {
+      const manual = parse(text, c, {}, 0).q;
+      if (!pathScope(manual.scope)) {
+        setFilters('');
+        setArea(undefined);
+        scan.reset();
+      } else if (manual.directory && area) {
+        setArea(undefined);
+        scan.reset();
+      }
+    }
+    change(text);
+  };
+  const hasQuery = !!(query.trim() || parsed.q.directory || filters);
+  const activeArea = parsed.q.directory
+    ? area?.path.toLowerCase() === parsed.q.directory
+      ? area
+      : { path: localFolder(parsed.q.directory) || parsed.q.directory, shallow: false, scan: false }
+    : undefined;
   useLayoutEffect(() => {
     if (!visible || !ready) return;
     const abort = new AbortController();
     const signal = abort.signal;
     const context = { ...parsed, c, signal, saved };
-    const active = providers().filter((p) => p.supports(context));
+    const active =
+      parsed.q.directory && !localFolder(parsed.q.directory)
+        ? []
+        : providers().filter((p) => p.supports(context));
     const timer = setTimeout(
       () => {
         setBusy(true);
@@ -222,7 +263,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
               const batch = await p.run(context);
               if (signal.aborted) return;
               all.push(...batch);
-              if (query.trim() && batch.some((h) => h.entry.kind !== 'web') && !delay)
+              if (hasQuery && batch.some((h) => h.entry.kind !== 'web') && !delay)
                 delay = setTimeout(() => {
                   delay = undefined;
                   publish();
@@ -245,10 +286,22 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [parsed, c, visible, ready, query, status?.revision, i18n.language, saved]);
+  }, [
+    parsed,
+    c,
+    visible,
+    ready,
+    query,
+    hasQuery,
+    status?.revision,
+    i18n.language,
+    saved,
+    scan.progress?.count,
+    scan.progress?.busy,
+  ]);
   const sorted = useMemo(() => groups(hits, c), [hits, c]);
   const rows = useMemo((): Entry[] => {
-    if (!query.trim()) {
+    if (!hasQuery) {
       const entries = sorted.flatMap(([, list]) => list.map((h) => h.entry));
       const pinned: Entry[] = [],
         starred: Entry[] = [],
@@ -310,7 +363,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       ...top.map((e) => ({ ...e, section: 'bestMatches' })),
       ...grouped.filter((e) => !top.includes(e)),
     ];
-  }, [sorted, more, c, t, query, marks, selected]);
+  }, [sorted, more, c, t, hasQuery, marks, selected]);
   const picked = rows.find((e) => e.target === selected);
   const current = selected ? picked : rows[0];
 
@@ -327,7 +380,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
               'copyName',
               'properties',
               current.kind === 'folder' ? 'terminal' : 'openWith',
-              ...(current.kind === 'app' ? ['admin'] : []),
+              ...(current.kind === 'app' && current.detail !== 'area' ? ['admin'] : []),
             ]
           : []),
         ...(current.kind === 'calc' ? ['continue'] : []),
@@ -455,6 +508,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
       ev.nativeEvent.isComposing ||
       ev.keyCode === 229 ||
       composing.current ||
+      areaOpen ||
       admin
     )
       return;
@@ -538,13 +592,41 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
   }, [cursor]);
   const fileQuery = parsed.q;
   const minSize = presets.find((x) => x.bytes + 1 === fileQuery.min);
+  const switchScope = (next: Kind | '') => {
+    if (!pathScope(next)) {
+      setArea(undefined);
+      setFilters('');
+      scan.reset();
+    }
+    change(changeScope(value, parsed.p, next));
+    focus();
+  };
   const setFilter = (op: Parameters<typeof changeFileFilter>[1], arg?: string) => {
-    change(changeFileFilter(value, op, arg));
+    if (op === 'clear') {
+      setArea(undefined);
+      scan.reset();
+    }
+    setFilters(changeFileFilter(filters, op, arg));
+    change(changeFileFilter(value, op));
     if (op !== 'after:') focus();
+  };
+  const applyArea = (next: SearchArea | undefined, ext?: string) => {
+    let raw = pathScope(fileQuery.scope) ? value : changeScope(value, parsed.p, '');
+    raw = changeFileFilter(raw, 'in:');
+    if (ext !== undefined) {
+      raw = changeFileFilter(raw, 'ext:');
+      setFilters(changeFileFilter(filters, 'ext:', ext));
+    }
+    setArea(next);
+    scan.reset();
+    showArea(false);
+    change(raw);
+    requestAnimationFrame(focus);
   };
   const hints = prefixes.filter((p) => value && p.startsWith(value.toLowerCase()) && p !== value);
   const showError =
     error ||
+    (fileQuery.directory && !localFolder(fileQuery.directory) ? t('badArea') : '') ||
     (!isTauriRuntime()
       ? t('unavailable')
       : parsed.q.scope === 'clip' && !c.clipboard
@@ -591,17 +673,29 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             maxLength={256}
             onValueChange={(v) => {
               setValue(v);
-              if (!composing.current) change(v);
+              if (!composing.current) typeQuery(v);
             }}
             debounceMs={0}
             onSearch={(s) => {
-              if (s === value) setQuery(s);
+              if (s === value && s !== query) typeQuery(s);
             }}
             role="combobox"
             aria-expanded={!!rows.length}
             aria-controls="ls-results"
             aria-activedescendant={current ? 'ls-' + rows.indexOf(current) : undefined}
           />
+          <Button
+            className="ls-area-trigger"
+            variant={activeArea ? 'secondary' : 'ghost'}
+            size="sm"
+            title={t('areaTitle')}
+            aria-label={t('areaTitle')}
+            aria-haspopup="dialog"
+            onClick={() => showArea(true)}
+          >
+            <ListFilter />
+            <span>{t('areaFilter')}</span>
+          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -634,8 +728,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
               key={k}
               aria-pressed={parsed.q.scope === k}
               onClick={() => {
-                change(changeScope(value, parsed.p, k));
-                focus();
+                switchScope(k);
               }}
             >
               {k ? t('kind.' + k) : t('all')}
@@ -645,8 +738,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             aria-label={t('categories')}
             value={parsed.q.scope}
             onChange={(ev) => {
-              change(changeScope(value, parsed.p, ev.target.value as Kind));
-              focus();
+              switchScope(ev.target.value as Kind);
             }}
           >
             <option value="">{t('categories')}</option>
@@ -660,18 +752,52 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
           </select>
           {busy && <span role="status">{t('loading')}</span>}
         </div>
+        {areaOpen && (
+          <AreaDialog
+            initial={activeArea}
+            extension={fileQuery.ext}
+            overlay={overlay}
+            onApply={applyArea}
+            onClose={() => {
+              showArea(false);
+              requestAnimationFrame(focus);
+            }}
+          />
+        )}
+        {activeArea && (
+          <AreaBar
+            area={activeArea}
+            scan={scan}
+            onEdit={() => showArea(true)}
+            onScan={() =>
+              localFolder(activeArea.path)
+                ? applyArea({ ...activeArea, scan: true })
+                : showArea(true)
+            }
+            onClear={() => applyArea(undefined)}
+          />
+        )}
         {(fileQuery.scope === 'file' ||
-          (!fileQuery.scope &&
+          (pathScope(fileQuery.scope) &&
             !!(
-              fileQuery.ext ||
+              activeArea ||
               fileQuery.category ||
               fileQuery.min ||
               fileQuery.max ||
               fileQuery.after ||
               fileQuery.before ||
-              fileQuery.directory
+              fileQuery.ext
             ))) && (
           <div className="ls-scopes ls-filters" role="group" aria-label={t('filterLabel')}>
+            {fileQuery.ext && (
+              <button
+                type="button"
+                onClick={() => setFilter('ext:')}
+                aria-label={t('clearExtension')}
+              >
+                {fileQuery.ext} ×
+              </button>
+            )}
             <select
               aria-label={t('anyType')}
               value={fileQuery.category}
@@ -715,7 +841,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             </label>
             <button
               type="button"
-              disabled={changeFileFilter(value, 'clear') === value.trim()}
+              disabled={!area && !filters && changeFileFilter(value, 'clear') === value.trim()}
               onClick={() => setFilter('clear')}
             >
               {t('clearFilters')}
@@ -765,8 +891,21 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
           {!rows.length && (
             <div className="ls-empty">
               <Search />
-              <strong>{busy ? t('loading') : t('empty')}</strong>
-              <p>{parsed.q.scope === 'calc' ? t('calcTip') : t('syntax')}</p>
+              <strong>
+                {busy ||
+                (activeArea?.scan && !scan.failed && (!scan.progress || scan.progress.busy))
+                  ? t('loading')
+                  : t('empty')}
+              </strong>
+              <p>
+                {activeArea
+                  ? activeArea.scan
+                    ? t('emptyArea')
+                    : t('indexedTip')
+                  : parsed.q.scope === 'calc'
+                    ? t('calcTip')
+                    : t('syntax')}
+              </p>
               <Button variant="outline" onClick={() => void goto('/settings?section=launcher')}>
                 {t('manage')}
               </Button>

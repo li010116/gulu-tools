@@ -81,7 +81,8 @@ export function splitMarks(marks: Marks, incognito: boolean) {
 }
 export async function updateMark(c: Config, e: Entry, change: Mark) {
   const needsReference =
-    fileSource(e) && (change.last || change.pin || change.fav || change.alias || change.hotkey);
+    (fileSource(e) || e.detail === 'area') &&
+    (change.last || change.pin || change.fav || change.alias || change.hotkey);
   const patch = needsReference
     ? { ...change, reference: await operation<string>('remember', e.target) }
     : change;

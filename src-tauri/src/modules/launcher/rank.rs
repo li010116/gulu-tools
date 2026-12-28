@@ -11,6 +11,7 @@ pub struct Query {
     pub pid_only: bool,
     pub ext: String,
     pub directory: String,
+    pub shallow: bool,
     pub category: String,
     pub min: u64,
     pub max: u64,
@@ -36,6 +37,17 @@ fn matches_type(p: &str, category: &str) -> bool {
         _ => "other",
     };
     group == category
+}
+fn inside(path: &str, directory: &str, shallow: bool) -> bool {
+    let root = Path::new(directory);
+    let Some(parent) = Path::new(path).parent() else {
+        return false;
+    };
+    if shallow {
+        parent == root
+    } else {
+        parent.starts_with(root)
+    }
 }
 fn score(
     n: &Node,
@@ -68,7 +80,7 @@ fn score(
         }
     }
     if (!q.ext.is_empty() && (!file || !path.ends_with(&q.ext)))
-        || (!q.directory.is_empty() && (!file || !Path::new(path).starts_with(&q.directory)))
+        || (!q.directory.is_empty() && (!file || !inside(path, &q.directory, q.shallow)))
         || (!q.category.is_empty() && (!file || !matches_type(path, &q.category)))
         || e.size < q.min
         || q.max != 0 && e.size > q.max
@@ -236,6 +248,12 @@ pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
     if q.text.len() > 1024 || q.rows.as_ref().is_some_and(|r| r.len() > 20000) {
         return Err(invalid());
     }
+    if !q.directory.is_empty() {
+        q.directory = q.directory.replace('/', "\\").to_lowercase();
+        if !index::local(&q.directory) {
+            return Err(invalid());
+        }
+    }
     let cfg = prefs(w.app_handle());
     let disabled = strings(&cfg, "disabled").collect::<Vec<_>>();
     let idx = w.state::<Index>();
@@ -254,9 +272,31 @@ pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
     } else {
         None
     };
+    let area = if db.is_some() && !q.directory.is_empty() {
+        Some(
+            idx.areas[slot]
+                .data
+                .read()
+                .map_err(|_| AppError::internal())?,
+        )
+    } else {
+        None
+    };
     let iter: Box<dyn Iterator<Item = (&String, &Node)>> = match (own.as_ref(), db.as_ref()) {
         (Some(v), _) => Box::new(v.iter().map(|(k, n)| (k, n))),
-        (_, Some(m)) => Box::new(m.iter()),
+        (_, Some(m)) if q.directory.is_empty() => Box::new(m.iter()),
+        (_, Some(m)) => {
+            // Seek to the directory in the ordered index rather than walking unrelated drives.
+            let prefix = format!("{}\\", q.directory.trim_end_matches('\\'));
+            let local = m
+                .range(prefix.clone()..)
+                .take_while(move |(key, _)| key.starts_with(&prefix));
+            if let Some(data) = area.as_ref().filter(|a| a.directory == q.directory) {
+                Box::new(local.chain(data.rows.iter().filter(|(k, _)| !m.contains_key(*k))))
+            } else {
+                Box::new(local)
+            }
+        }
         _ => return Err(invalid()),
     };
     q.text = q.text.to_lowercase();
@@ -401,6 +441,16 @@ mod tests {
         assert!(score(&n, "", &q, &["wx"], "wx", true, true).is_some_and(|s| s > open));
     }
 
+    #[test]
+    fn directory_boundaries() {
+        assert!(inside(r"g:\work\a.txt", r"g:\work", true));
+        assert!(!inside(r"g:\work\src\a.txt", r"g:\work", true));
+        assert!(inside(r"g:\work\src\a.txt", r"g:\work\", false));
+        assert!(!inside(r"g:\work-copy\a.txt", r"g:\work", false));
+        assert!(!inside(r"d:\work\a.txt", r"g:\", false));
+        assert!(!inside(r"g:\work", r"g:\work", false));
+        assert!(inside(r"g:\a.txt", r"g:\", true));
+    }
     #[test]
     fn numeric_filters_avoid_partial_matches() {
         for (kind, name, detail) in [("port", "8080", "TCP"), ("process", "editor", "PID 8080")] {
