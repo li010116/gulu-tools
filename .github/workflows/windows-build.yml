@@ -4,24 +4,35 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      run_package:
+        description: 'Build and upload Windows installers (uncheck to run checks only)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-x64-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  group: windows-x64-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+
+env:
+  NODE_VERSION: '24'
+  RUSTUP_TOOLCHAIN: 1.97.1-x86_64-pc-windows-msvc
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_TERM_COLOR: always
 
 jobs:
-  build:
+  check:
+    name: Check & Test
     runs-on: windows-2022
-    timeout-minutes: 60
-    env:
-      RUSTUP_TOOLCHAIN: 1.97.1-x86_64-pc-windows-msvc
-      CARGO_INCREMENTAL: '0'
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_TEST_DEBUG: '0'
+    timeout-minutes: 30
     steps:
       - name: Preserve LF endings for Prettier
         run: git config --global core.autocrlf false
@@ -32,7 +43,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
       - uses: pnpm/action-setup@v6
@@ -42,8 +53,23 @@ jobs:
       - name: Install Rust with Clippy and rustfmt
         run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt,clippy --no-self-update
 
+      - name: Cache Rust check dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: check
+          cache-on-failure: true
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify version metadata
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            node scripts/check-version.mjs --tag $env:GITHUB_REF_NAME
+          } else {
+            node scripts/check-version.mjs
+          }
 
       - name: Check code and run frontend tests
         run: pnpm check
@@ -51,27 +77,119 @@ jobs:
       - name: Run Rust tests
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
 
+  package:
+    name: Build Windows x64 Installers
+    needs: check
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.run_package)
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      artifact_name: ${{ steps.package.outputs.name }}
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - name: Preserve LF endings for Prettier
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --no-self-update
+
+      - name: Cache Rust release dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: release
+          cache-on-failure: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Build frontend and Windows installers
         run: pnpm tauri:build
 
-      - name: Collect binaries and generate SHA-256 checksums
+      - name: Collect binaries, generate SHA-256 checksums, and write summary
         id: package
         run: |
+          $ErrorActionPreference = 'Stop'
           $release = 'src-tauri/target/release'
-          $output = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/windows-x64"
-          foreach ($pattern in 'desktop-tools.exe', 'bundle/nsis/*_x64-setup.exe', 'bundle/msi/*_x64_*.msi') {
+          $output = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/windows-x64" -Force
+          $patterns = @(
+            'desktop-tools.exe',
+            'bundle/nsis/*_x64-setup.exe',
+            'bundle/msi/*_x64_zh-CN.msi',
+            'bundle/msi/*_x64_en-US.msi'
+          )
+
+          foreach ($pattern in $patterns) {
             $files = @(Get-Item -Path "$release/$pattern" -ErrorAction Stop)
             if ($files.Count -ne 1 -or $files[0].Length -eq 0) {
               throw "Expected one non-empty file matching $pattern"
             }
             Copy-Item -LiteralPath $files[0].FullName -Destination $output.FullName
           }
-          $checksums = Get-ChildItem -LiteralPath $output.FullName -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
-            "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))"
+
+          $packagedFiles = Get-ChildItem -LiteralPath $output.FullName -File | Sort-Object Name
+          $checksumLines = @()
+          $summaryRows = @()
+
+          foreach ($file in $packagedFiles) {
+            $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sizeMiB = [Math]::Round($file.Length / 1MB, 2)
+            $checksumLines += "$hash  $($file.Name)"
+            $summaryRows += "| ``$($file.Name)`` | $sizeMiB MiB | ``$hash`` |"
           }
-          $checksums | Set-Content -LiteralPath "$output/SHA256SUMS.txt" -Encoding utf8NoBOM
-          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          "name=Desktop-Tools-$version-windows-x64-$($env:GITHUB_SHA.Substring(0, 7))" >> $env:GITHUB_OUTPUT
+
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText(
+            (Join-Path $output.FullName 'SHA256SUMS.txt'),
+            ($checksumLines -join "`n") + "`n",
+            $utf8NoBom
+          )
+
+          $version = (node scripts/check-version.mjs --print-version).Trim()
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw 'Failed to resolve application version'
+          }
+
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $artifactName = "Desktop-Tools-$version-windows-x64-$shortSha"
+
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_OUTPUT,
+            "name=$artifactName`nversion=$version`n",
+            $utf8NoBom
+          )
+
+          $summary = @(
+            "### Windows x64 Build Artifacts (``$artifactName``)",
+            '',
+            "- **Version**: ``$version``",
+            "- **Commit**: ``$shortSha``",
+            '',
+            '| File | Size | SHA-256 |',
+            '| --- | ---: | --- |'
+          ) + $summaryRows + @(
+            '',
+            'Verify locally with PowerShell: `Get-FileHash *.exe, *.msi` and compare against `SHA256SUMS.txt`.'
+          )
+
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_STEP_SUMMARY,
+            ($summary -join "`n") + "`n",
+            $utf8NoBom
+          )
 
       - name: Upload Windows package
         uses: actions/upload-artifact@v7
@@ -80,3 +198,85 @@ jobs:
           path: ${{ runner.temp }}/windows-x64/
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows package artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.package.outputs.artifact_name }}
+          path: release-assets
+
+      - name: Verify SHA-256 checksums
+        working-directory: release-assets
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ github.ref_name }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          is_prerelease="false"
+          if [[ "$TAG_NAME" == *-* ]]; then
+            is_prerelease="true"
+          fi
+
+          header_file="$(mktemp)"
+          {
+            echo "## Windows x64 安装包（${TAG_NAME}）"
+            echo
+            echo '- **NSIS 安装包**（`*_x64-setup.exe`）：内置简体中文 / 繁體中文 / English 安装向导，推荐常规用户下载。'
+            echo '- **MSI 安装包**（`*_x64_zh-CN.msi` / `*_x64_en-US.msi`）：提供简体中文与英文独立安装包，适合静默或批量部署。'
+            echo '- **绿色主程序**（`desktop-tools.exe`）：免安装运行，需要系统已安装 Microsoft Edge WebView2 Runtime。'
+            echo '- **完整性校验**：下载后请核对附件 `SHA256SUMS.txt`（当前构建未配置代码签名）。'
+            echo
+            echo '### SHA-256 校验和'
+            echo
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > "$header_file"
+
+          assets=(release-assets/*)
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "${assets[@]}" --clobber
+            generated_notes="$(gh api --method POST "repos/${GH_REPO}/releases/generate-notes" -f tag_name="$TAG_NAME" --jq '.body' || true)"
+            merged_notes_file="$(mktemp)"
+            cat "$header_file" > "$merged_notes_file"
+            if [[ -n "$generated_notes" ]]; then
+              printf '\n%s\n' "$generated_notes" >> "$merged_notes_file"
+            fi
+            gh release edit "$TAG_NAME" \
+              --title "Desktop Tools ${TAG_NAME}" \
+              --notes-file "$merged_notes_file" \
+              --prerelease="$is_prerelease"
+          else
+            gh release create "$TAG_NAME" "${assets[@]}" \
+              --title "Desktop Tools ${TAG_NAME}" \
+              --notes "$(cat "$header_file")" \
+              --generate-notes \
+              --verify-tag \
+              --prerelease="$is_prerelease"
+          fi
+
+          release_url="$(gh release view "$TAG_NAME" --json url --jq '.url')"
+          {
+            echo '### GitHub Release Published'
+            echo
+            echo "- **Tag**: \`${TAG_NAME}\`"
+            echo "- **Version**: \`${VERSION}\`"
+            echo "- **Prerelease**: \`${is_prerelease}\`"
+            echo "- **URL**: ${release_url}"
+          } >> "$GITHUB_STEP_SUMMARY"

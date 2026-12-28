@@ -51,36 +51,40 @@ pnpm dev
 
 ## 常用脚本
 
-| 命令                  | 说明                                             |
-| --------------------- | ------------------------------------------------ |
-| `pnpm dev`            | 启动 Vite 开发服务器（`http://localhost:1420`）  |
-| `pnpm tauri:dev`      | 启动 Tauri 桌面端开发模式                        |
-| `pnpm build`          | 类型检查并构建前端生产产物                       |
-| `pnpm tauri:build`    | 构建 Windows 安装包                              |
-| `pnpm typecheck`      | TypeScript 严格类型检查                          |
-| `pnpm lint`           | ESLint（含模块依赖边界与 IPC 封装约束）          |
-| `pnpm format:check`   | 校验 Prettier 格式                               |
-| `pnpm i18n:check`     | 翻译完整性与硬编码文案扫描                       |
-| `pnpm test`           | 运行 Vitest 测试                                 |
-| `pnpm rust:fmt:check` | 校验 Rust 格式                                   |
-| `pnpm rust:clippy`    | 运行 Clippy（`-D warnings`）                     |
-| `pnpm check`          | 一键运行类型、Lint、格式、i18n、测试与 Rust 检查 |
+| 命令                  | 说明                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`            | 启动 Vite 开发服务器（`http://localhost:1420`）                   |
+| `pnpm tauri:dev`      | 启动 Tauri 桌面端开发模式                                         |
+| `pnpm build`          | 类型检查并构建前端生产产物                                        |
+| `pnpm tauri:build`    | 构建 Windows 安装包                                               |
+| `pnpm typecheck`      | TypeScript 严格类型检查                                           |
+| `pnpm lint`           | ESLint（含模块依赖边界与 IPC 封装约束）                           |
+| `pnpm format:check`   | 校验 Prettier 格式                                                |
+| `pnpm i18n:check`     | 翻译完整性与硬编码文案扫描                                        |
+| `pnpm version:check`  | 校验 `package.json` / `tauri.conf.json` / `Cargo.toml` 版本一致性 |
+| `pnpm test`           | 运行 Vitest 测试                                                  |
+| `pnpm rust:fmt:check` | 校验 Rust 格式                                                    |
+| `pnpm rust:clippy`    | 运行 Clippy（`-D warnings`）                                      |
+| `pnpm check`          | 一键运行类型、Lint、格式、i18n、版本、测试与 Rust 检查            |
 
 完整交付前还需运行 `cargo test --manifest-path src-tauri/Cargo.toml` 与 `pnpm build`。
 
-## GitHub 自动打包
+## GitHub 自动打包与发布
 
-推送到 `main` 或推送以 `v` 开头的标签会触发 [Windows x64 工作流](https://github.com/li010116/gulu-tools/actions/workflows/windows-build.yml)。也可以在该页面点击 **Run workflow**，选择分支后手动打包。
+[Windows x64 工作流](https://github.com/li010116/gulu-tools/actions/workflows/windows-build.yml) 按阶段拆分为 `check` → `package` → `release` 三个任务，并接入了 `pnpm` 与 Rust 编译缓存（`Swatinem/rust-cache`）：
 
-工作流先运行 `pnpm check` 和 Rust 测试，通过后执行 `pnpm tauri:build`。Tauri 会自动调用 `pnpm build` 构建前端。
+- **Pull Request（目标 `main`）**：仅运行 `check`（版本号校验、`pnpm check` 与 Rust 单元测试），快速反馈且不执行耗时打包。
+- **推送到 `main` 或手动触发（Run workflow）**：检查通过后构建安装包、在运行摘要（Summary）展示产物与 SHA-256 表格，并上传保留 30 天的 Artifact（手动触发可取消勾选 `run_package` 仅执行检查）。
+- **推送 `v*` 标签（如 `v0.1.0`、`v0.2.0-beta.1`）**：先强制校验标签与 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 版本一致（预发布版本若启用 MSI 需在 `tauri.conf.json` 配置纯数字 `bundle.windows.wix.version`），打包并通过 `SHA256SUMS.txt` 校验后自动发布 GitHub Release（含 `-` 后缀的标签自动标记为 Pre-release，并自动生成 Release Notes）。
 
-在成功的运行记录底部找到 **Artifacts**，下载 `Desktop-Tools-<版本>-windows-x64-<提交短哈希>`。压缩包保留 30 天，包含以下文件。
+每次打包产物 `Desktop-Tools-<版本>-windows-x64-<提交短哈希>` 包含以下文件：
 
-- `*_x64-setup.exe` 和 `*_x64_*.msi` 两种安装包，任选一种安装。
-- `desktop-tools.exe` 主程序，直接运行需要系统已安装 WebView2。
-- `SHA256SUMS.txt` 校验清单，解压后可用 PowerShell 执行 `Get-FileHash *.exe, *.msi` 核对。
+- `*_x64-setup.exe`：NSIS 安装包，内置简体中文 / 繁體中文 / English 安装向导与语言选择器。
+- `*_x64_zh-CN.msi` 与 `*_x64_en-US.msi`：简体中文与英文 MSI 安装包，适合静默或批量部署。
+- `desktop-tools.exe`：免安装主程序，直接运行需要系统已安装 WebView2。
+- `SHA256SUMS.txt`：校验清单，解压后可用 PowerShell 执行 `Get-FileHash *.exe, *.msi` 核对。
 
-当前构建未配置代码签名，也不会自动发布到 GitHub Releases。
+当前构建未配置代码签名。
 
 ## 项目结构
 
