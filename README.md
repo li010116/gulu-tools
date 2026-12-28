@@ -68,6 +68,20 @@ pnpm dev
 
 完整交付前还需运行 `cargo test --manifest-path src-tauri/Cargo.toml` 与 `pnpm build`。
 
+## GitHub 自动打包
+
+推送到 `main` 或推送以 `v` 开头的标签会触发 [Windows x64 工作流](https://github.com/li010116/gulu-tools/actions/workflows/windows-build.yml)。也可以在该页面点击 **Run workflow**，选择分支后手动打包。
+
+工作流先运行 `pnpm check` 和 Rust 测试，通过后执行 `pnpm tauri:build`。Tauri 会自动调用 `pnpm build` 构建前端。
+
+在成功的运行记录底部找到 **Artifacts**，下载 `Desktop-Tools-<版本>-windows-x64-<提交短哈希>`。压缩包保留 30 天，包含以下文件。
+
+- `*_x64-setup.exe` 和 `*_x64_*.msi` 两种安装包，任选一种安装。
+- `desktop-tools.exe` 主程序，直接运行需要系统已安装 WebView2。
+- `SHA256SUMS.txt` 校验清单，解压后可用 PowerShell 执行 `Get-FileHash *.exe, *.msi` 核对。
+
+当前构建未配置代码签名，也不会自动发布到 GitHub Releases。
+
 ## 项目结构
 
 ```text

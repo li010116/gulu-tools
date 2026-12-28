@@ -1,0 +1,82 @@
+name: Windows x64
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1-x86_64-pc-windows-msvc
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - name: Preserve LF endings for Prettier
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Install Rust with Clippy and rustfmt
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt,clippy --no-self-update
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check code and run frontend tests
+        run: pnpm check
+
+      - name: Run Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Build frontend and Windows installers
+        run: pnpm tauri:build
+
+      - name: Collect binaries and generate SHA-256 checksums
+        id: package
+        run: |
+          $release = 'src-tauri/target/release'
+          $output = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/windows-x64"
+          foreach ($pattern in 'desktop-tools.exe', 'bundle/nsis/*_x64-setup.exe', 'bundle/msi/*_x64_*.msi') {
+            $files = @(Get-Item -Path "$release/$pattern" -ErrorAction Stop)
+            if ($files.Count -ne 1 -or $files[0].Length -eq 0) {
+              throw "Expected one non-empty file matching $pattern"
+            }
+            Copy-Item -LiteralPath $files[0].FullName -Destination $output.FullName
+          }
+          $checksums = Get-ChildItem -LiteralPath $output.FullName -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+            "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))"
+          }
+          $checksums | Set-Content -LiteralPath "$output/SHA256SUMS.txt" -Encoding utf8NoBOM
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "name=Desktop-Tools-$version-windows-x64-$($env:GITHUB_SHA.Substring(0, 7))" >> $env:GITHUB_OUTPUT
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ runner.temp }}/windows-x64/
+          if-no-files-found: error
+          retention-days: 30
