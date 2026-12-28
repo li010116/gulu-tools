@@ -1,0 +1,26 @@
+# Enforce LF line endings across all machines regardless of local core.autocrlf
+* text=auto eol=lf
+
+# Windows batch scripts require CRLF for cmd.exe compatibility
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell scripts must stay LF
+*.sh text eol=lf
+
+# Explicitly mark common binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.exe binary
+*.dll binary
+*.zip binary
+*.pdf binary
