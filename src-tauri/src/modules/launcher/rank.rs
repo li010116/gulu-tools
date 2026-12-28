@@ -80,35 +80,158 @@ fn score(
     if q.exact && n.lower != q.text && alias != q.text {
         return None;
     }
-    let mut points = if n.lower == q.text { 110 } else { 0 };
-    for word in words {
-        points += if alias == *word {
-            300
+    if words.is_empty() {
+        return Some(0);
+    }
+    let term = q.text.as_str();
+    if !term.is_empty() {
+        if alias == term {
+            return Some(940);
+        }
+        if n.lower == term
+            || (e.kind == "app"
+                && term.ends_with(".exe")
+                && path.rsplit(['\\', '/']).next() == Some(term))
+        {
+            return Some(840);
+        }
+        if e.kind == "file"
+            && n.lower
+                .rsplit_once('.')
+                .is_some_and(|(stem, _)| stem == term)
+        {
+            return Some(750);
+        }
+        if (pinyin || n.lower.is_ascii()) && n.phonetic == term {
+            return Some(770);
+        }
+        if pinyin && n.initials == term {
+            return Some(735);
+        }
+        if synonyms(e, &n.lower).contains(&term) {
+            return Some(740);
+        }
+    }
+
+    // Compare whole queries on the same scale regardless of the number of words.
+    let mut points = 0;
+    for &word in words {
+        points += if alias == word {
+            590
         } else if n.lower.starts_with(word) {
-            145
-        } else if alias.contains(word) {
-            135
+            540
+        } else if alias.starts_with(word) {
+            530
         } else if n.lower.contains(word) {
-            112
-        } else if pinyin && (n.phonetic.starts_with(word) || n.initials.starts_with(word)) {
-            106
-        } else if pinyin && (n.phonetic.contains(word) || n.initials.contains(word)) {
-            85
+            if token(&n.lower, word) {
+                510
+            } else {
+                425
+            }
+        } else if alias.contains(word) {
+            415
+        } else if (pinyin || n.lower.is_ascii()) && n.phonetic.starts_with(word) {
+            500
+        } else if pinyin && n.initials.starts_with(word) {
+            475
+        } else if (pinyin || n.lower.is_ascii()) && n.phonetic.contains(word) {
+            390
+        } else if pinyin && n.initials.contains(word) {
+            360
         } else if n.hint.contains(word) {
-            80
+            if token(&n.hint, word) {
+                315
+            } else {
+                230
+            }
         } else if file && path.contains(word) {
-            48
-        } else if fuzzy && word.len() >= 3 && {
-            let mut it = n.lower.chars();
-            word.chars().all(|c| it.any(|v| v == c))
-        } {
-            22
+            150
+        } else if fuzzy
+            && word.chars().take(3).count() == 3
+            && !word.bytes().all(|b| b.is_ascii_digit())
+            && {
+                let mut it = n.lower.chars();
+                word.chars().all(|c| it.any(|v| v == c))
+            }
+        {
+            70
         } else {
             return None;
         };
     }
-    Some(points)
+    let phrase = if words.len() > 1 && n.lower.contains(term) {
+        55
+    } else {
+        0
+    };
+    Some(points / words.len() as i64 + phrase)
 }
+
+fn token(text: &str, word: &str) -> bool {
+    text.split(|c: char| !c.is_alphanumeric())
+        .any(|s| s == word)
+}
+
+// Match alternate names only on existing entries. Never create a launch target from text.
+fn synonyms(e: &Entry, name: &str) -> &'static [&'static str] {
+    match e.kind.as_str() {
+        "command" => match e.target.as_str() {
+            "cmd:frp.open" => &["frp", "frpc", "frp管理", "frp 管理"],
+            "cmd:api.open" => &["api", "api调试", "api 调试"],
+            "cmd:clipboard.open" => &[
+                "clipboard",
+                "剪贴板",
+                "剪切板",
+                "剪貼簿",
+                "剪貼板",
+                "剪切板管理",
+            ],
+            "cmd:module.openMonitor" => &["monitor", "监控", "監控"],
+            "cmd:process.open" => &["process", "进程", "處理程序"],
+            "cmd:port.lookup" => &["port", "端口", "連接埠"],
+            _ => &[],
+        },
+        "app" => match name {
+            "微信" | "wechat" | "weixin" => &["wechat", "weixin", "微信"],
+            "计算器" | "小算盤" | "calculator" => &["calc", "calculator", "计算器", "小算盤"],
+            "命令提示符" | "命令提示字元" | "command prompt" => &[
+                "cmd",
+                "cmd.exe",
+                "命令提示符",
+                "命令提示字元",
+                "command prompt",
+            ],
+            "记事本" | "記事本" | "notepad" => &["notepad", "记事本", "記事本"],
+            "visual studio code" => &["vscode", "vs code"],
+            "microsoft edge" => &["edge", "msedge"],
+            "google chrome" => &["chrome", "谷歌浏览器", "谷歌瀏覽器"],
+            _ => &[],
+        },
+        _ => &[],
+    }
+}
+
+fn ranked_score(base: i64, mark: &Value, now: u64, favorites: bool, recent: bool) -> i64 {
+    let last = mark["last"].as_u64().unwrap_or(0) / 1000;
+    let age = (now.saturating_sub(last) / 86400).min(30) as i64;
+    let count = mark["count"].as_i64().unwrap_or(0).clamp(0, 30);
+    let order = mark["order"].as_i64().unwrap_or(0).clamp(-30, 30);
+    // Keep the full manual ordering on the home screen. In ranked searches
+    // the combined preference boost is capped at 48, below the exact-match gap.
+    let mut boost = 0;
+    if mark["pin"] == true {
+        boost += if base == 0 { 1000 } else { 24 };
+    }
+    if favorites && mark["fav"] == true {
+        boost += if base == 0 { 65 + order } else { 12 };
+    }
+    if recent && last > 0 {
+        let usage = 30 - age + count;
+        boost += if base == 0 { usage } else { usage / 5 };
+    }
+    base + boost
+}
+
 pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
     if q.text.len() > 1024 || q.rows.as_ref().is_some_and(|r| r.len() > 20000) {
         return Err(invalid());
@@ -178,17 +301,14 @@ pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
             continue;
         }
         let alias = mark["alias"].as_str().unwrap_or("").to_lowercase();
-        if let Some(mut s) = score(n, k, &q, &words, &alias, pin, fuzzy) {
-            if pinned {
-                s += 1000
-            }
-            if fav {
-                s += 65 + mark["order"].as_i64().unwrap_or(0).clamp(-30, 30)
-            }
-            if last > 0 {
-                s += 30i64.saturating_sub((now.saturating_sub(last) / 86400).min(30) as i64)
-                    + mark["count"].as_i64().unwrap_or(0).min(30)
-            }
+        if let Some(base) = score(n, k, &q, &words, &alias, pin, fuzzy) {
+            let s = ranked_score(
+                base,
+                mark,
+                now,
+                cfg["favorites"] != false,
+                cfg["recent"] != false && cfg["incognito"] != true,
+            );
             let list = hits.entry(&e.kind).or_default();
             list.push((s, e));
             if list.len() >= 2 * limit {
@@ -210,6 +330,77 @@ pub fn find(w: &WebviewWindow, mut q: Query) -> AppResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn lookup(kind: &str, name: &str, target: &str, term: &str) -> Option<i64> {
+        let n = Node::new(row(kind, name.into(), "".into(), target.into()));
+        let q = Query {
+            text: term.into(),
+            ..Default::default()
+        };
+        score(
+            &n,
+            target,
+            &q,
+            &term.split_whitespace().collect::<Vec<_>>(),
+            "",
+            true,
+            true,
+        )
+    }
+
+    #[test]
+    fn complete_spelling_beats_even_a_pinned_partial_match() {
+        let favorite = json!({"pin":true, "fav":true, "order":30, "last":1_000_000,"count":50});
+        for (term, name, other) in [
+            ("wx", "微信", "微信样例.txt"),
+            ("weixin", "微信", "微信开发者工具"),
+            ("jsq", "计算器", "计算器帮助"),
+            ("cmd", "Command Prompt", "Git CMD"),
+            ("vs code", "Visual Studio Code", "VS Code Installer"),
+        ] {
+            let best = lookup("app", name, "", term).unwrap_or_default();
+            let partial = lookup("file", other, "", term).unwrap_or_default();
+            assert!(
+                partial > 0 && best > ranked_score(partial, &favorite, 1000, true, true),
+                "{term}"
+            );
+        }
+        assert_eq!(ranked_score(0, &favorite, 1000, true, true), 1155);
+        assert_eq!(ranked_score(540, &favorite, 1000, false, false), 564);
+        assert_eq!(
+            lookup("file", "texture-lab-1781062585002.png", "", "8080"),
+            None
+        );
+        assert!(lookup("app", "微信", "", "wechat").is_some());
+    }
+
+    #[test]
+    fn prefer_entry_points_and_name_matches_over_incidental_text() {
+        let open = lookup("command", "打开 FRP 管理", "cmd:frp.open", "frp").unwrap_or_default();
+        let logs =
+            lookup("command", "FRP：查看实时日志", "cmd:frp.openLogs", "frp").unwrap_or_default();
+        assert!(logs > 0 && open > logs);
+        assert!(
+            lookup("command", "剪贴板管理", "cmd:clipboard.open", "剪切板")
+                .is_some_and(|s| s > logs)
+        );
+        assert!(
+            lookup("file", "report.pdf", "", "report")
+                > lookup("file", "notes.pdf", "c:/report/notes.pdf", "report")
+        );
+        assert!(
+            lookup("file", "draft report.pdf", "", "draft report")
+                > lookup("file", "report draft.pdf", "", "draft report")
+        );
+        let n = Node::new(row("app", "微信".into(), "".into(), "".into()));
+        let q = Query {
+            text: "wx".into(),
+            exact: true,
+            ..Default::default()
+        };
+        assert_eq!(score(&n, "", &q, &["wx"], "", true, true), None);
+        assert!(score(&n, "", &q, &["wx"], "wx", true, true).is_some_and(|s| s > open));
+    }
+
     #[test]
     fn numeric_filters_avoid_partial_matches() {
         for (kind, name, detail) in [("port", "8080", "TCP"), ("process", "editor", "PID 8080")] {

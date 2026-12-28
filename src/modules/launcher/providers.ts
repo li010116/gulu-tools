@@ -423,6 +423,11 @@ registerProvider({
       score: -100 - i,
     })),
 });
+// Source preference breaks close matches without overriding a stronger match tier.
+function relevance(hit: Hit, c: Config) {
+  return hit.score - 2 * c.priority.indexOf(hit.entry.kind);
+}
+
 export function groups(hits: Hit[], c: Config) {
   const grouped = new Map<Kind, Hit[]>();
   const seen = new Set<string>();
@@ -430,7 +435,9 @@ export function groups(hits: Hit[], c: Config) {
     (a, b) =>
       b.score - a.score ||
       Number(!!fileSource(a.entry)) - Number(!!fileSource(b.entry)) ||
-      a.entry.name.localeCompare(b.entry.name),
+      a.entry.name.length - b.entry.name.length ||
+      a.entry.name.localeCompare(b.entry.name) ||
+      a.entry.target.localeCompare(b.entry.target),
   )) {
     const e = h.entry;
     const key = ['app', 'file', 'folder'].includes(e.kind) ? e.target.toLowerCase() : e.target;
@@ -442,6 +449,25 @@ export function groups(hits: Hit[], c: Config) {
     group.push(h);
     grouped.set(e.kind, group);
   }
-  const rank = ([k, v]: [Kind, Hit[]]) => v[0]!.score - 8 * c.priority.indexOf(k);
-  return [...grouped].sort((a, b) => rank(b) - rank(a));
+  return [...grouped].sort((a, b) => relevance(b[1][0]!, c) - relevance(a[1][0]!, c));
+}
+
+// Interleave strong matches only when more than one category competes for
+// the first screen. Keep the remaining results under their own headings.
+export function bestMatches(sorted: [Kind, Hit[]][], c: Config): Entry[] {
+  const names = new Set<string>();
+  const top = sorted
+    .flatMap(([kind, hits]) => hits.slice(0, c.limits?.[kind] || c.limit))
+    .filter(({ entry, score }) => {
+      // A substring inside a running process (e.g. "port" in "reporter")
+      // or several PIDs of the same binary should not fill the top slots.
+      if (score < (entry.kind === 'process' ? 500 : 400)) return false;
+      const key = entry.kind + ':' + entry.name.toLowerCase();
+      if (names.has(key)) return false;
+      names.add(key);
+      return true;
+    })
+    .sort((a, b) => relevance(b, c) - relevance(a, c))
+    .slice(0, 4);
+  return new Set(top.map((hit) => hit.entry.kind)).size > 1 ? top.map(({ entry }) => entry) : [];
 }

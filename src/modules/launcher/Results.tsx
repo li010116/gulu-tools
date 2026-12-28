@@ -150,8 +150,8 @@ export function Results({
                   tabIndex={-1}
                   className="ls-row"
                   onMouseDown={(ev) => ev.preventDefault()}
-                  onMouseMove={() => {
-                    if (!is) pick(e);
+                  onMouseMove={(event) => {
+                    if (!is && (event.movementX || event.movementY)) pick(e);
                   }}
                   onClick={() => run(e)}
                 >
@@ -169,6 +169,9 @@ export function Results({
                             t('kind.' + e.kind)}
                     </span>
                   </span>
+                  {e.section === 'bestMatches' && (
+                    <small className="text-muted-foreground">{t('kind.' + e.kind)}</small>
+                  )}
                   {fileSource(e) && (
                     <small className="text-muted-foreground">{fileSource(e)}</small>
                   )}

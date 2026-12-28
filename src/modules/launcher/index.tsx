@@ -41,6 +41,7 @@ import {
 } from '@/shared/ipc/launcher';
 import { translateDynamicKey as tr } from '@/i18n';
 import {
+  bestMatches,
   changeScope,
   changeFileFilter,
   config,
@@ -211,8 +212,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         const all: Hit[] = [];
         const publish = () => {
           if (signal.aborted) return;
-          const best = groups(all, c)[0]?.[1][0]?.entry;
-          if (query.trim() && best && best.kind !== 'web') select((id) => id || best.target);
+          // Until the user navigates, the highest ranked result owns Enter.
           setHits([...all]);
         };
         let delay: ReturnType<typeof setTimeout> | undefined;
@@ -222,7 +222,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
               const batch = await p.run(context);
               if (signal.aborted) return;
               all.push(...batch);
-              if (query.trim() && !delay)
+              if (query.trim() && batch.some((h) => h.entry.kind !== 'web') && !delay)
                 delay = setTimeout(() => {
                   delay = undefined;
                   publish();
@@ -289,7 +289,8 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         ...quick,
       ];
     }
-    return sorted.flatMap(([kind, list]) => {
+    const top = bestMatches(sorted, c);
+    const grouped = sorted.flatMap(([kind, list]) => {
       const limit = c.limits?.[kind] || c.limit;
       const values = list.map((h) => h.entry);
       // A late provider can move the active result below the collapsed group.
@@ -304,6 +305,11 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
         { kind, name: t('more'), target: 'more:' + kind, detail: '' },
       ];
     });
+    if (!top.length) return grouped;
+    return [
+      ...top.map((e) => ({ ...e, section: 'bestMatches' })),
+      ...grouped.filter((e) => !top.includes(e)),
+    ];
   }, [sorted, more, c, t, query, marks, selected]);
   const picked = rows.find((e) => e.target === selected);
   const current = selected ? picked : rows[0];
@@ -437,6 +443,7 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
   };
   const openMenu = () => {
     if (!current || isMore) return;
+    select(current.target);
     show(true);
     filter('');
     move(0);
@@ -753,7 +760,9 @@ export default function Launcher({ overlay = false }: { overlay?: boolean }) {
             query={parsed.q.text}
             marks={marks}
             run={(e) => void run(e)}
-            pick={(e) => select(e.target)}
+            pick={(e) => {
+              if (!menu) select(e.target);
+            }}
           />
           {!rows.length && (
             <div className="ls-empty">

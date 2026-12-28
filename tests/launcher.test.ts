@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calculate } from '@/modules/launcher/calculate';
 import { clean, splitMarks, frequent, reorder, favoritesInOrder } from '@/modules/launcher/history';
 import {
+  bestMatches,
   changeFileFilter,
   changeScope,
   parse,
@@ -195,6 +196,51 @@ describe('launcher', () => {
       ['folder', 1],
       ['file', 1],
     ]);
+  });
+  it('surfaces stronger results across categories without letting a path or history dominate', () => {
+    const c = config({ priority: ['file', 'command', 'app'] });
+    const app = { name: '微信', target: 'app', kind: 'app' as const, detail: '' };
+    const doc = { name: '微信样例.txt', target: 'file', kind: 'file' as const, detail: '' };
+    const other = { ...doc, target: 'more', name: 'notes.txt' };
+    const hits = [
+      { entry: doc, score: 523 },
+      { entry: app, score: 735 },
+      { entry: other, score: 198 },
+    ];
+    expect(bestMatches(groups(hits, c), c)).toEqual([app, doc]);
+    expect(bestMatches(groups([...hits].reverse(), c), c)).toEqual([app, doc]);
+    expect(bestMatches(groups(hits.slice(1), c), c)).toEqual([]);
+    const tied = [{ entry: doc, score: 735 }, ...hits];
+    expect(bestMatches(groups(tied, c), c)).toEqual([doc, app]);
+    expect(bestMatches(groups(tied, config({ disabled: ['file'] })), c)).toEqual([]);
+  });
+  it('keeps short names first on ties and respects per-kind limits in best matches', () => {
+    const c = config({ limits: { app: 1 } });
+    const app = { name: 'Git', target: 'git', kind: 'app' as const, detail: '' };
+    const other = { ...app, name: 'A Git Client', target: 'other' };
+    const folder = { name: 'git', target: 'folder', kind: 'folder' as const, detail: '' };
+    const sorted = groups(
+      [other, folder, app].map((entry) => ({ entry, score: 540 })),
+      c,
+    );
+    expect(bestMatches(sorted, c)).toEqual([app, folder]);
+    expect(sorted[0]?.[1].map((h) => h.entry)).toEqual([app, other]);
+  });
+  it('reserves just one top slot per process name and keeps each PID accessible', () => {
+    const c = config({});
+    const app = { name: 'Command Prompt', target: 'cmd', kind: 'app' as const, detail: '' };
+    const proc = { name: 'cmd.exe', target: 'pid1', kind: 'process' as const, detail: 'PID 1' };
+    const sorted = groups(
+      [
+        { entry: app, score: 740 },
+        { entry: proc, score: 540 },
+        { entry: { ...proc, target: 'pid2', detail: 'PID 2' }, score: 540 },
+        { entry: { ...proc, name: 'gitcmd.exe', target: 'pid3', detail: 'PID 3' }, score: 425 },
+      ],
+      c,
+    );
+    expect(bestMatches(sorted, c)).toEqual([app, proc]);
+    expect(sorted.find(([kind]) => kind === 'process')?.[1]).toHaveLength(3);
   });
   it('keeps external references out of ranking and suppresses restoration in private mode', () => {
     const marks = {
