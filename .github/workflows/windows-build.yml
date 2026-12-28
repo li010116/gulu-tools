@@ -137,7 +137,9 @@ jobs:
             if ($files.Count -ne 1 -or $files[0].Length -eq 0) {
               throw "Expected one non-empty file matching $pattern"
             }
-            Copy-Item -LiteralPath $files[0].FullName -Destination $output.FullName
+            # Use the same filenames in the checksum manifest and on GitHub Releases.
+            $assetName = $files[0].Name -replace '[^A-Za-z0-9._-]', '-'
+            Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $output.FullName $assetName)
           }
 
           $packagedFiles = Get-ChildItem -LiteralPath $output.FullName -File | Sort-Object Name
@@ -228,7 +230,7 @@ jobs:
           set -euo pipefail
 
           is_prerelease="false"
-          if [[ "$TAG_NAME" == *-* ]]; then
+          if [[ "${VERSION%%+*}" == *-* ]]; then
             is_prerelease="true"
           fi
 
@@ -250,26 +252,18 @@ jobs:
 
           assets=(release-assets/*)
 
+          # A rerun must never replace published binaries or manually edited release notes.
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "${assets[@]}" --clobber
-            generated_notes="$(gh api --method POST "repos/${GH_REPO}/releases/generate-notes" -f tag_name="$TAG_NAME" --jq '.body' || true)"
-            merged_notes_file="$(mktemp)"
-            cat "$header_file" > "$merged_notes_file"
-            if [[ -n "$generated_notes" ]]; then
-              printf '\n%s\n' "$generated_notes" >> "$merged_notes_file"
-            fi
-            gh release edit "$TAG_NAME" \
-              --title "Desktop Tools ${TAG_NAME}" \
-              --notes-file "$merged_notes_file" \
-              --prerelease="$is_prerelease"
-          else
-            gh release create "$TAG_NAME" "${assets[@]}" \
-              --title "Desktop Tools ${TAG_NAME}" \
-              --notes "$(cat "$header_file")" \
-              --generate-notes \
-              --verify-tag \
-              --prerelease="$is_prerelease"
+            echo "::error::A release already exists for $TAG_NAME. Refusing to overwrite it."
+            exit 1
           fi
+
+          gh release create "$TAG_NAME" "${assets[@]}" \
+            --title "Desktop Tools ${TAG_NAME}" \
+            --notes "$(cat "$header_file")" \
+            --generate-notes \
+            --verify-tag \
+            --prerelease="$is_prerelease"
 
           release_url="$(gh release view "$TAG_NAME" --json url --jq '.url')"
           {

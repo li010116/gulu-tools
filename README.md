@@ -84,6 +84,8 @@ pnpm dev
 - `desktop-tools.exe`：免安装主程序，直接运行需要系统已安装 WebView2。
 - `SHA256SUMS.txt`：校验清单，解压后可用 PowerShell 执行 `Get-FileHash *.exe, *.msi` 核对。
 
+只有推送版本标签才会发布到 [GitHub Releases](https://github.com/li010116/gulu-tools/releases)。推送 `main` 和手动运行均不会发布。发布前会统一附件名并校验 SHA-256，下载后可按清单逐项核对。若该标签已有 Release，工作流会停止发布，保留原有附件和说明。
+
 当前构建未配置代码签名。
 
 ## 项目结构
