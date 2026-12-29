@@ -1,6 +1,7 @@
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ResizablePanel, SplitPane, SplitPaneHandle } from '@/components/ui/resizable';
@@ -26,12 +27,18 @@ export function FrpPage(): ReactElement {
   const { t } = useTranslation('frp');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedProfile = searchParams.get('profile');
+  const requestedProxy = searchParams.get('proxy');
   const requestedServer = searchParams.get('server');
+  const requestedLr = searchParams.get('_lr');
   const moduleSettings = useSettingsStore((s) => s.moduleSettings);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const confirmedLrRef = useRef<string | null>(null);
 
   const activeTab = useFrpStore((s) => s.activeTab);
   const workspaceSection = useFrpStore((s) => s.workspaceSection);
   const selectedProfileId = useFrpStore((s) => s.selectedProfileId);
+  const profiles = useFrpStore((s) => s.profiles);
+  const servers = useFrpStore((s) => s.servers);
   const setActiveTab = useFrpStore((s) => s.setActiveTab);
   const selectInstance = useFrpStore((s) => s.selectInstance);
   const wizardOpen = useFrpStore((s) => s.wizardOpen);
@@ -71,16 +78,62 @@ export function FrpPage(): ReactElement {
   }, [requestedProfile, requestedServer]);
 
   useEffect(() => {
-    void refreshWorkspace();
+    let live = true;
+    void refreshWorkspace().finally(() => {
+      if (live) setWorkspaceReady(true);
+    });
     void loadTemplates();
     let dispose: (() => void) | undefined;
     void startEventBridge().then((unlisten) => {
       dispose = unlisten;
     });
     return () => {
+      live = false;
       dispose?.();
     };
   }, [refreshWorkspace, loadTemplates, startEventBridge]);
+
+  useEffect(() => {
+    if (!workspaceReady || !requestedLr || confirmedLrRef.current === requestedLr) return;
+    confirmedLrRef.current = requestedLr;
+    if (requestedServer) {
+      const exists = servers.some((s) => s.id === requestedServer);
+      if (exists) {
+        useFrpStore.getState().setSelectedServerId(requestedServer);
+        setActiveTab('servers');
+        reportLauncherLocateResult(requestedLr, true);
+      } else {
+        setActiveTab('overview');
+        reportLauncherLocateResult(requestedLr, false, 'notFound');
+      }
+      return;
+    }
+    if (requestedProfile) {
+      const prof = profiles.find((p) => p.id === requestedProfile);
+      const ok = Boolean(
+        prof && (!requestedProxy || prof.proxies.some((px) => px.id === requestedProxy)),
+      );
+      if (ok && prof) {
+        selectInstance(prof.id, 'tunnels');
+        reportLauncherLocateResult(requestedLr, true);
+      } else {
+        setActiveTab('overview');
+        reportLauncherLocateResult(requestedLr, false, 'notFound');
+      }
+      return;
+    }
+    reportLauncherLocateResult(requestedLr, true);
+  }, [
+    workspaceReady,
+    requestedLr,
+    requestedServer,
+    requestedProfile,
+    requestedProxy,
+    servers,
+    profiles,
+    selectInstance,
+    setActiveTab,
+  ]);
 
   useEffect(() => {
     if (searchParams.get('tab') === activeTab) return;

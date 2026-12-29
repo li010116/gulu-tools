@@ -19,6 +19,7 @@ import {
   type ClipboardChangedEventDto,
   type PasteDeliveryOutcome,
 } from '@/shared/ipc';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { openQuickPasteOverlayWindow } from '../commands/registerClipboardCommands';
 import { ClipboardBackupDialogs } from '../components/ClipboardBackupDialogs';
 import { ClipboardHistoryList } from '../components/ClipboardHistoryList';
@@ -115,6 +116,7 @@ export function ClipboardPage(): ReactElement {
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const refreshTimerRef = useRef<number | undefined>(undefined);
   const pendingEventRef = useRef<ClipboardChangedEventDto | null>(null);
+  const confirmedLrRef = useRef<string | null>(null);
 
   useEffect(() => {
     void initialize();
@@ -122,8 +124,8 @@ export function ClipboardPage(): ReactElement {
 
   useEffect(() => {
     const item = searchParams.get('item');
-    if (initialized && item && !searchParams.has('section')) void selectItem(item);
     const sectionParam = searchParams.get('section');
+    const lr = searchParams.get('_lr');
     if (
       sectionParam === 'all' ||
       sectionParam === 'favorites' ||
@@ -136,7 +138,45 @@ export function ClipboardPage(): ReactElement {
     ) {
       setActiveSection(sectionParam);
     }
-  }, [searchParams, setActiveSection, initialized, selectItem]);
+    if (!initialized) return;
+    const confirmOnce = (ok: boolean, reason?: 'notFound' | 'revoked') => {
+      if (!lr || confirmedLrRef.current === lr) return;
+      confirmedLrRef.current = lr;
+      reportLauncherLocateResult(lr, ok, reason);
+    };
+    if (
+      lr &&
+      (!status.consentAccepted ||
+        !status.historyEnabled ||
+        Number(status.privacyModeUntilMs) > Date.now())
+    ) {
+      confirmOnce(false, 'revoked');
+      return;
+    }
+    if (item && sectionParam === 'snippets') {
+      const exists = snippets.some((s) => s.id === item);
+      confirmOnce(exists, exists ? undefined : 'notFound');
+      return;
+    }
+    if (item && !sectionParam) {
+      void selectItem(item).then(() => {
+        const detail = useClipboardStore.getState().selectedDetail;
+        const ok = Boolean(detail && detail.summary.id === item && !detail.summary.isSensitive);
+        confirmOnce(ok, ok ? undefined : 'notFound');
+      });
+      return;
+    }
+    confirmOnce(true);
+  }, [
+    searchParams,
+    setActiveSection,
+    initialized,
+    selectItem,
+    snippets,
+    status.consentAccepted,
+    status.historyEnabled,
+    status.privacyModeUntilMs,
+  ]);
 
   useEffect(() => {
     if (!isTauriRuntime()) {
@@ -275,7 +315,11 @@ export function ClipboardPage(): ReactElement {
 
           {activeSection === 'snippets' ? (
             <ClipboardSnippetsView
+              key={searchParams.get('_lr') ?? searchParams.get('item')}
               snippets={snippets}
+              initialSelectedId={
+                searchParams.get('section') === 'snippets' ? searchParams.get('item') : null
+              }
               onSaveSnippet={saveSnippet}
               onDeleteSnippet={deleteSnippet}
               onUseSnippet={async (snipId, vars, mode) => {

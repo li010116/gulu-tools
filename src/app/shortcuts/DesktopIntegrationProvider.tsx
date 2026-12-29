@@ -1,6 +1,14 @@
 import { registerModuleSettings } from '@/modules/settings';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import {
+  LAUNCHER_LOCAL_ROUTE_EVENT,
+  LAUNCHER_MAIN_PING_EVENT,
+  LAUNCHER_MAIN_READY_EVENT,
+  LAUNCHER_ROUTE_EVENT,
+  emitLauncherRouteAck,
+  type LauncherRouteRequest,
+} from '@/shared/ipc/launcher';
 import {
   useEffect,
   useMemo,
@@ -168,8 +176,41 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
     void useNotificationStore.getState().refreshCapabilities();
     useNotificationStore.getState().pruneExpired();
 
+    const ALLOWED_LAUNCHER_ROUTE =
+      /^\/(?:settings|monitor|process|frp|api|clipboard|launcher)(?:\?[a-zA-Z0-9_=&.%:+-]+)?$/;
+
+    const dispatchIncomingRoute = (payload: string | LauncherRouteRequest) => {
+      const target = typeof payload === 'string' ? payload : payload?.target;
+      const requestId = typeof payload === 'string' ? undefined : payload?.requestId;
+      if (
+        typeof target !== 'string' ||
+        !ALLOWED_LAUNCHER_ROUTE.test(target) ||
+        target.includes('..')
+      ) {
+        if (requestId) {
+          emitLauncherRouteAck({ requestId, ok: false, reason: 'invalid' });
+        }
+        return;
+      }
+      const nextUrl = requestId
+        ? `${target}${target.includes('?') ? '&' : '?'}_lr=${encodeURIComponent(requestId)}`
+        : target;
+      void navigateRef.current(nextUrl);
+      if (requestId && target.startsWith('/launcher')) {
+        emitLauncherRouteAck({ requestId, ok: true });
+      }
+    };
+
+    const onLocalRoute = (event: Event) => {
+      const detail = (event as CustomEvent<LauncherRouteRequest>).detail;
+      if (detail) dispatchIncomingRoute(detail);
+    };
+    window.addEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onLocalRoute);
+
     if (!isTauriRuntime()) {
-      return;
+      return () => {
+        window.removeEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onLocalRoute);
+      };
     }
 
     let disposed = false;
@@ -189,15 +230,14 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
             void commandRegistry.execute(event.payload.commandId, getCtx());
           }
         }),
-        listen<string>('app:launcher-route', (event) => {
-          if (
-            !disposed &&
-            currentLabel === 'main' &&
-            /^\/(?:settings|monitor|process|frp|api|clipboard|launcher)(?:\?[a-zA-Z0-9_=&.%-]+)?$/.test(
-              event.payload,
-            )
-          ) {
-            void navigateRef.current(event.payload);
+        listen(LAUNCHER_MAIN_PING_EVENT, () => {
+          if (!disposed && currentLabel === 'main') {
+            void emit(LAUNCHER_MAIN_READY_EVENT, null).catch(() => {});
+          }
+        }),
+        listen<string | LauncherRouteRequest>(LAUNCHER_ROUTE_EVENT, (event) => {
+          if (!disposed && currentLabel === 'main') {
+            dispatchIncomingRoute(event.payload);
           }
         }),
         listen<string>('app:command-triggered', (event) => {
@@ -254,6 +294,9 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
         for (const unlisten of fns) unlisten();
       } else {
         unlisteners.push(...fns);
+        if (currentLabel === 'main') {
+          void emit(LAUNCHER_MAIN_READY_EVENT, null).catch(() => {});
+        }
       }
     };
 
@@ -263,6 +306,7 @@ export function DesktopIntegrationProvider({ children }: PropsWithChildren): Rea
 
     return () => {
       disposed = true;
+      window.removeEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onLocalRoute);
       for (const unlisten of unlisteners) {
         unlisten();
       }

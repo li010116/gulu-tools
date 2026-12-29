@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/input-extras';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { translateDynamicKey } from '@/i18n';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { cn } from '@/shared/utils/cn';
 import {
   useDensityStore,
@@ -88,15 +89,31 @@ export function SettingsCenterPage(): ReactElement {
     return () => window.clearTimeout(timer);
   }, [highlightedId]);
 
+  const confirmedLrRef = useRef<string | null>(null);
   useEffect(() => {
     const id = searchParams.get('focus');
-    if (!id?.startsWith('setting-')) return;
-    const timer = setTimeout(
-      () => document.getElementById(id)?.scrollIntoView({ block: 'center' }),
-      120,
-    );
-    return () => clearTimeout(timer);
-  }, [searchParams]);
+    const lr = searchParams.get('_lr');
+    const sectionValid = !paramSection || Boolean(getCategoryMeta(paramSection));
+    if (id?.startsWith('setting-')) {
+      const timer = setTimeout(() => {
+        const el = document.getElementById(id);
+        const found = sectionValid && Boolean(el);
+        if (found) {
+          setHighlightedId(id);
+          el?.scrollIntoView({ block: 'center' });
+        }
+        if (lr && confirmedLrRef.current !== lr) {
+          confirmedLrRef.current = lr;
+          reportLauncherLocateResult(lr, found, found ? undefined : 'notFound');
+        }
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+    if (lr && confirmedLrRef.current !== lr) {
+      confirmedLrRef.current = lr;
+      reportLauncherLocateResult(lr, sectionValid, sectionValid ? undefined : 'notFound');
+    }
+  }, [searchParams, paramSection]);
   const refreshAllSiblingStores = useCallback(async () => {
     await Promise.all([
       useSettingsStore.getState().initializeSettings(),

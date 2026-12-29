@@ -114,6 +114,31 @@ fn row(kind: &str, name: String, detail: String, target: String) -> Entry {
         ..Default::default()
     }
 }
+
+fn row_with_id(kind: &str, id: String, name: String, detail: String, target: String) -> Entry {
+    Entry {
+        id: Some(id),
+        kind: kind.into(),
+        name,
+        target,
+        detail,
+        sources: Some(vec![kind.into()]),
+        ..Default::default()
+    }
+}
+
+fn encode_param(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for b in value.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>> {
     use crate::modules::{
         api_debugger,
@@ -131,30 +156,56 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
         "process" => {
             let snap = window.state::<ProcessModuleState>().get_snapshot();
             for p in snap.processes {
-                out.push(row(
+                let ct = p.creation_time_100ns.unwrap_or(0);
+                let target = if let Some(creation) = p.creation_time_100ns {
+                    format!("/process?pid={}&ct={creation}", p.pid)
+                } else {
+                    format!("/process?pid={}", p.pid)
+                };
+                out.push(row_with_id(
                     kind,
+                    format!("process:{}:{ct}", p.pid),
                     p.name,
                     format!("PID {}", p.pid),
-                    format!("/process?pid={}", p.pid),
+                    target,
                 ))
             }
             for p in snap.endpoints.into_iter().filter(|p| p.is_listening) {
-                out.push(row(
+                let proto = format!("{:?}", p.protocol).to_lowercase();
+                let ct = p.process_creation_time_100ns.unwrap_or(0);
+                let mut target = format!(
+                    "/process?port={}&protocol={}&addr={}&pid={}",
+                    p.local_port,
+                    proto,
+                    encode_param(&p.local_addr),
+                    p.pid
+                );
+                if let Some(creation) = p.process_creation_time_100ns {
+                    target.push_str(&format!("&ct={creation}"));
+                }
+                let detail = format!(
+                    "{:?} {} · {} · PID {}",
+                    p.protocol,
+                    p.local_addr,
+                    p.process_name.unwrap_or_default(),
+                    p.pid
+                );
+                out.push(row_with_id(
                     "port",
-                    p.local_port.to_string(),
                     format!(
-                        "{:?} · {} · {}",
-                        p.protocol,
-                        p.process_name.unwrap_or_default(),
-                        p.pid
+                        "port:{}:{}:{}:{}:{ct}",
+                        proto, p.local_addr, p.local_port, p.pid
                     ),
-                    format!("/process?port={}", p.local_port),
+                    p.local_port.to_string(),
+                    detail,
+                    target,
                 ))
             }
         }
         "api" => {
             for (name, detail, path) in api_debugger::commands::search_names(window)? {
-                out.push(row(kind, name, detail, path))
+                let id = format!("api:{path}");
+                out.push(row_with_id(kind, id, name, detail, path))
             }
         }
         "frp" => {
@@ -168,10 +219,17 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
                         .map(|s| format!("{:?}", s.process_state))
                         .unwrap_or_default();
                     let path = format!("/frp?profile={}", p.id);
-                    out.push(row(kind, p.name.clone(), detail, path.clone()));
+                    out.push(row_with_id(
+                        kind,
+                        format!("frp:profile:{}", p.id),
+                        p.name.clone(),
+                        detail,
+                        path.clone(),
+                    ));
                     for proxy in p.proxies {
-                        out.push(row(
+                        out.push(row_with_id(
                             kind,
+                            format!("frp:proxy:{}:{}", p.id, proxy.id),
                             proxy.name,
                             format!("{} · {:?}", p.name, proxy.proxy_type),
                             format!("{path}&proxy={}", proxy.id),
@@ -181,8 +239,9 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
             }
             for r in sup.db().list_servers()? {
                 if let Ok(s) = serde_json::from_str::<ServerProfile>(&r.payload_json) {
-                    out.push(row(
+                    out.push(row_with_id(
                         kind,
+                        format!("frp:server:{}", s.id),
                         s.name,
                         "FRPS".into(),
                         format!("/frp?tab=servers&server={}", s.id),
@@ -212,8 +271,9 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
                     && x.has_plain_text
                     && !detect_sensitive_content(&x.preview_text).is_sensitive
                 {
-                    out.push(row(
+                    out.push(row_with_id(
                         kind,
+                        format!("clip:item:{}", x.id),
                         x.preview_text.chars().take(200).collect(),
                         String::new(),
                         format!("/clipboard?item={}", x.id),
@@ -224,8 +284,9 @@ fn records(window: &WebviewWindow, kind: &str, q: &str) -> AppResult<Vec<Entry>>
                 if x.title.to_lowercase().contains(&q.to_lowercase())
                     && !detect_sensitive_content(&x.title).is_sensitive
                 {
-                    out.push(row(
+                    out.push(row_with_id(
                         kind,
+                        format!("clip:snippet:{}", x.id),
                         x.title,
                         String::new(),
                         format!("/clipboard?section=snippets&item={}", x.id),
@@ -265,8 +326,8 @@ pub async fn search(window: WebviewWindow, query: rank::Query) -> AppResult<Valu
 #[tauri::command]
 pub async fn operation(window: WebviewWindow, action: String, target: String) -> AppResult<Value> {
     guard(&window)?;
-    if matches!(action.as_str(), "scanTree" | "scanFolder") {
-        return area::start(window, target, action == "scanTree");
+    if matches!(action.as_str(), "scanTree" | "scanFolder" | "scanArea") {
+        return area::start(window, target, action != "scanFolder");
     }
     tauri::async_runtime::spawn_blocking(move || actions::perform(&window, &action, &target))
         .await

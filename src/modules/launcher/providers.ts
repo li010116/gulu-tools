@@ -3,15 +3,38 @@ import { commandRegistry } from '@/shared/commands';
 import {
   catalog,
   match,
-  type Query,
   type Entry,
+  type Hit,
   type Kind,
   type Marks,
-  type Hit,
+  type Query,
 } from '@/shared/ipc/launcher';
 import { SETTINGS_CATEGORIES, getAllRegisteredSettings } from '@/modules/settings';
 import { calculate } from './calculate';
-import { systems, validUrl, storedCommands, type Custom } from './custom';
+import { storedCommands, systems, validUrl, type Custom } from './custom';
+import {
+  PREFIXES,
+  changeFileFilterText,
+  changeScopeText,
+  formatPathArg,
+  isSubdirectoryOf,
+  localFolder,
+  parseExtensionList,
+  parseQuery,
+  parseSizeBytes,
+  parseUtcDateSeconds,
+  pathScope,
+  prefixOf,
+  removeSpan,
+  resolveMultipleInText,
+  type ConditionOp,
+  type ParseResult,
+  type ParsedCondition,
+  type QueryIssue,
+  type QueryIssueCode,
+  type SearchArea,
+} from './queryParser';
+
 export const kinds: Kind[] = [
   'calc',
   'app',
@@ -27,12 +50,34 @@ export const kinds: Kind[] = [
   'web',
   'clip',
 ];
-export { systems, validUrl, type Custom } from './custom';
+
+export {
+  systems,
+  validUrl,
+  type Custom,
+  localFolder,
+  pathScope,
+  isSubdirectoryOf,
+  formatPathArg,
+  parseExtensionList,
+  parseSizeBytes,
+  parseUtcDateSeconds,
+  removeSpan,
+  resolveMultipleInText,
+  type ConditionOp,
+  type ParseResult,
+  type ParsedCondition,
+  type QueryIssue,
+  type QueryIssueCode,
+  type SearchArea,
+};
+
 export interface Engine {
   name: string;
   key: string;
   url: string;
 }
+
 export const engines: Engine[] = [
   ['Bing', 'b', 'https://www.bing.com/search?q='],
   ['Google', 'g', 'https://www.google.com/search?q='],
@@ -43,6 +88,7 @@ export const engines: Engine[] = [
   ['npm', 'npm', 'https://www.npmjs.com/search?q='],
   ['MDN', 'mdn', 'https://developer.mozilla.org/search?q='],
 ].map(([name = '', key = '', url = '']) => ({ name, key, url: url + '{q}' }));
+
 export const defaults = {
   everything: 0,
   windowsSearch: false,
@@ -69,7 +115,9 @@ export const defaults = {
   defaultAction: 'open',
   limits: {} as Record<string, number>,
 };
+
 export type Config = typeof defaults;
+
 export function config(x: unknown): Config {
   const c = { ...defaults, ...(x as Partial<Config>) };
   if (c.position !== 'saved' && c.position !== 'current') c.position = 'cursor';
@@ -94,76 +142,21 @@ export function config(x: unknown): Config {
     c.scope = '';
   return c;
 }
-export const prefixes = [
-  'app:',
-  'file:',
-  'folder:',
-  'ext:',
-  'port:',
-  'pid:',
-  'process:',
-  'api:',
-  'frp:',
-  'clip:',
-  'setting:',
-  'web:',
-  'custom:',
-  '>',
-  '=',
-];
+
+export const prefixes = PREFIXES;
+
 export function prefix(k: Kind) {
-  return k === 'calc' ? '=' : k === 'command' ? '>' : k + ':';
+  return prefixOf(k);
 }
-const size = (s: string) => {
-  const m = /^(\d+(?:\.\d+)?)([kmgt]?)(i?)b?$/i.exec(s);
-  return m
-    ? Math.round(
-        +Number(m[1]) *
-          (m[3] ? 1024 : 1000) ** ('kmgt'.indexOf(m[2]!.toLowerCase()) + Number(Boolean(m[2]!))),
-      )
-    : 0;
-};
-export type SearchArea = { path: string; shallow: boolean; scan: boolean };
-export function localFolder(input: string) {
-  let path = input
-    .trim()
-    .replace(/^"([^"]+)"$/, '$1')
-    .replaceAll('/', '\\');
-  if (/^[a-z]:$/i.test(path)) path += '\\';
-  if (
-    !/^[a-z]:\\/i.test(path) ||
-    /[:<>"|?*]/.test(path.slice(2)) ||
-    /[\p{Cc}]/u.test(path) ||
-    path.split('\\').some((p) => /[. ]$/.test(p))
-  )
-    return '';
-  return path[0]!.toUpperCase() + ':\\' + path.slice(3).split('\\').filter(Boolean).join('\\');
-}
-export const pathScope = (scope: string) => !scope || ['app', 'file', 'folder'].includes(scope);
-const filterPattern = /(?:^|\s)(ext:|in:|type:|size>|size<|after:|before:)("[^"]+"|\S+)/gi;
+
 export function changeScope(raw: string, current: string, next: Kind | '') {
-  const text = raw.trim().slice(current.length).trim();
-  const term =
-    !pathScope(next) && (!current || ['file:', 'folder:', 'app:'].includes(current))
-      ? text.replace(filterPattern, '').trim()
-      : text;
-  return (next ? prefix(next) : '') + term;
+  return changeScopeText(raw, current, next);
 }
-export function changeFileFilter(
-  raw: string,
-  op: 'type:' | 'size>' | 'after:' | 'in:' | 'ext:' | 'clear',
-  value = '',
-) {
-  const scope = raw.trim().match(/^(file:|folder:|app:)/i)?.[0] ?? '';
-  const body = raw
-    .trim()
-    .slice(scope.length)
-    .replace(filterPattern, (match, key: string) =>
-      op === 'clear' || key.toLowerCase() === op ? '' : match,
-    )
-    .trim();
-  return scope + [body, value ? op + value : ''].filter(Boolean).join(' ');
+
+export function changeFileFilter(raw: string, op: ConditionOp | 'clear', value = '') {
+  return changeFileFilterText(raw, op, value);
 }
+
 export function parse(
   raw: string,
   c: Config,
@@ -171,84 +164,16 @@ export function parse(
   id: number,
   area?: SearchArea,
   filters = '',
-) {
-  let s = raw.trim();
-  const engine = c.engines.find((e) => s.toLowerCase().startsWith(e.key.toLowerCase() + ':'));
-  const p = engine
-    ? engine.key + ':'
-    : prefixes.find((x) => s.toLowerCase().startsWith(x) && x !== 'ext:') || '';
-  const scope: Kind | '' = engine
-    ? 'web'
-    : p === '>'
-      ? 'command'
-      : p === '='
-        ? 'calc'
-        : p === 'pid:'
-          ? 'process'
-          : (p.slice(0, -1) as Kind | '');
-  s = s.slice(p.length).trim();
-  const q: Query = {
-    text: s,
-    scope,
-    id,
-    ext: '',
-    category: '',
-    directory: '',
-    min: 0,
-    max: 0,
-    after: 0,
-    before: 0,
-    exact: false,
-    pidOnly: p === 'pid:',
-    limit: 90,
-    marks,
-  };
-  if (pathScope(scope) && filters) s = filters + ' ' + s;
-  if (scope !== 'web' && scope !== 'calc') {
-    q.text = s
-      .replace(filterPattern, (_, op: string, v: string) => {
-        const value = v.replaceAll('"', '').toLowerCase();
-        switch (op.trim().toLowerCase()) {
-          case 'ext:':
-            q.ext = '.' + value.replace(/^\./, '');
-            break;
-          case 'in:':
-            q.directory = localFolder(value).toLowerCase() || value;
-            break;
-          case 'type:':
-            q.category = value;
-            break;
-          case 'size>':
-            q.min = size(value) + 1;
-            break;
-          case 'size<':
-            q.max = Math.max(1, size(value) - 1);
-            break;
-          case 'after:':
-            q.after = Math.max(0, Date.parse(value) / 1000 || 0);
-            break;
-          case 'before:':
-            q.before = Math.max(0, Date.parse(value) / 1000 || 0);
-        }
-        return ' ';
-      })
-      .trim();
-    if (/^".*"$/.test(q.text)) {
-      q.text = q.text.slice(1, -1);
-      q.exact = true;
-    }
-  }
-  if (area && pathScope(scope) && !q.directory) {
-    q.directory = area.path.toLowerCase();
-    q.shallow = area.shallow;
-  }
-  return { q, engine, p };
+): ParseResult {
+  return parseQuery(raw, c.engines, marks, id, area, filters);
 }
+
 export function commands() {
   return commandRegistry
     .listForPalette({ route: '/launcher', isDesktopRuntime: true, developerModeEnabled: false })
     .filter(
       ({ command, availability }) =>
+        command.implemented &&
         availability.enabled &&
         command.id !== 'launcher.openOverlay' &&
         !command.id.startsWith('api.search') &&
@@ -256,12 +181,40 @@ export function commands() {
     )
     .map(({ command }) => command);
 }
+
+export function entryId(e: Entry): string {
+  if (e.id) return e.id;
+  if (e.kind === 'app' || e.kind === 'file' || e.kind === 'folder') {
+    return `${e.kind}:${e.target.replaceAll('/', '\\').toLowerCase()}`;
+  }
+  return `${e.kind}:${e.target}`;
+}
+
+export function hitId(h: Hit): string {
+  return h.id || entryId(h.entry);
+}
+
+export function hitTier(h: Hit): number {
+  if (typeof h.tier === 'number') return h.tier;
+  if (h.entry.kind === 'web' || h.score < 0) return 7;
+  if (h.score === 0) return 0;
+  if (h.score >= 900) return 1;
+  if (h.score >= 800) return 2;
+  if (h.score >= 700) return 3;
+  if (h.score >= 470) return 4;
+  if (h.score >= 350) return 5;
+  return 6;
+}
+
 const row = (kind: Kind, name: string, target: string, detail = ''): Entry => ({
+  id: `${kind}:${target}`,
   kind,
   name,
   target,
   detail,
+  sources: [kind],
 });
+
 function local(c: Config) {
   const entries = commands().map((x) =>
     row(
@@ -320,41 +273,347 @@ function local(c: Config) {
       );
   return entries;
 }
-interface Context {
+
+export interface Context {
   q: Query;
   c: Config;
   signal: AbortSignal;
   saved?: Entry[];
   engine?: Engine;
+  issues?: QueryIssue[];
 }
+
+export interface ProviderCapabilities {
+  fileFilters?: boolean;
+  directory?: boolean;
+  excludeDirs?: boolean;
+  multiExt?: boolean;
+  nameOnly?: boolean;
+  shallow?: boolean;
+}
+
+export type ProviderAvailability =
+  | { status: 'available' }
+  | { status: 'disabled'; reasonKey: 'sourceDisabled' | 'privatePaused' | 'denied' }
+  | { status: 'unauthorized'; reasonKey: 'sourceDisabled' | 'privatePaused' | 'denied' }
+  | { status: 'paused'; reasonKey: 'sourceDisabled' | 'privatePaused' | 'denied' }
+  | { status: 'unavailable'; reasonKey: 'sourceDisabled' | 'privatePaused' | 'denied' };
+
+export type ProviderBatchStatus =
+  'ok' | 'partial' | 'truncated' | 'timeout' | 'cancelled' | 'error';
+
+export interface ProviderBatch {
+  providerId: string;
+  queryId: number;
+  status: ProviderBatchStatus;
+  hits: Hit[];
+  indexRevision?: number;
+  errorCode?: string;
+}
+
+export function isCurrentBatch(batch: ProviderBatch, activeQueryId: number): boolean {
+  return batch.queryId === activeQueryId && batch.status !== 'cancelled';
+}
+
+export function selectActiveRow<T extends { id: string }>(
+  rows: readonly T[],
+  activeQueryId: number,
+  rowsQueryId: number,
+  lockedId?: string,
+): T | undefined {
+  if (rowsQueryId !== activeQueryId) return undefined;
+  return lockedId === undefined ? rows[0] : rows.find((row) => row.id === lockedId);
+}
+
 export interface SearchProvider {
   id: string;
+  kinds?: readonly Kind[];
+  capabilities?: ProviderCapabilities;
+  availability?: (ctx: Context) => ProviderAvailability;
   supports: (ctx: Context) => boolean;
   run: (ctx: Context) => Promise<Hit[]>;
 }
-const registry = new Map<string, SearchProvider>();
-export function registerProvider(provider: SearchProvider) {
-  registry.set(provider.id, provider);
-  return () => registry.delete(provider.id);
+
+interface RegisteredProvider {
+  provider: SearchProvider;
+  token: symbol;
+  controllers: Set<AbortController>;
 }
-export function providers() {
-  return [...registry.values()];
+
+const registry = new Map<string, RegisteredProvider>();
+
+export function registerProvider(provider: SearchProvider): () => void {
+  if (registry.has(provider.id)) {
+    throw new Error(`Launcher provider "${provider.id}" is already registered.`);
+  }
+  const token = Symbol(provider.id);
+  const entry: RegisteredProvider = {
+    provider,
+    token,
+    controllers: new Set(),
+  };
+  registry.set(provider.id, entry);
+  return () => {
+    const current = registry.get(provider.id);
+    if (!current || current.token !== token) return;
+    for (const controller of current.controllers) {
+      controller.abort();
+    }
+    current.controllers.clear();
+    registry.delete(provider.id);
+    cached.delete(provider.id);
+  };
 }
+
+export function providers(): SearchProvider[] {
+  return [...registry.values()].map((item) => item.provider);
+}
+
+export function abortProviderRequests(id: string): void {
+  const item = registry.get(id);
+  if (!item) return;
+  for (const controller of item.controllers) {
+    controller.abort();
+  }
+  item.controllers.clear();
+}
+
+function hasAnyFileFilter(q: Query): boolean {
+  return Boolean(
+    q.directory ||
+    q.ext ||
+    q.exts?.length ||
+    q.excludeDirs?.length ||
+    q.shallow ||
+    q.nameOnly ||
+    q.category ||
+    q.min ||
+    q.max ||
+    q.maxExclusive ||
+    q.after ||
+    q.before,
+  );
+}
+
+export function providerSatisfiesQuery(provider: SearchProvider, ctx: Context): boolean {
+  const { q } = ctx;
+  if (ctx.issues && ctx.issues.length > 0) return false;
+  if (provider.availability) {
+    const avail = provider.availability(ctx);
+    if (avail.status !== 'available') return false;
+  }
+  const caps = provider.capabilities;
+  if (caps) {
+    if (q.directory && !caps.directory) return false;
+    if (q.excludeDirs?.length && !caps.excludeDirs) return false;
+    if ((q.exts?.length ?? 0) > 1 && !caps.multiExt) return false;
+    if (q.nameOnly && !caps.nameOnly) return false;
+    if (q.shallow && !caps.shallow) return false;
+    if (hasAnyFileFilter(q) && !caps.fileFilters) return false;
+  }
+  return provider.supports(ctx);
+}
+
+export function selectProviders(ctx: Context): {
+  active: SearchProvider[];
+  unavailable: Array<{
+    id: string;
+    availability: Exclude<ProviderAvailability, { status: 'available' }>;
+  }>;
+} {
+  const active: SearchProvider[] = [];
+  const unavailable: Array<{
+    id: string;
+    availability: Exclude<ProviderAvailability, { status: 'available' }>;
+  }> = [];
+  if (ctx.issues && ctx.issues.length > 0) {
+    return { active, unavailable };
+  }
+  for (const provider of providers()) {
+    const matchesScope = !ctx.q.scope || !provider.kinds || provider.kinds.includes(ctx.q.scope);
+    if (provider.availability) {
+      const avail = provider.availability(ctx);
+      if (avail.status !== 'available') {
+        if (matchesScope) unavailable.push({ id: provider.id, availability: avail });
+        continue;
+      }
+    }
+    if (providerSatisfiesQuery(provider, ctx)) {
+      active.push(provider);
+    }
+  }
+  return { active, unavailable };
+}
+
+export async function runProvider(
+  provider: SearchProvider,
+  ctx: Context,
+  indexRevision?: number,
+): Promise<ProviderBatch> {
+  const reg = registry.get(provider.id);
+  const child = new AbortController();
+  const onParentAbort = () => child.abort();
+  if (ctx.signal.aborted) {
+    child.abort();
+  } else {
+    ctx.signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  reg?.controllers.add(child);
+  try {
+    if (child.signal.aborted) {
+      return {
+        providerId: provider.id,
+        queryId: ctx.q.id,
+        status: 'cancelled',
+        hits: [],
+        indexRevision,
+      };
+    }
+    const hits = await provider.run({ ...ctx, signal: child.signal });
+    if (child.signal.aborted) {
+      return {
+        providerId: provider.id,
+        queryId: ctx.q.id,
+        status: 'cancelled',
+        hits: [],
+        indexRevision,
+      };
+    }
+    const truncated =
+      (provider.id === 'Windows Search' || provider.id === 'Everything') && hits.length >= 100;
+    return {
+      providerId: provider.id,
+      queryId: ctx.q.id,
+      status: truncated ? 'truncated' : 'ok',
+      hits,
+      indexRevision,
+    };
+  } catch (err) {
+    const code = (err as { code?: string; name?: string } | null)?.code;
+    const name = (err as { name?: string } | null)?.name;
+    if (child.signal.aborted || code === 'CANCELLED' || name === 'AbortError') {
+      return {
+        providerId: provider.id,
+        queryId: ctx.q.id,
+        status: 'cancelled',
+        hits: [],
+        indexRevision,
+      };
+    }
+    if (code === 'TIMEOUT') {
+      return {
+        providerId: provider.id,
+        queryId: ctx.q.id,
+        status: 'timeout',
+        hits: [],
+        indexRevision,
+        errorCode: code,
+      };
+    }
+    return {
+      providerId: provider.id,
+      queryId: ctx.q.id,
+      status: 'error',
+      hits: [],
+      indexRevision,
+      errorCode: code,
+    };
+  } finally {
+    ctx.signal.removeEventListener('abort', onParentAbort);
+    reg?.controllers.delete(child);
+  }
+}
+
+const fullFileCaps: ProviderCapabilities = {
+  fileFilters: true,
+  directory: true,
+  excludeDirs: true,
+  multiExt: true,
+  nameOnly: true,
+  shallow: true,
+};
+
+registerProvider({
+  id: 'apps',
+  kinds: ['app'],
+  availability: ({ c }) =>
+    c.disabled.includes('app')
+      ? { status: 'disabled', reasonKey: 'sourceDisabled' }
+      : { status: 'available' },
+  supports: ({ q, c }) =>
+    !c.disabled.includes('app') && !hasAnyFileFilter(q) && (!q.scope || q.scope === 'app'),
+  run: ({ q, signal }) => match({ ...q, appsOnly: true }, signal),
+});
+
+registerProvider({
+  id: 'names',
+  kinds: ['file', 'folder'],
+  capabilities: fullFileCaps,
+  supports: ({ q, c }) =>
+    !!q.text &&
+    !q.exact &&
+    !q.directory &&
+    (q.scope
+      ? (q.scope === 'file' || q.scope === 'folder') && !c.disabled.includes(q.scope)
+      : !c.disabled.includes('file') || !c.disabled.includes('folder')),
+  run: ({ q, signal }) => match({ ...q, namesOnly: true }, signal),
+});
+
 registerProvider({
   id: 'paths',
-  supports: ({ q }) => pathScope(q.scope),
+  kinds: ['app', 'file', 'folder'],
+  capabilities: fullFileCaps,
+  availability: ({ q, c }) => {
+    if (q.scope && c.disabled.includes(q.scope)) {
+      return { status: 'disabled', reasonKey: 'sourceDisabled' };
+    }
+    if (
+      !q.scope &&
+      c.disabled.includes('file') &&
+      c.disabled.includes('folder') &&
+      c.disabled.includes('app')
+    ) {
+      return { status: 'disabled', reasonKey: 'sourceDisabled' };
+    }
+    return { status: 'available' };
+  },
+  supports: ({ q, c }) => {
+    if (!pathScope(q.scope)) return false;
+    if (q.scope === 'app' && !hasAnyFileFilter(q)) return false;
+    if (q.scope && c.disabled.includes(q.scope)) return false;
+    return true;
+  },
   run: ({ q, signal }) => match(q, signal),
 });
+
 registerProvider({
   id: 'saved',
+  kinds: ['file', 'folder'],
+  capabilities: fullFileCaps,
+  availability: ({ c }) =>
+    c.incognito ? { status: 'paused', reasonKey: 'privatePaused' } : { status: 'available' },
   supports: ({ q, c, saved }) =>
     !c.incognito && !!saved?.length && (!q.scope || q.scope === 'folder' || q.scope === 'file'),
   run: ({ q, signal, saved }) => match(q, signal, saved),
 });
+
 registerProvider({
   id: 'tools',
-  supports: ({ q }) =>
-    !q.directory && (!q.scope || ['command', 'custom', 'setting'].includes(q.scope)),
+  kinds: ['command', 'custom', 'setting'],
+  availability: ({ q, c }) => {
+    if (
+      q.scope &&
+      ['command', 'custom', 'setting'].includes(q.scope) &&
+      c.disabled.includes(q.scope)
+    ) {
+      return { status: 'disabled', reasonKey: 'sourceDisabled' };
+    }
+    return { status: 'available' };
+  },
+  supports: ({ q, c }) =>
+    !hasAnyFileFilter(q) &&
+    (!q.scope ||
+      (['command', 'custom', 'setting'].includes(q.scope) && !c.disabled.includes(q.scope))),
   run: ({ q, c, signal }) => {
     const marks = { ...q.marks };
     for (const a of c.custom) {
@@ -365,50 +624,92 @@ registerProvider({
     return match({ ...q, marks }, signal, local(c));
   },
 });
+
 for (const [id, kind] of [
   ['Windows Search', 'windows'],
   ['Everything', 'everything'],
 ] as const) {
   registerProvider({
     id,
+    kinds: ['file', 'folder'],
+    capabilities: fullFileCaps,
+    availability: ({ c }) => {
+      if (c.incognito) return { status: 'paused', reasonKey: 'privatePaused' };
+      if (kind === 'windows' ? !c.windowsSearch : !(c.everything > 0)) {
+        return { status: 'disabled', reasonKey: 'sourceDisabled' };
+      }
+      return { status: 'available' };
+    },
     supports: ({ q, c }) => {
       if (c.incognito || (kind === 'windows' ? !c.windowsSearch : !(c.everything > 0)))
         return false;
-      if (kind === 'windows' && !q.scope && q.ext) return !c.disabled.includes('file');
+      const hasExt = Boolean(q.ext || q.exts?.length);
+      if (kind === 'windows' && !q.scope && hasExt) return !c.disabled.includes('file');
       return (
         (q.scope === 'file' || q.scope === 'folder') &&
         !c.disabled.includes(q.scope) &&
-        !!(q.text || (kind === 'windows' && q.ext))
+        Boolean(q.text || (kind === 'windows' && hasExt))
       );
     },
     run: async ({ q, signal }) => {
       // Coalesce typing before invoking either optional service.
       await new Promise<void>((resolve) => setTimeout(resolve, 120));
       if (signal.aborted) return [];
-      const term = kind === 'windows' ? [q.text, q.ext].filter(Boolean).join(' ') : q.text;
+      const firstExt = q.exts?.[0] || q.ext;
+      const term = kind === 'windows' ? [q.text, firstExt].filter(Boolean).join(' ') : q.text;
       const entries = await catalog(kind, term, signal);
       if (signal.aborted) return [];
       return match(q, signal, entries);
     },
   });
 }
+
 export function fileSource(e: Entry) {
   return (e.kind === 'file' || e.kind === 'folder') &&
     (e.detail === 'Windows Search' || e.detail === 'Everything')
     ? e.detail
     : undefined;
 }
+
 const cached = new Map<string, { until: number; items: Entry[] }>();
-export function resetProviders() {
-  cached.clear();
+
+export function resetProviders(id?: string) {
+  if (id) {
+    cached.delete(id);
+    abortProviderRequests(id);
+  } else {
+    cached.clear();
+  }
 }
+
 for (const source of ['process', 'api', 'frp', 'clip'] as const) {
   registerProvider({
     id: source,
+    kinds: source === 'process' ? ['process', 'port'] : [source],
+    availability: ({ q, c }) => {
+      if (source === 'clip') {
+        if (c.disabled.includes('clip')) return { status: 'disabled', reasonKey: 'sourceDisabled' };
+        if (!c.clipboard) return { status: 'unauthorized', reasonKey: 'denied' };
+        if (c.incognito) return { status: 'paused', reasonKey: 'privatePaused' };
+        return { status: 'available' };
+      }
+      if (
+        source === 'process'
+          ? q.scope === 'port'
+            ? c.disabled.includes('port')
+            : q.scope === 'process'
+              ? c.disabled.includes('process')
+              : c.disabled.includes('process') && c.disabled.includes('port')
+          : c.disabled.includes(source)
+      ) {
+        return { status: 'disabled', reasonKey: 'sourceDisabled' };
+      }
+      return { status: 'available' };
+    },
     supports: ({ q, c }) =>
-      !q.directory &&
+      !hasAnyFileFilter(q) &&
       (source === 'clip'
-        ? q.scope === 'clip' && c.clipboard && !c.disabled.includes('clip')
+        ? q.scope === 'clip' && c.clipboard && !c.incognito && !c.disabled.includes('clip')
         : (!q.scope || q.scope === source || (source === 'process' && q.scope === 'port')) &&
           !!(q.text || q.scope || Object.keys(q.marks).length) &&
           (!c.disabled.includes(source) || (source === 'process' && !c.disabled.includes('port')))),
@@ -424,32 +725,52 @@ for (const source of ['process', 'api', 'frp', 'clip'] as const) {
     },
   });
 }
+
 registerProvider({
   id: 'calc',
+  kinds: ['calc'],
+  availability: ({ c }) =>
+    c.disabled.includes('calc')
+      ? { status: 'disabled', reasonKey: 'sourceDisabled' }
+      : { status: 'available' },
   supports: ({ q, c }) =>
-    !q.directory &&
+    !hasAnyFileFilter(q) &&
     !c.disabled.includes('calc') &&
     (q.scope === 'calc' || (!q.scope && /^[\d.(].*[+*/^-]/.test(q.text))),
   run: async ({ q }) => {
     const result = calculate(q.text);
-    return result ? [{ entry: row('calc', result, 'calc:' + result, q.text), score: 999 }] : [];
+    return result
+      ? [
+          {
+            id: 'calc:' + result,
+            entry: row('calc', result, 'calc:' + result, q.text),
+            score: 999,
+            tier: 1,
+            relevance: 999,
+            prefBoost: 0,
+            reason: 'calc',
+            source: 'calc',
+          },
+        ]
+      : [];
   },
 });
+
 registerProvider({
   id: 'web',
+  kinds: ['web'],
+  availability: ({ c }) =>
+    c.disabled.includes('web')
+      ? { status: 'disabled', reasonKey: 'sourceDisabled' }
+      : { status: 'available' },
   supports: ({ q, c }) =>
     !c.disabled.includes('web') &&
     !!q.text &&
     (!q.scope || q.scope === 'web') &&
-    !q.ext &&
-    !q.directory &&
-    !q.category &&
-    !q.min &&
-    !q.max &&
-    !q.before &&
-    !q.after,
+    !hasAnyFileFilter(q),
   run: async ({ q, c, engine }) =>
     (engine ? [engine] : c.engines.slice(0, q.scope ? 20 : 1)).map((e, i) => ({
+      id: 'web:' + e.key + ':' + q.text,
       entry: row(
         'web',
         e.name + ' · ' + q.text,
@@ -457,53 +778,123 @@ registerProvider({
         new URL(e.url).hostname,
       ),
       score: -100 - i,
+      tier: 7,
+      relevance: -100 - i,
+      prefBoost: 0,
+      reason: 'webFallback',
+      source: 'web',
     })),
 });
-// Source preference breaks close matches without overriding a stronger match tier.
-function relevance(hit: Hit, c: Config) {
-  return hit.score - 2 * c.priority.indexOf(hit.entry.kind);
+
+function kindPriorityIndex(kind: Kind, c: Config): number {
+  const idx = c.priority.indexOf(kind);
+  return idx < 0 ? c.priority.length : idx;
 }
 
-export function groups(hits: Hit[], c: Config) {
+/**
+ * Shared deterministic comparator aligned with Rust `rank.rs`:
+ * 1. Match tier (lower is stronger: 1..6, 0 for home, 7 for web fallback)
+ * 2. Intra-tier score adjusted by category priority
+ * 3. Text relevance
+ * 4. Local entries before external sources on ties
+ * 5. Shorter display names first
+ * 6. Case-insensitive name, then exact name
+ * 7. Stable unique identity
+ */
+export function compareHits(a: Hit, b: Hit, c: Config): number {
+  const ta = hitTier(a);
+  const tb = hitTier(b);
+  if (ta !== tb) return ta - tb;
+  const effA = a.score - 2 * kindPriorityIndex(a.entry.kind, c);
+  const effB = b.score - 2 * kindPriorityIndex(b.entry.kind, c);
+  if (effB !== effA) return effB - effA;
+  const relA = a.relevance ?? a.score;
+  const relB = b.relevance ?? b.score;
+  if (relB !== relA) return relB - relA;
+  const extDiff = Number(!!fileSource(a.entry)) - Number(!!fileSource(b.entry));
+  if (extDiff !== 0) return extDiff;
+  const lenDiff = a.entry.name.length - b.entry.name.length;
+  if (lenDiff !== 0) return lenDiff;
+  const lowerA = a.entry.name.toLowerCase();
+  const lowerB = b.entry.name.toLowerCase();
+  if (lowerA !== lowerB) return lowerA < lowerB ? -1 : 1;
+  if (a.entry.name !== b.entry.name) return a.entry.name < b.entry.name ? -1 : 1;
+  const idA = hitId(a);
+  const idB = hitId(b);
+  return idA === idB ? 0 : idA < idB ? -1 : 1;
+}
+
+function collectSources(hit: Hit): string[] {
+  const out: string[] = [];
+  for (const s of [
+    ...(hit.sources ?? []),
+    ...(hit.entry.sources ?? []),
+    ...(hit.source ? [hit.source] : []),
+  ]) {
+    if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
+export function groups(hits: Hit[], c: Config): [Kind, Hit[]][] {
   const grouped = new Map<Kind, Hit[]>();
-  const seen = new Set<string>();
-  for (const h of [...hits].sort(
-    (a, b) =>
-      b.score - a.score ||
-      Number(!!fileSource(a.entry)) - Number(!!fileSource(b.entry)) ||
-      a.entry.name.length - b.entry.name.length ||
-      a.entry.name.localeCompare(b.entry.name) ||
-      a.entry.target.localeCompare(b.entry.target),
-  )) {
+  const keptByKey = new Map<string, Hit>();
+
+  for (const h of [...hits].sort((a, b) => compareHits(a, b, c))) {
     const e = h.entry;
-    const key = ['app', 'file', 'folder'].includes(e.kind) ? e.target.toLowerCase() : e.target;
-    const appKey = e.kind === 'app' ? 'app:' + e.name.toLowerCase() : '';
-    if (seen.has(key) || (appKey && seen.has(appKey)) || c.disabled.includes(e.kind)) continue;
-    seen.add(key);
-    if (appKey) seen.add(appKey);
+    if (c.disabled.includes(e.kind)) continue;
+    // Files/folders merge by case-insensitive normalized Windows path;
+    // apps and other objects merge by stable identity (never by display name alone).
+    const key =
+      e.kind === 'file' || e.kind === 'folder'
+        ? e.target.replaceAll('/', '\\').toLowerCase()
+        : hitId(h);
+    const existing = keptByKey.get(key);
+    if (existing) {
+      // Union sources onto the winning (higher-ranked / local) hit without merging permissions.
+      const incomingSources = collectSources(h);
+      if (incomingSources.length > 0) {
+        const merged = collectSources(existing);
+        for (const s of incomingSources) {
+          if (!merged.includes(s)) merged.push(s);
+        }
+        existing.sources = merged;
+      }
+      continue;
+    }
+    const stored = h.source || h.sources || e.sources ? { ...h, sources: collectSources(h) } : h;
+    keptByKey.set(key, stored);
     const group = grouped.get(e.kind) || [];
-    group.push(h);
+    group.push(stored);
     grouped.set(e.kind, group);
   }
-  return [...grouped].sort((a, b) => relevance(b[1][0]!, c) - relevance(a[1][0]!, c));
+
+  return [...grouped].sort((a, b) => compareHits(a[1][0]!, b[1][0]!, c));
 }
 
-// Interleave strong matches only when more than one category competes for
-// the first screen. Keep the remaining results under their own headings.
+// Interleave strong matches (tiers 1..4) only when more than one category competes
+// for the first screen. Keep remaining results under their own headings.
 export function bestMatches(sorted: [Kind, Hit[]][], c: Config): Entry[] {
-  const names = new Set<string>();
+  const seenKeys = new Set<string>();
   const top = sorted
-    .flatMap(([kind, hits]) => hits.slice(0, c.limits?.[kind] || c.limit))
-    .filter(({ entry, score }) => {
-      // A substring inside a running process (e.g. "port" in "reporter")
-      // or several PIDs of the same binary should not fill the top slots.
-      if (score < (entry.kind === 'process' ? 500 : 400)) return false;
-      const key = entry.kind + ':' + entry.name.toLowerCase();
-      if (names.has(key)) return false;
-      names.add(key);
+    .flatMap(([kind, list]) => list.slice(0, c.limits?.[kind] || c.limit))
+    .filter((hit) => {
+      const tier = hitTier(hit);
+      if (tier < 1 || tier > 4) return false;
+      const dedupeKey =
+        hit.entry.kind === 'process' ? 'process:' + hit.entry.name.toLowerCase() : hitId(hit);
+      if (seenKeys.has(dedupeKey)) return false;
+      seenKeys.add(dedupeKey);
       return true;
     })
-    .sort((a, b) => relevance(b, c) - relevance(a, c))
+    .sort((a, b) => compareHits(a, b, c))
     .slice(0, 4);
   return new Set(top.map((hit) => hit.entry.kind)).size > 1 ? top.map(({ entry }) => entry) : [];
+}
+
+export function shortenPath(fullPath: string): string {
+  const clean = fullPath.replaceAll('/', '\\');
+  const parts = clean.split('\\').filter(Boolean);
+  if (parts.length <= 3 || clean.length < 44) return clean;
+  return `${parts[0]}\\…\\${parts.slice(-2).join('\\')}`;
 }

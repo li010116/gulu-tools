@@ -53,6 +53,7 @@ import {
   type ApiTab,
   type ApiWorkspace,
 } from '@/shared/ipc/apiDebugger';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from '@/components/ui/menu';
 import { SaveRequestDialog } from './SaveRequestDialog';
 import { ApiSidebar } from './ApiSidebar';
@@ -943,30 +944,58 @@ export function ApiDebuggerPage() {
   const seed = route.get('localPort');
   const savedTarget = route.get('request');
   const collectionTarget = route.get('collection');
+  const lrTarget = route.get('_lr');
   const openedTarget = useRef<string | null>(null);
+  const confirmedLrRef = useRef<string | null>(null);
   const [libraryFocus, setLibraryFocus] = useState({ id: '', revision: 0 });
   useEffect(() => {
     if (!savedTarget) openedTarget.current = null;
-    if (!data || (!savedTarget && !collectionTarget)) return;
+    if (!data || (!savedTarget && !collectionTarget && !lrTarget)) return;
+    const confirmOnce = (ok: boolean, reason?: 'notFound' | 'invalid') => {
+      if (!lrTarget || confirmedLrRef.current === lrTarget) return;
+      confirmedLrRef.current = lrTarget;
+      reportLauncherLocateResult(lrTarget, ok, reason);
+    };
+    if (!savedTarget && !collectionTarget) {
+      confirmOnce(true);
+      setRoute({}, { replace: true });
+      return;
+    }
     // Opening a saved request synchronously updates the store before the router clears the query.
     if (savedTarget && openedTarget.current === savedTarget) return;
     openedTarget.current = savedTarget;
-    const item = data.saved.find((item) => item.id === savedTarget);
-    if (item) {
-      if (data.tabs.length >= 40 && !data.tabs.some((tab) => tab.savedId === item.id)) {
-        toastManager.add({ type: 'error', title: t('tabLimit') });
-      } else useApiWorkspace.getState().add(item.request, item.id);
+    let expandCollectionId = collectionTarget || '';
+    if (savedTarget) {
+      const item = data.saved.find((entry) => entry.id === savedTarget);
+      if (item) {
+        if (data.tabs.length >= 40 && !data.tabs.some((tab) => tab.savedId === item.id)) {
+          toastManager.add({ type: 'error', title: t('tabLimit') });
+          confirmOnce(false, 'invalid');
+          setRoute({}, { replace: true });
+          return;
+        }
+        useApiWorkspace.getState().add(item.request, item.id);
+        if (!expandCollectionId && item.request.collectionId) {
+          expandCollectionId = item.request.collectionId;
+        }
+        confirmOnce(true);
+      } else {
+        confirmOnce(false, 'notFound');
+      }
+    } else if (collectionTarget) {
+      const colExists = data.collections.some((c) => c.id === collectionTarget);
+      confirmOnce(colExists, colExists ? undefined : 'notFound');
     }
-    if (collectionTarget) {
+    if (expandCollectionId) {
       const frame = requestAnimationFrame(() => {
         setSidebar(true);
-        setLibraryFocus((old) => ({ id: collectionTarget, revision: old.revision + 1 }));
+        setLibraryFocus((old) => ({ id: expandCollectionId, revision: old.revision + 1 }));
         setRoute({}, { replace: true });
       });
       return () => cancelAnimationFrame(frame);
     }
     setRoute({}, { replace: true });
-  }, [data, savedTarget, collectionTarget, setRoute, t]);
+  }, [data, savedTarget, collectionTarget, lrTarget, setRoute, t]);
   const seedHost = route.get('host');
   const seedScheme = route.get('scheme');
   useEffect(() => {

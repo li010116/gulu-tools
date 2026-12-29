@@ -21,12 +21,22 @@
   font-size: var(--dt-font-size-body);
 }
 .ls-area-line,
-.ls-area-bar {
+.ls-area-bar,
+.ls-conditions,
+.ls-source-notice,
+.ls-alert-row,
+.ls-issue-row,
+.ls-issue-actions,
+.ls-empty-actions,
+.ls-reason-actions {
   display: flex;
   align-items: center;
   gap: var(--dt-space-inline);
 }
-.ls-area-line {
+.ls-area-line,
+.ls-issue-actions,
+.ls-empty-actions,
+.ls-reason-actions {
   flex-wrap: wrap;
   min-height: max(24px, var(--dt-control-h-sm));
 }
@@ -39,6 +49,46 @@
   border-radius: var(--radius-md);
   padding-inline: var(--dt-control-px-md);
   text-overflow: ellipsis;
+}
+.ls-conditions {
+  padding: var(--dt-space-1) var(--ls-pad);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--dt-font-size-secondary);
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ls-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  min-height: max(24px, var(--dt-control-h-sm));
+  padding-inline: var(--dt-space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ls-chip button,
+.ls-chip-more,
+.ls-chip-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  min-height: max(24px, var(--dt-control-h-sm));
+  padding-inline: 4px;
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+}
+.ls-chip button {
+  color: var(--muted-foreground);
+  min-width: 24px;
+  justify-content: center;
+}
+.ls-chip button:hover {
+  color: var(--foreground);
 }
 .ls-area-bar {
   padding: var(--dt-space-1) var(--ls-gap);
@@ -56,8 +106,36 @@
   color: var(--muted-foreground);
 }
 .ls-area-bar > button:focus-visible,
-.ls-area-form select:focus-visible {
+.ls-area-form select:focus-visible,
+.ls-conditions button:focus-visible {
   outline: 2px solid var(--ring);
+}
+.ls-issue-bar {
+  display: grid;
+  gap: var(--dt-space-1);
+  padding: var(--dt-space-1) var(--ls-pad);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--destructive) 6%, var(--background));
+  font-size: var(--dt-font-size-secondary);
+}
+.ls-issue-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--destructive);
+}
+.ls-issue-row code {
+  font-family: var(--dt-font-mono, monospace);
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+.ls-source-notice {
+  padding: var(--dt-space-1) var(--ls-pad);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--dt-font-size-secondary);
+  color: var(--muted-foreground);
+  flex-wrap: wrap;
 }
 @media (max-width: 680px) {
   .ls-area-trigger span,
@@ -197,6 +275,9 @@
   scrollbar-gutter: stable;
   padding-inline: var(--ls-gap);
 }
+.ls-list-stale {
+  opacity: 0.72;
+}
 .ls-group {
   font-size: var(--dt-font-size-caption);
   font-weight: 600;
@@ -228,6 +309,7 @@
 }
 .ls-symbol {
   width: var(--dt-control-h-md);
+  height: var(--dt-control-h-md);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -237,7 +319,8 @@
 }
 .ls-symbol img {
   width: 85%;
-  height: auto;
+  height: 85%;
+  object-fit: contain;
 }
 .ls kbd,
 .ls-settings kbd {
@@ -275,6 +358,45 @@
   font-size: 1.16em;
   font-weight: 620;
   margin-bottom: var(--ls-gap);
+}
+.ls-reason-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--primary) 10%, var(--background));
+  color: var(--primary);
+  font-size: var(--dt-font-size-caption);
+  font-weight: 500;
+}
+.ls-reason-box {
+  display: grid;
+  gap: var(--dt-space-2);
+  padding: var(--dt-space-2);
+  margin-bottom: var(--ls-gap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  font-size: var(--dt-font-size-secondary);
+}
+.ls-reason-box dl {
+  display: grid;
+  gap: 4px;
+}
+.ls-reason-box dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dt-space-2);
+}
+.ls-reason-box dt {
+  color: var(--muted-foreground);
+  flex: none;
+}
+.ls-reason-box dd {
+  color: var(--foreground);
+  min-width: 0;
+  text-align: end;
 }
 .ls-preview-path {
   display: -webkit-box;
@@ -348,6 +470,10 @@
   }
   .ls-overlay .ls-menu {
     width: 50%;
+  }
+  .ls-preview {
+    width: 100%;
+    border-inline-start: 0;
   }
   .ls-overlay .ls-preview,
   .ls-overlay .ls-menu {

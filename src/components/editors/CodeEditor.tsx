@@ -11,7 +11,16 @@ import {
 } from './monacoRuntime';
 
 export type CodeEditorLanguage =
-  'toml' | 'yaml' | 'json' | 'ini' | 'plaintext' | 'xml' | 'html' | 'javascript' | 'graphql';
+  | 'toml'
+  | 'yaml'
+  | 'json'
+  | 'ini'
+  | 'plaintext'
+  | 'xml'
+  | 'html'
+  | 'javascript'
+  | 'typescript'
+  | 'graphql';
 
 export interface CodeEditorMarker {
   readonly line: number;

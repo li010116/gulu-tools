@@ -62,24 +62,25 @@ pub fn allowed(w: &WebviewWindow, cfg: &Value, target: &str) -> AppResult<Option
         .map_err(|_| AppError::internal())?
         .get(target)
         .copied();
+    let lower = target.replace('/', "\\").to_lowercase();
     let scoped = idx.areas[slot(w)]
         .data
         .read()
         .map_err(|_| AppError::internal())?
         .rows
-        .get(&target.to_lowercase())
+        .get(lower.as_str())
         .is_some_and(|n| n.entry.target == target);
     if scoped
         && index::local(target)
         && native::local_drive(target.as_bytes()[0])
-        && !index::excluded(Path::new(&target.to_lowercase()), &index::exclusions(cfg))
+        && !index::excluded(Path::new(&lower), &index::exclusions(cfg))
     {
         return Ok(Some(Source::Area));
     }
     Ok(recent.or(saved).filter(|source| {
         source.enabled(cfg)
             && index::local(target)
-            && !index::excluded(Path::new(&target.to_lowercase()), &index::exclusions(cfg))
+            && !index::excluded(Path::new(&lower), &index::exclusions(cfg))
             && native::local_drive(target.as_bytes()[0])
     }))
 }
@@ -145,7 +146,8 @@ fn entries(cfg: &Value, source: Source, paths: Vec<PathBuf>) -> Vec<Entry> {
         let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
             continue;
         };
-        if !index::local(target) || index::excluded(Path::new(&target.to_lowercase()), &exclude) {
+        let lower = target.replace('/', "\\").to_lowercase();
+        if !index::local(target) || index::excluded(Path::new(&lower), &exclude) {
             continue;
         }
         let drive = target.as_bytes()[0].to_ascii_uppercase();
@@ -165,6 +167,7 @@ fn entries(cfg: &Value, source: Source, paths: Vec<PathBuf>) -> Vec<Entry> {
             Source::Area => {
                 if let Some(mut node) = index::file_node(&path, &m, false) {
                     node.entry.detail = "area".into();
+                    node.entry.sources = Some(vec!["area".into()]);
                     rows.push(node.entry)
                 }
                 continue;
@@ -172,12 +175,10 @@ fn entries(cfg: &Value, source: Source, paths: Vec<PathBuf>) -> Vec<Entry> {
             Source::Windows => "Windows Search",
             Source::Everything(_) => "Everything",
         };
-        let mut e = row(
-            if m.is_dir() { "folder" } else { "file" },
-            name.into(),
-            detail.into(),
-            target.into(),
-        );
+        let kind = if m.is_dir() { "folder" } else { "file" };
+        let mut e = row(kind, name.into(), detail.into(), target.into());
+        e.id = Some(format!("{kind}:{lower}"));
+        e.sources = Some(vec![detail.into()]);
         e.size = m.len();
         e.modified = index::now_secs(m.modified());
         rows.push(e)

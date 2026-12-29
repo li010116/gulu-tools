@@ -7,6 +7,7 @@ use std::{
     fs,
     io::{Cursor, Read},
 };
+
 fn web(url: &str) -> AppResult<Value> {
     let parsed = reqwest::Url::parse(url).map_err(|_| invalid())?;
     if !matches!(parsed.scheme(), "http" | "https")
@@ -18,6 +19,7 @@ fn web(url: &str) -> AppResult<Value> {
     native::shell(parsed.as_str(), "open")?;
     Ok(Value::Null)
 }
+
 fn preview(path: &Path, m: &fs::Metadata) -> AppResult<Value> {
     let stamp = |t: std::io::Result<std::time::SystemTime>| {
         t.ok()
@@ -109,6 +111,7 @@ fn preview(path: &Path, m: &fs::Metadata) -> AppResult<Value> {
     }
     Ok(out)
 }
+
 pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
     if target.len() > 65536 || target.contains('\0') {
         return Err(invalid());
@@ -125,7 +128,16 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
                     .chain(strings(&cfg, "apps"))
                     .map(String::from),
             );
-            return Ok(json!({"drives":native::local_drives(),"folders":folders}));
+            let indexed_roots: Vec<String> = index::roots(&cfg)
+                .into_iter()
+                .filter_map(|(p, app)| (!app).then(|| p.to_string_lossy().into_owned()))
+                .collect();
+            return Ok(json!({
+                "drives": native::local_drives(),
+                "folders": folders,
+                "indexedRoots": indexed_roots,
+                "exclusions": index::exclusions(&cfg),
+            }));
         }
         "validateArea" => {
             area::validate(target, &index::exclusions(&cfg))?;
@@ -150,12 +162,14 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
         }
         _ => (),
     }
+    let lower = target.replace('/', "\\").to_lowercase();
     let known = w
         .state::<Index>()
-        .entries
+        .data
         .read()
         .map_err(|_| AppError::internal())?
-        .get(&target.to_lowercase())
+        .entries
+        .get(lower.as_str())
         .is_some_and(|n| n.entry.target == target);
     let source = external::allowed(w, &cfg, target)?;
     if !known
@@ -219,6 +233,7 @@ pub fn perform(w: &WebviewWindow, op: &str, target: &str) -> AppResult<Value> {
     }
     Ok(Value::Null)
 }
+
 fn copy(plain_text: Option<String>, file_paths: Vec<String>) -> AppResult<()> {
     write_clipboard_payload(&ClipboardWritePayload {
         plain_text,

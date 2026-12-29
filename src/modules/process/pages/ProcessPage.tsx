@@ -44,6 +44,7 @@ import {
   type TaskItemSnapshotDto,
   type WindowsServiceDto,
 } from '@/shared/ipc';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { useNotificationStore, useSettingsStore, useTaskStore } from '@/stores';
 import { subscribeProcessCommandIntent } from '../commands/registerProcessCommands';
 import { DangerActionDialog } from '../components/DangerActionDialog';
@@ -210,12 +211,24 @@ export function ProcessPage(): ReactElement {
     [processConfig.watchlistNotifications, t],
   );
 
-  // Apply URL query parameters (`?view=`, `?pid=`, `?port=`, `?q=`) cleanly.
+  const confirmedLrRef = useRef<string | null>(null);
+
+  // Apply URL query parameters (`?view=`, `?pid=`, `?ct=`, `?port=`, `?protocol=`, `?addr=`, `?q=`) cleanly.
   useEffect(() => {
     const viewParam = searchParams.get('view') as ProcessSubView | null;
     const pidParam = searchParams.get('pid');
+    const ctParam = searchParams.get('ct');
     const portParam = searchParams.get('port');
+    const protocolParam = searchParams.get('protocol')?.toLowerCase();
+    const addrParam = searchParams.get('addr');
     const queryParam = searchParams.get('q');
+    const lr = searchParams.get('_lr');
+    const shouldConfirm = Boolean(lr && confirmedLrRef.current !== lr);
+    const confirmOnce = (ok: boolean, reason?: 'exited' | 'notFound' | 'invalid') => {
+      if (!lr || confirmedLrRef.current === lr) return;
+      confirmedLrRef.current = lr;
+      reportLauncherLocateResult(lr, ok, reason);
+    };
 
     if (viewParam && VALID_SUB_VIEWS.includes(viewParam)) {
       setActiveView(viewParam);
@@ -224,24 +237,72 @@ export function ProcessPage(): ReactElement {
     }
     initialAppliedDefaultRef.current = true;
 
-    if (pidParam) {
-      const pid = Number.parseInt(pidParam, 10);
-      if (Number.isInteger(pid) && pid >= 0) {
-        void selectProcess(pid, true);
-      }
-    }
     if (portParam) {
       const port = Number.parseInt(portParam, 10);
       if (Number.isInteger(port) && port >= 1 && port <= 65535) {
         setActiveView('diagnostics');
-        void runPortLookup(String(port));
-        void runPortDiagnostics(port);
+        const expectedPid = pidParam ? Number.parseInt(pidParam, 10) : null;
+        void Promise.all([runPortLookup(String(port)), runPortDiagnostics(port)]).then(() => {
+          if (!shouldConfirm) return;
+          if (!isDesktop) {
+            confirmOnce(false, 'invalid');
+            return;
+          }
+          const lookup = useProcessStore.getState().portLookupResult;
+          const matched = lookup?.endpoints.some(
+            (ep) =>
+              ep.localPort === port &&
+              (!protocolParam || ep.protocol.toLowerCase() === protocolParam) &&
+              (!addrParam || ep.localAddr === addrParam) &&
+              (expectedPid === null || !Number.isInteger(expectedPid) || ep.pid === expectedPid) &&
+              (!ctParam || ep.processCreationTime100ns === ctParam),
+          );
+          if (matched) {
+            confirmOnce(true);
+          } else {
+            confirmOnce(false, 'exited');
+          }
+        });
+      } else if (shouldConfirm) {
+        confirmOnce(false, 'invalid');
       }
-    } else if (queryParam) {
+      return;
+    }
+
+    if (pidParam) {
+      const pid = Number.parseInt(pidParam, 10);
+      if (Number.isInteger(pid) && pid >= 0) {
+        void selectProcess(pid, true).then(() => {
+          if (!shouldConfirm) return;
+          if (!isDesktop) {
+            confirmOnce(false, 'invalid');
+            return;
+          }
+          const det = useProcessStore.getState().selectedDetails;
+          const alive = Boolean(
+            det && det.exists && det.pid === pid && (!ctParam || det.creationTime100ns === ctParam),
+          );
+          if (alive) {
+            confirmOnce(true);
+          } else {
+            confirmOnce(false, 'exited');
+          }
+        });
+      } else if (shouldConfirm) {
+        confirmOnce(false, 'invalid');
+      }
+      return;
+    }
+
+    if (queryParam) {
       setActiveView('diagnostics');
       void runPortLookup(queryParam);
     }
+    if (shouldConfirm) {
+      confirmOnce(true);
+    }
   }, [
+    isDesktop,
     processConfig.defaultView,
     runPortDiagnostics,
     runPortLookup,

@@ -1,24 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from '@/modules/launcher/calculate';
-import { clean, splitMarks, frequent, reorder, favoritesInOrder } from '@/modules/launcher/history';
+import {
+  clean,
+  favoritesInOrder,
+  findAliasConflict,
+  frequent,
+  reorder,
+  splitMarks,
+} from '@/modules/launcher/history';
 import {
   bestMatches,
-  localFolder,
   changeFileFilter,
   changeScope,
-  parse,
+  compareHits,
   config,
   groups,
+  hitId,
+  isCurrentBatch,
+  localFolder,
+  parse,
   providers,
+  registerProvider,
+  removeSpan,
+  resolveMultipleInText,
+  runProvider,
+  selectActiveRow,
+  selectProviders,
   validUrl,
+  type SearchProvider,
 } from '@/modules/launcher/providers';
 import {
   blank,
-  prepareImport,
   checkShortcut,
-  storedCommands,
   cleanCommand,
+  prepareImport,
+  storedCommands,
 } from '@/modules/launcher/custom';
+import {
+  dispatchLauncherRoute,
+  isAllowedLauncherRoute,
+  LauncherLocateError,
+} from '@/modules/launcher/action';
+import {
+  beginTimingSession,
+  clearLauncherTimingSamples,
+  commitTimingSession,
+  getLauncherTimingSamples,
+  noteTimingBatch,
+  summarizeLatency,
+} from '@/modules/launcher/diagnostics';
+import {
+  LAUNCHER_LOCAL_ROUTE_EVENT,
+  emitLauncherRouteAck,
+  launcherEventTarget,
+  type Hit,
+  type LauncherRouteRequest,
+} from '@/shared/ipc/launcher';
 import { DEFAULT_SHORTCUT_CATALOG } from '@/shared/shortcuts';
 describe('launcher', () => {
   it('keeps valid display choices and falls back to the cursor for unknown values', () => {
@@ -364,5 +401,460 @@ describe('launcher', () => {
       'sqrt(-1)',
     ])
       expect(calculate(s)).toBeUndefined();
+  });
+
+  // --- P2 Batch A: Tiered ranking, same-name disambiguation, alias conflicts, selection lock ---
+
+  it('orders hits strictly by match tier before intra-tier preference boosts', () => {
+    const c = config({ priority: ['file', 'app'] });
+    const appInitials: Hit = {
+      id: 'app:c:\\apps\\wechat.exe',
+      entry: { kind: 'app', name: '微信', target: 'C:\\Apps\\WeChat.exe', detail: '' },
+      score: 735,
+      tier: 3,
+      relevance: 735,
+      prefBoost: 0,
+      reason: 'fullInitials',
+      source: 'local',
+    };
+    const pinnedPathFile: Hit = {
+      id: 'file:c:\\wx\\notes.txt',
+      entry: { kind: 'file', name: 'notes.txt', target: 'C:\\wx\\notes.txt', detail: '' },
+      score: 198,
+      tier: 6,
+      relevance: 150,
+      prefBoost: 48,
+      reason: 'pathMatch',
+      source: 'local',
+    };
+    expect(compareHits(appInitials, pinnedPathFile, c)).toBeLessThan(0);
+    const grouped = groups([pinnedPathFile, appInitials], c);
+    expect(grouped[0]?.[0]).toBe('app');
+    expect(grouped[0]?.[1][0]?.reason).toBe('fullInitials');
+  });
+
+  it('keeps same-name apps and multi-binding ports distinct while merging file sources safely', () => {
+    const c = config({});
+    const appV1: Hit = {
+      id: 'app:c:\\apps\\v1\\demo.exe',
+      entry: { kind: 'app', name: 'Demo', target: 'C:\\Apps\\v1\\Demo.exe', detail: '' },
+      score: 840,
+      tier: 2,
+      relevance: 840,
+      reason: 'exactName',
+      source: 'local',
+    };
+    const appV2: Hit = {
+      id: 'app:c:\\apps\\v2\\demo.exe',
+      entry: { kind: 'app', name: 'Demo', target: 'C:\\Apps\\v2\\Demo.exe', detail: '' },
+      score: 840,
+      tier: 2,
+      relevance: 840,
+      reason: 'exactName',
+      source: 'local',
+    };
+    const appGroup = groups([appV2, appV1], c).find(([k]) => k === 'app')?.[1] ?? [];
+    expect(appGroup).toHaveLength(2);
+    expect(appGroup.map((h) => h.entry.target)).toEqual([
+      'C:\\Apps\\v1\\Demo.exe',
+      'C:\\Apps\\v2\\Demo.exe',
+    ]);
+
+    const portV4: Hit = {
+      id: 'port:tcp:127.0.0.1:8080:100:1',
+      entry: {
+        kind: 'port',
+        name: '8080',
+        target: '/process?port=8080&protocol=tcp&addr=127.0.0.1&pid=100&ct=1',
+        detail: 'TCP 127.0.0.1 · node · PID 100',
+      },
+      score: 845,
+      tier: 2,
+      reason: 'exactPort',
+      source: 'port',
+    };
+    const portV6: Hit = {
+      id: 'port:tcp:[::1]:8080:100:1',
+      entry: {
+        kind: 'port',
+        name: '8080',
+        target: '/process?port=8080&protocol=tcp&addr=%5B%3A%3A1%5D&pid=100&ct=1',
+        detail: 'TCP [::1] · node · PID 100',
+      },
+      score: 845,
+      tier: 2,
+      reason: 'exactPort',
+      source: 'port',
+    };
+    expect(groups([portV4, portV6], c).find(([k]) => k === 'port')?.[1]).toHaveLength(2);
+
+    const localFile: Hit = {
+      id: 'file:c:\\work\\spec.md',
+      entry: { kind: 'file', name: 'spec.md', target: 'C:\\Work\\spec.md', detail: '' },
+      score: 750,
+      tier: 3,
+      source: 'local',
+    };
+    const winFile: Hit = {
+      id: 'file:c:\\work\\spec.md',
+      entry: {
+        kind: 'file',
+        name: 'spec.md',
+        target: 'c:\\work\\spec.md',
+        detail: 'Windows Search',
+      },
+      score: 750,
+      tier: 3,
+      source: 'Windows Search',
+    };
+    const merged = groups([winFile, localFile], c)[0]?.[1][0];
+    expect(merged?.entry.detail).toBe('');
+    expect(merged?.sources).toEqual(['local', 'Windows Search']);
+  });
+
+  it('detects alias conflicts across marks and enabled custom commands', () => {
+    const cmd = { ...blank, id: 'c1', name: 'Work Note', target: 'C:\\note.md', alias: 'wn' };
+    expect(
+      findAliasConflict('WN', 'C:\\other.exe', { 'C:\\a.exe': { alias: 'chat' } }, [cmd]),
+    ).toEqual({ owner: 'Work Note', target: 'C:\\note.md' });
+    expect(
+      findAliasConflict('chat', 'C:\\other.exe', { 'C:\\a.exe': { alias: 'chat' } }, []),
+    ).toEqual({ owner: 'a.exe', target: 'C:\\a.exe' });
+    expect(
+      findAliasConflict('chat', 'C:\\a.exe', { 'C:\\a.exe': { alias: 'chat' } }, []),
+    ).toBeUndefined();
+    expect(
+      findAliasConflict('wn', 'C:\\other.exe', {}, [{ ...cmd, enabled: false }]),
+    ).toBeUndefined();
+  });
+
+  it('rejects stale batches and keeps the selected result across 100 interleaved updates', () => {
+    const c = config({});
+    let activeQueryId = 0;
+    let committedQueryId = 0;
+    let rows: Hit[] = [];
+    let misExecutions = 0;
+    let staleBackfills = 0;
+
+    for (let step = 0; step < 100; step++) {
+      // Start a new query
+      activeQueryId++;
+      const expectedQueryId = activeQueryId;
+      let lockedId = '';
+
+      // Stale batch from previous query arrives late — must be rejected
+      const batch = {
+        providerId: 'paths',
+        queryId: committedQueryId,
+        status: 'ok' as const,
+        hits: rows,
+      };
+      if (isCurrentBatch(batch, activeQueryId)) staleBackfills++;
+      expect(isCurrentBatch({ ...batch, queryId: activeQueryId }, activeQueryId)).toBe(true);
+      expect(
+        isCurrentBatch({ ...batch, queryId: activeQueryId, status: 'cancelled' }, activeQueryId),
+      ).toBe(false);
+
+      // Pressing Enter before activeQueryId is committed must NOT execute old rows
+      const canExecuteBeforeCommit = selectActiveRow(
+        rows.map((r) => ({ id: hitId(r) })),
+        activeQueryId,
+        committedQueryId,
+      );
+      if (canExecuteBeforeCommit) misExecutions++;
+
+      // Two batches arrive in alternating order for activeQueryId
+      const highTier: Hit = {
+        id: `app:c:\\apps\\q${expectedQueryId}.exe`,
+        entry: {
+          kind: 'app',
+          name: `App${expectedQueryId}`,
+          target: `C:\\Apps\\q${expectedQueryId}.exe`,
+          detail: '',
+        },
+        score: 840,
+        tier: 2,
+        source: 'local',
+      };
+      const lowTier: Hit = {
+        id: `file:c:\\docs\\q${expectedQueryId}.txt`,
+        entry: {
+          kind: 'file',
+          name: `Doc${expectedQueryId}.txt`,
+          target: `C:\\Docs\\q${expectedQueryId}.txt`,
+          detail: '',
+        },
+        score: 425,
+        tier: 5,
+        source: 'local',
+      };
+
+      const firstBatch = step % 2 === 0 ? [lowTier] : [highTier];
+      const secondBatch = step % 2 === 0 ? [highTier] : [lowTier];
+
+      // First batch commits
+      committedQueryId = expectedQueryId;
+      rows = groups(firstBatch, c).flatMap(([, list]) => list);
+
+      // Exercise both arrival orders with and without an explicit selection.
+      const shouldLock = step % 3 === 0;
+      if (shouldLock && rows[0]) {
+        lockedId = hitId(rows[0]);
+      }
+
+      // Second batch merges into same query
+      rows = groups([...firstBatch, ...secondBatch], c).flatMap(([, list]) => list);
+      const display = rows.map((hit) => ({ id: hitId(hit), hit }));
+      const selected = selectActiveRow(
+        display,
+        activeQueryId,
+        committedQueryId,
+        lockedId || undefined,
+      )?.hit;
+      expect(selectActiveRow(display, activeQueryId, committedQueryId, 'missing')).toBeUndefined();
+
+      if (shouldLock) {
+        if (!selected || hitId(selected) !== lockedId) misExecutions++;
+      } else {
+        if (!selected || hitId(selected) !== hitId(highTier)) misExecutions++;
+      }
+    }
+
+    expect(misExecutions).toBe(0);
+    expect(staleBackfills).toBe(0);
+  });
+
+  // --- P2 Batch B: Quote-aware parser, multi-ext, -in:, depth:1, name:, invalid blocking ---
+
+  it('parses multi-ext, -in:, depth:1, name:, strict size & UTC dates with quote awareness', () => {
+    const c = config({});
+    const r1 = parse(
+      'file:合同 in:"D:\\My Projects" -in:"D:\\My Projects\\Archive" ext:pdf,.docx depth:1',
+      c,
+      {},
+      1,
+    );
+    expect(r1.issues).toEqual([]);
+    expect(r1.q).toMatchObject({
+      text: '合同',
+      scope: 'file',
+      directory: 'd:\\my projects',
+      excludeDirs: ['d:\\my projects\\archive'],
+      exts: ['.pdf', '.docx'],
+      ext: '.pdf',
+      shallow: true,
+    });
+
+    const r2 = parse('file:name:report ext:pdf size>1MiB size<20MiB', c, {}, 2);
+    expect(r2.issues).toEqual([]);
+    expect(r2.q).toMatchObject({
+      text: 'report',
+      nameOnly: true,
+      exts: ['.pdf'],
+      min: 1048577,
+      maxExclusive: 20 * 1048576,
+    });
+
+    // Quoted operators are treated as literal text, not filters
+    const r3 = parse('file:"in:C:\\Work" "ext:pdf"', c, {}, 3);
+    expect(r3.issues).toEqual([]);
+    expect(r3.q.directory).toBe('');
+    expect(r3.q.exts).toEqual([]);
+    expect(r3.q.text).toBe('in:C:\\Work ext:pdf');
+
+    // Non-path scopes never interpret body as file filters
+    const r4 = parse('api:登录 in:C:\\Work ext:pdf', c, {}, 4);
+    expect(r4.issues).toEqual([]);
+    expect(r4.q.directory).toBe('');
+    expect(r4.q.text).toBe('登录 in:C:\\Work ext:pdf');
+
+    // Removing in: also drops depth:1 and -in:
+    const stripped = changeFileFilter(
+      'file:合同 in:D:\\Work -in:D:\\Work\\Archive depth:1 ext:pdf',
+      'in:',
+    );
+    expect(stripped).toBe('file:合同 ext:pdf');
+    expect(changeFileFilter('file:name:"a b" ext:ts ext:tsx', 'name:')).toBe(
+      'file:"a b" ext:ts ext:tsx',
+    );
+    expect(changeFileFilter('file:readme ext:ts ext:tsx', 'ext:')).toBe('file:readme');
+  });
+
+  it('reports structured issues and blocks execution on invalid or contradictory filters', () => {
+    const c = config({});
+    expect(parse('file:"unclosed.pdf', c, {}, 1).issues.map((i) => i.code)).toContain(
+      'unclosedQuote',
+    );
+    const multiIn = parse('file: in:C:\\A in:D:\\B', c, {}, 2);
+    expect(multiIn.issues[0]?.code).toBe('multipleIn');
+    expect(multiIn.issues[0]?.choices).toEqual(['C:\\A', 'D:\\B']);
+    expect(resolveMultipleInText('file: in:C:\\A in:D:\\B', 'D:\\B')).toBe('file:in:D:\\B');
+
+    expect(parse('file: -in:D:\\Work\\Sub', c, {}, 3).issues.map((i) => i.code)).toContain(
+      'excludeWithoutIn',
+    );
+    expect(parse('file: in:D:\\Work -in:D:\\Work', c, {}, 4).issues.map((i) => i.code)).toContain(
+      'excludeOutOfBounds',
+    );
+    expect(
+      parse('file: in:D:\\Work -in:D:\\Work2\\Sub', c, {}, 5).issues.map((i) => i.code),
+    ).toContain('excludeOutOfBounds');
+    expect(parse('file: in:D:\\Work depth:2', c, {}, 6).issues.map((i) => i.code)).toContain(
+      'invalidDepth',
+    );
+    expect(parse('file: size>20MiB size<10MiB', c, {}, 7).issues.map((i) => i.code)).toContain(
+      'emptySizeRange',
+    );
+    expect(parse('file: size<0', c, {}, 8).issues.map((i) => i.code)).toContain('emptySizeRange');
+    expect(parse('file: after:2026-02-30', c, {}, 9).issues.map((i) => i.code)).toContain(
+      'invalidDate',
+    );
+    expect(
+      parse('file: after:2026-03-01 before:2026-03-01', c, {}, 10).issues.map((i) => i.code),
+    ).toContain('emptyDateRange');
+
+    for (const token of ['before:1970-01-01', 'after:1969-12-31']) {
+      expect(parse('file: ' + token, c, {}, 11).issues.map((i) => i.code)).toContain('invalidDate');
+    }
+    // Removing a span preserves cursor position cleanly
+    const edit = removeSpan('file:report ext:pdf size>1MiB', 12, 19, 6);
+    expect(edit).toEqual({ text: 'file:report size>1MiB', cursor: 6 });
+
+    // Invalid query disables all providers
+    const invalidCtx = {
+      ...parse('file: size>20MiB size<10MiB', c, {}, 11),
+      c,
+      signal: new AbortController().signal,
+    };
+    expect(selectProviders(invalidCtx).active).toEqual([]);
+  });
+
+  // --- P2 Batch C: Provider lifecycle, capability guards, cancellation & locate confirmation ---
+
+  it('enforces unique provider IDs, instance-scoped unregistration, and in-flight cancellation', async () => {
+    let aborted = false;
+    const p1: SearchProvider = {
+      id: 'test-p2-provider',
+      kinds: ['file'],
+      supports: () => true,
+      run: ({ signal }) =>
+        new Promise<Hit[]>((resolve) => {
+          signal.addEventListener('abort', () => {
+            aborted = true;
+            resolve([]);
+          });
+        }),
+    };
+    const dispose1 = registerProvider(p1);
+    expect(() => registerProvider(p1)).toThrow();
+
+    const c = config({});
+    const ctx = { ...parse('file:demo', c, {}, 1), c, signal: new AbortController().signal };
+    const pending = runProvider(p1, ctx);
+    dispose1();
+    const batch = await pending;
+    expect(aborted).toBe(true);
+    expect(batch.status).toBe('cancelled');
+
+    // Re-registering with the same ID is unaffected by calling the stale disposer again
+    const p2: SearchProvider = { ...p1, run: async () => [] };
+    const dispose2 = registerProvider(p2);
+    dispose1();
+    expect(providers().some((p) => p.id === 'test-p2-provider')).toBe(true);
+    dispose2();
+    expect(providers().some((p) => p.id === 'test-p2-provider')).toBe(false);
+  });
+
+  it('maps provider timeout and cancellation statuses without failing local results', async () => {
+    const c = config({});
+    const controller = new AbortController();
+    const ctx = { ...parse('file:demo', c, {}, 2), c, signal: controller.signal };
+
+    const timeoutProvider: SearchProvider = {
+      id: 'test-timeout-provider',
+      supports: () => true,
+      run: async () => {
+        throw { code: 'TIMEOUT' };
+      },
+    };
+    const resTimeout = await runProvider(timeoutProvider, ctx);
+    expect(resTimeout.status).toBe('timeout');
+
+    controller.abort();
+    const resCancelled = await runProvider(timeoutProvider, ctx);
+    expect(resCancelled.status).toBe('cancelled');
+  });
+
+  it('confirms cross-module locate results and rejects missing, exited, revoked or invalid routes', async () => {
+    expect(isAllowedLauncherRoute('/process?pid=123&ct=999')).toBe(true);
+    expect(isAllowedLauncherRoute('/api?request=req_1')).toBe(true);
+    expect(isAllowedLauncherRoute('/frp?profile=p1&proxy=px1')).toBe(true);
+    expect(isAllowedLauncherRoute('/clipboard?section=snippets&item=s1')).toBe(true);
+    expect(isAllowedLauncherRoute('/../etc/passwd')).toBe(false);
+    expect(isAllowedLauncherRoute('javascript:alert(1)')).toBe(false);
+
+    await expect(dispatchLauncherRoute('https://evil.example', { timeoutMs: 100 })).rejects.toThrow(
+      LauncherLocateError,
+    );
+
+    const bus = launcherEventTarget();
+    const onRouteOk = (event: Event) => {
+      const req = (event as CustomEvent<LauncherRouteRequest>).detail;
+      emitLauncherRouteAck({ requestId: req.requestId, ok: true });
+    };
+    bus.addEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onRouteOk, { once: true });
+    await expect(
+      dispatchLauncherRoute('/process?pid=1234&ct=999', { kind: 'process', timeoutMs: 500 }),
+    ).resolves.toBeUndefined();
+
+    const onRouteExited = (event: Event) => {
+      const req = (event as CustomEvent<LauncherRouteRequest>).detail;
+      emitLauncherRouteAck({ requestId: req.requestId, ok: false, reason: 'exited' });
+    };
+    bus.addEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onRouteExited, { once: true });
+    await expect(
+      dispatchLauncherRoute('/process?pid=9999&ct=1', { kind: 'process', timeoutMs: 500 }),
+    ).rejects.toMatchObject({ reason: 'exited', code: 'NOT_FOUND' });
+
+    const onRouteRevoked = (event: Event) => {
+      const req = (event as CustomEvent<LauncherRouteRequest>).detail;
+      emitLauncherRouteAck({ requestId: req.requestId, ok: false, reason: 'revoked' });
+    };
+    bus.addEventListener(LAUNCHER_LOCAL_ROUTE_EVENT, onRouteRevoked, { once: true });
+    await expect(
+      dispatchLauncherRoute('/clipboard?item=secret', { kind: 'clip', timeoutMs: 500 }),
+    ).rejects.toMatchObject({ reason: 'revoked', code: 'PERMISSION_DENIED' });
+  });
+
+  // --- P2 Batch D: Privacy-safe diagnostics & latency summaries ---
+
+  it('records privacy-safe numeric diagnostics only when developer mode is enabled', () => {
+    clearLauncherTimingSamples();
+    const s1 = beginTimingSession(1, 'main', 'file', 12);
+    noteTimingBatch(s1, false, true);
+    expect(
+      commitTimingSession(s1, false, {
+        candidateCount: 10,
+        zeroResult: false,
+        indexCount: 10000,
+        status: 'ok',
+      }),
+    ).toBeNull();
+    expect(getLauncherTimingSamples()).toHaveLength(0);
+
+    const s2 = beginTimingSession(2, 'launcher', 'app', 0);
+    noteTimingBatch(s2, true, false);
+    const saved = commitTimingSession(s2, true, {
+      candidateCount: 3,
+      zeroResult: false,
+      indexCount: 10000,
+      status: 'ok',
+    });
+    expect(saved).not.toBeNull();
+    expect(getLauncherTimingSamples()).toHaveLength(1);
+    expect(Object.keys(saved!)).not.toContain('text');
+    expect(Object.keys(saved!)).not.toContain('path');
+    expect(summarizeLatency([10, 20, 30, 40, 100])).toEqual({ count: 5, p50: 30, p95: 100 });
+    clearLauncherTimingSamples();
   });
 });

@@ -3,20 +3,22 @@ import { catalog } from '@/shared/ipc/launcher';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toastManager } from '@/components/ui/toast';
-import { ArrowUp, ArrowDown, Plus, RotateCcw, PanelTopOpen } from 'lucide-react';
+import { ArrowDown, ArrowUp, PanelTopOpen, Plus, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DangerDialog } from '@/components/ui/confirm-dialog';
-import { useSettingsStore, useShortcutStore, useLocaleStore } from '@/stores';
+import { useLocaleStore, useSettingsStore, useShortcutStore } from '@/stores';
 import { formatFileSize, formatNumber } from '@/i18n/formatters';
-import { control, operation, type Status, type Kind } from '@/shared/ipc/launcher';
+import { control, operation, type Kind, type Status } from '@/shared/ipc/launcher';
 import { config, kinds, prefix, prefixes, validUrl, type Config, type Engine } from './providers';
 import { readMarks, saveMarks } from './history';
 import { ActivityList } from './ActivityList';
 import './launcher.css';
+
 const toggle = (list: Kind[], kind: Kind) =>
   list.includes(kind) ? list.filter((k) => k !== kind) : [...list, kind];
+
 function ConnectionStatus({ kind }: { kind: 'windows' | 'everything' }) {
   const { t } = useTranslation('launcher');
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -33,6 +35,7 @@ function ConnectionStatus({ kind }: { kind: 'windows' | 'everything' }) {
   }, [kind]);
   return t(status);
 }
+
 export default function SearchSettings() {
   const { t: translate } = useTranslation('launcher');
   const t = translate as unknown as (key: string, opts?: Record<string, unknown>) => string;
@@ -49,6 +52,7 @@ export default function SearchSettings() {
   const [pathType, choosePath] = useState<'exclude' | 'apps' | 'roots'>('roots');
   const [excluded, setExcluded] = useState('');
   const [marks, refresh] = useState(() => readMarks(c.days));
+
   useEffect(() => {
     const update = () => refresh(readMarks(c.days));
     window.addEventListener('launcher-history', update);
@@ -58,6 +62,7 @@ export default function SearchSettings() {
       window.removeEventListener('storage', update);
     };
   }, [c.days]);
+
   const sync = () =>
     void control('status')
       .then(setStatus)
@@ -67,6 +72,7 @@ export default function SearchSettings() {
     const id = setInterval(sync, 2000);
     return () => clearInterval(id);
   }, []);
+
   const save = async (patch: Partial<Config>, job?: 'refresh' | 'clear') => {
     error('');
     try {
@@ -82,11 +88,13 @@ export default function SearchSettings() {
       return false;
     }
   };
+
   const pick = async (key: 'roots' | 'apps' | 'exclude') => {
     const path = await operation<string | null>('folderPick', t(key));
     if (path && !c[key].includes(path) && path.length > 3)
       void save({ [key]: [...c[key], path] }, 'refresh');
   };
+
   const flag = (
     k:
       | 'windowsSearch'
@@ -103,11 +111,13 @@ export default function SearchSettings() {
       {t(k)}
     </label>
   );
+
   const down = (msg: string, run: () => void) => (
     <Button size="sm" variant="ghost" onClick={() => ask({ title: msg, run })}>
       {t('remove')}
     </Button>
   );
+
   return (
     <div className="ls-settings">
       {problem && (
@@ -185,50 +195,21 @@ export default function SearchSettings() {
         </div>
         <small>{t('placementTip')}</small>
       </section>
+
       <section>
-        <h3>{t('index')}</h3>
-        <small>{t('indexTip')}</small>
+        <h3>{t('fileSourcesTitle')}</h3>
+        <small>{t('fileSourcesTip')}</small>
         <div className="ls-line">
-          {flag('windowsSearch')}
-          {c.windowsSearch && (
-            <small role="status">
-              {c.incognito ? t('privatePaused') : <ConnectionStatus kind="windows" />}
-            </small>
-          )}
-        </div>
-        <small>{t('windowsTip')}</small>
-        <div className="ls-line">
-          <label>
-            Everything HTTP · 127.0.0.1
-            <input
-              type="number"
-              min={0}
-              max={65535}
-              defaultValue={c.everything}
-              onBlur={(e) =>
-                void save({ everything: Math.min(65535, Math.max(0, Math.floor(+e.target.value))) })
-              }
-            />
-          </label>
-          {c.everything > 0 && (
-            <small role="status">
-              {c.incognito ? (
-                t('privatePaused')
-              ) : (
-                <ConnectionStatus key={c.everything} kind="everything" />
-              )}
-            </small>
-          )}
-        </div>
-        <small>{t('everythingTip')}</small>
-        <div className="ls-line">
+          <b>{t('localIndexSource')}</b>
           {status && (
             <>
-              <b>{t(status.paused ? 'paused' : status.busy ? 'indexing' : 'ready')}</b>
-              {t('countLabel', {
-                n: formatNumber(status.count, locale),
-                size: formatFileSize(status.bytes, locale),
-              })}
+              <span>{t(status.paused ? 'paused' : status.busy ? 'indexing' : 'ready')}</span>
+              <span>
+                {t('countLabel', {
+                  n: formatNumber(status.count, locale),
+                  size: formatFileSize(status.bytes, locale),
+                })}
+              </span>
               {(status.errors > 0 || status.capped) && <small>{t('warning')}</small>}
             </>
           )}
@@ -247,6 +228,7 @@ export default function SearchSettings() {
             {t('clear')}
           </Button>
         </div>
+        <small>{t('indexTip')}</small>
         {(['roots', 'apps', 'exclude'] as const).map((k) => (
           <div key={k} className="ls-line">
             <Button size="sm" variant="outline" onClick={() => void pick(k)}>
@@ -307,9 +289,54 @@ export default function SearchSettings() {
             {t('add')}
           </Button>
         </div>
+        <div className="ls-line">
+          {flag('windowsSearch')}
+          <small role="status">
+            {!c.windowsSearch ? (
+              t('disabled')
+            ) : c.incognito ? (
+              t('privatePaused')
+            ) : (
+              <ConnectionStatus kind="windows" />
+            )}
+          </small>
+        </div>
+        <small>{t('windowsTip')}</small>
+        <div className="ls-line">
+          <label>
+            Everything HTTP · 127.0.0.1
+            <input
+              type="number"
+              min={0}
+              max={65535}
+              defaultValue={c.everything}
+              onBlur={(e) =>
+                void save({ everything: Math.min(65535, Math.max(0, Math.floor(+e.target.value))) })
+              }
+            />
+          </label>
+          <small role="status">
+            {c.everything <= 0 ? (
+              t('disabled')
+            ) : c.incognito ? (
+              t('privatePaused')
+            ) : (
+              <ConnectionStatus key={c.everything} kind="everything" />
+            )}
+          </small>
+        </div>
+        <small>{t('everythingTip')}</small>
       </section>
+
       <section>
-        <h3>{t('sources')}</h3>
+        <div className="ls-line">
+          <h3 className="flex-1">{t('categoryPriorityTitle')}</h3>
+          <Button size="sm" variant="outline" onClick={() => void save({ priority: [...kinds] })}>
+            <RotateCcw />
+            {t('resetPriority')}
+          </Button>
+        </div>
+        <small>{t('categoryPriorityTip')}</small>
         {c.priority.map((k, i) => (
           <div key={k} className="ls-line">
             <label className="flex-1">
@@ -367,6 +394,7 @@ export default function SearchSettings() {
           </div>
         ))}
       </section>
+
       <section>
         <h3>{t('privacy')}</h3>
         <small>{t('historyTip')}</small>
@@ -397,6 +425,7 @@ export default function SearchSettings() {
         </div>
         <ActivityList marks={marks} days={c.days} ask={ask} />
       </section>
+
       <section>
         <h3>{t('kind.web')}</h3>
         {c.engines.map((o, i) => (

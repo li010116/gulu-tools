@@ -11,9 +11,10 @@ import {
   Stethoscope,
   Thermometer,
 } from 'lucide-react';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { reportLauncherLocateResult } from '@/shared/ipc/launcher';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -118,10 +119,17 @@ export function MonitorPage(): ReactElement {
     ensureMonitorModuleSettingsRegistered();
   }, []);
 
+  const confirmedLrRef = useRef<string | null>(null);
   useEffect(() => {
     const focusParam = searchParams.get('focus');
+    const lr = searchParams.get('_lr');
+    const valid = !focusParam || VALID_TABS.has(focusParam as MonitorSectionTab);
     if (focusParam && VALID_TABS.has(focusParam as MonitorSectionTab)) {
       setActiveTab(focusParam as MonitorSectionTab);
+    }
+    if (lr && confirmedLrRef.current !== lr) {
+      confirmedLrRef.current = lr;
+      reportLauncherLocateResult(lr, valid, valid ? undefined : 'notFound');
     }
   }, [searchParams, setActiveTab]);
 

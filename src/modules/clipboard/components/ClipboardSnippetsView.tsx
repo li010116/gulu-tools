@@ -22,6 +22,7 @@ import { cn } from '@/shared/utils';
 
 interface ClipboardSnippetsViewProps {
   readonly snippets: readonly SnippetDto[];
+  readonly initialSelectedId?: string | null;
   readonly onSaveSnippet: (req: SaveSnippetRequest) => Promise<void>;
   readonly onDeleteSnippet: (id: string) => Promise<void>;
   readonly onUseSnippet: (
@@ -35,12 +36,15 @@ const BUILTIN_VARS = new Set(['date', 'time', 'datetime', 'uuid', 'clipboard']);
 
 export function ClipboardSnippetsView({
   snippets,
+  initialSelectedId,
   onSaveSnippet,
   onDeleteSnippet,
   onUseSnippet,
 }: ClipboardSnippetsViewProps): ReactElement {
   const { t } = useTranslation(['clipboard', 'common']);
-  const [selectedId, setSelectedId] = useState<string | null>(snippets[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialSelectedId ?? snippets[0]?.id ?? null,
+  );
   const [editOpen, setEditOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [title, setTitle] = useState('');

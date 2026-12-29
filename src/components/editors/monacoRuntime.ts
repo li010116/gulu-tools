@@ -212,13 +212,18 @@ export async function ensureMonacoEnvironmentInitialized(): Promise<MonacoModule
   }
   if (!monacoPromise) {
     monacoPromise = (async () => {
-      const [monaco, editorWorkerMod, jsonWorkerMod] = await Promise.all([
-        import('monaco-editor'),
-        import('monaco-editor/editor/editor.worker?worker'),
-        import('monaco-editor/language/json/json.worker?worker'),
-      ]);
+      const [monaco, editorWorkerMod, jsonWorkerMod, scriptWorkerMod, htmlWorkerMod] =
+        await Promise.all([
+          import('monaco-editor'),
+          import('monaco-editor/editor/editor.worker?worker'),
+          import('monaco-editor/language/json/json.worker?worker'),
+          import('monaco-editor/language/typescript/ts.worker?worker'),
+          import('monaco-editor/language/html/html.worker?worker'),
+        ]);
       const EditorWorker = editorWorkerMod.default;
       const JsonWorker = jsonWorkerMod.default;
+      const ScriptWorker = scriptWorkerMod.default;
+      const HtmlWorker = htmlWorkerMod.default;
       loadedMonaco = monaco;
 
       if (!initialized) {
@@ -228,6 +233,8 @@ export async function ensureMonacoEnvironmentInitialized(): Promise<MonacoModule
         };
         globalScope.MonacoEnvironment = {
           getWorker(_moduleId: string, label: string) {
+            if (label === 'javascript' || label === 'typescript') return new ScriptWorker();
+            if (label === 'html') return new HtmlWorker();
             if (label === 'json') {
               return new JsonWorker();
             }
